@@ -1,0 +1,164 @@
+/* Folio landing page. Each band takes one of the reader's page themes, like the App Store screenshots. */
+:root {
+  --paper: #FAF7F2;
+  --ink: #1C1B19;
+  --ink-secondary: #6B665E;
+  --hairline: #E4DFD6;
+  --accent: #B24B29;
+  --serif: ui-serif, "New York", "Iowan Old Style", Georgia, serif;
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #111010;
+    --ink: #ECE8E1;
+    --ink-secondary: #9A958C;
+    --hairline: #2A2825;
+    --accent: #E07856;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 17px/1.55 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+img { display: block; max-width: 100%; }
+
+/* Reader page themes (DesignSystem/ReaderTheme.swift). */
+.espresso  { --bg: #29221D; --fg: #EFE4D4; --fg2: #B3A493; --rim: #4A4540; }
+.sepia     { --bg: #F3EAD8; --fg: #3B2F22; --fg2: #6E604C; --rim: #C9C4BB; }
+.sage      { --bg: #E5EADD; --fg: #283124; --fg2: #56614F; --rim: #C9C4BB; }
+.mist      { --bg: #E7EBEE; --fg: #20262B; --fg2: #59626A; --rim: #C9C4BB; }
+.parchment { --bg: #EFE4CC; --fg: #40321F; --fg2: #6B5B41; --rim: #C9C4BB; }
+.slate     { --bg: #2B2D31; --fg: #E6E4DE; --fg2: #A3A19B; --rim: #4A4540; }
+.linen     { --bg: #ECEAE4; --fg: #2A2A28; --fg2: #5F5D58; --rim: #C9C4BB; }
+.vermilion { --bg: #BD502B; --fg: #FFF8F1; --fg2: #FFF8F1; --rim: #8F3A1E; }
+
+.band { background: var(--bg); color: var(--fg); overflow: hidden; }
+
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+/* Top bar */
+.top {
+  display: flex; align-items: center; justify-content: space-between;
+  padding-top: 24px; padding-bottom: 24px;
+}
+.brand { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; font-weight: 600; }
+.brand img { width: 36px; height: 36px; border-radius: 8px; }
+.top nav { display: flex; gap: 20px; font-size: 15px; }
+.top nav a { color: var(--fg2); text-decoration: none; }
+.top nav a:hover { color: var(--fg); }
+
+/* Hero */
+.hero .copy { text-align: center; padding-top: 56px; }
+.hero h1 {
+  font: 600 clamp(44px, 7.4vw, 88px)/1.02 var(--serif);
+  letter-spacing: -0.02em; margin: 0 auto; max-width: 12ch; text-wrap: balance;
+}
+.hero .lede {
+  font-size: clamp(18px, 2.2vw, 22px); line-height: 1.45; color: var(--fg2);
+  max-width: 34ch; margin: 24px auto 0; text-wrap: pretty;
+}
+.get { margin-top: 32px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.button {
+  display: inline-flex; align-items: center; gap: 10px;
+  background: var(--fg); color: var(--bg); text-decoration: none;
+  font-weight: 600; font-size: 17px; padding: 14px 26px; border-radius: 999px;
+}
+.button svg { width: 18px; height: 18px; fill: currentColor; }
+.get small { color: var(--fg2); font-size: 14px; }
+.hero .art { margin: 56px auto 0; max-width: 1600px; }
+.hero .art img { width: 100%; height: auto; }
+
+/* Feature rows */
+.feature .wrap {
+  display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 64px;
+  padding-top: 96px; padding-bottom: 0;
+}
+.feature.flip .text { order: 2; }
+.feature .text { padding-bottom: 96px; }
+.feature h2 {
+  font: 600 clamp(34px, 4.6vw, 54px)/1.06 var(--serif);
+  letter-spacing: -0.018em; margin: 0; max-width: 13ch; text-wrap: balance;
+}
+.feature p { font-size: 19px; line-height: 1.5; color: var(--fg2); margin: 18px 0 0; max-width: 32ch; text-wrap: pretty; }
+
+/* Device frames: the same black bezel and rim as the App Store set. Phones run off the bottom edge. */
+.phone {
+  justify-self: center; width: min(100%, 340px);
+  background: #000; padding: 11px 11px 0; border-radius: 52px 52px 0 0;
+  box-shadow: 0 0 0 2px var(--rim), 0 40px 80px -30px rgba(0, 0, 0, 0.45);
+  margin-bottom: -2px; position: relative;
+}
+.phone .screen { border-radius: 42px 42px 0 0; overflow: hidden; aspect-ratio: 720 / 1180; position: relative; }
+.phone .screen img { width: 100%; height: auto; }
+.phone .screen::after {
+  content: ""; position: absolute; top: 2.6%; left: 50%; transform: translateX(-50%);
+  width: 29%; height: 0; padding-bottom: 8.4%; border-radius: 999px; background: #000;
+}
+
+/* iPad */
+.ipad-band .wrap { padding-top: 96px; text-align: center; }
+.ipad-band h2 { font: 600 clamp(34px, 4.6vw, 54px)/1.06 var(--serif); letter-spacing: -0.018em; margin: 0; }
+.ipad-band p { font-size: 19px; color: var(--fg2); margin: 18px auto 0; max-width: 40ch; }
+.ipad {
+  width: min(100%, 860px); margin: 56px auto 0;
+  background: #000; padding: 22px 22px 0; border-radius: 48px 48px 0 0;
+  box-shadow: 0 0 0 2px var(--rim), 0 40px 80px -30px rgba(0, 0, 0, 0.45);
+}
+.ipad .screen { border-radius: 26px 26px 0 0; overflow: hidden; aspect-ratio: 1400 / 1100; }
+
+/* Privacy and closing */
+.closing { background: var(--paper); color: var(--ink); text-align: center; }
+.closing .wrap { padding-top: 112px; padding-bottom: 112px; }
+.closing h2 { font: 600 clamp(34px, 4.6vw, 54px)/1.08 var(--serif); letter-spacing: -0.018em; margin: 0; text-wrap: balance; }
+.closing p { font-size: 19px; color: var(--ink-secondary); margin: 18px auto 0; max-width: 38ch; text-wrap: pretty; }
+.facts {
+  list-style: none; padding: 0; margin: 48px auto 0; max-width: 760px;
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px;
+  background: var(--hairline); border: 1px solid var(--hairline); border-radius: 16px; overflow: hidden;
+}
+.facts li { background: var(--paper); padding: 22px 18px; font-size: 15px; color: var(--ink-secondary); }
+.facts strong { display: block; color: var(--ink); font: 600 22px/1.2 var(--serif); margin-bottom: 4px; }
+.closing .button { background: var(--ink); color: var(--paper); margin-top: 40px; }
+.closing small { display: block; margin-top: 12px; color: var(--ink-secondary); font-size: 14px; }
+
+footer.site {
+  border-top: 1px solid var(--hairline); color: var(--ink-secondary); font-size: 14px;
+}
+footer.site .wrap { display: flex; flex-wrap: wrap; gap: 20px; justify-content: space-between; padding-top: 24px; padding-bottom: 40px; }
+footer.site nav { display: flex; flex-wrap: wrap; gap: 20px; }
+footer.site a { color: var(--ink-secondary); }
+
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+
+@media (max-width: 820px) {
+  .wrap { padding: 0 16px; }
+  .top nav { gap: 14px; }
+  .hero .copy { padding-top: 32px; }
+  .hero .art { margin-top: 40px; }
+  .feature .wrap { grid-template-columns: 1fr; gap: 40px; padding-top: 72px; }
+  .feature.flip .text { order: 0; }
+  .feature .text { padding-bottom: 0; text-align: center; }
+  .feature h2, .feature p { margin-left: auto; margin-right: auto; }
+  .phone { width: min(84%, 320px); }
+  .ipad { padding: 12px 12px 0; border-radius: 30px 30px 0 0; }
+  .ipad .screen { border-radius: 18px 18px 0 0; }
+  .ipad-band .wrap { padding-top: 72px; }
+  .facts { grid-template-columns: 1fr; }
+  .closing .wrap { padding-top: 80px; padding-bottom: 80px; }
+}
+
+@media (max-width: 420px) {
+  .top nav a.optional { display: none; }
+}
