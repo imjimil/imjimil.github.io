@@ -3,26 +3,139 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Folio</title>
-<meta name="description" content="Folio: a quiet reader for your books, on iPhone and iPad.">
+<title>Folio: a quiet reader for your books</title>
+<meta name="description" content="Folio is an EPUB reader for iPhone and iPad. Bring your own books and read them on paper-coloured pages with a real page curl. No account, no store, no tracking.">
+<meta name="theme-color" content="#29221D">
+<meta property="og:title" content="Folio: a quiet reader for your books">
+<meta property="og:description" content="Bring your own EPUBs and read them on paper-coloured pages with a real page curl. No account, no store, no tracking.">
+<meta property="og:image" content="https://imjimil.github.io/folio/img/og.jpg">
+<meta property="og:url" content="https://imjimil.github.io/folio/">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.png">
-<link rel="stylesheet" href="style.css">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="landing.css">
 </head>
 <body>
+
+<header class="band espresso hero">
+  <div class="wrap top">
+    <a class="brand" href="./"><img src="icon.png" alt="">Folio</a>
+    <nav>
+      <a href="support/">Support</a>
+      <a href="privacy/" class="optional">Privacy</a>
+    </nav>
+  </div>
+  <div class="wrap copy">
+    <h1>A quiet reader for your books.</h1>
+    <p class="lede">Bring your own EPUBs and read them on paper-coloured pages, with a page curl that follows your finger. No account, no store, no tracking.</p>
+    <div class="get">
+      <!-- When Folio is live, swap this span for: <a class="button" href="https://apps.apple.com/app/idXXXXXXXXXX"> -->
+      <span class="button">Coming soon to the App Store</span>
+      <small>For iPhone and iPad &middot; $1.99, once</small>
+    </div>
+  </div>
+  <div class="art">
+    <picture>
+      <source media="(max-width: 820px)" srcset="img/hero-narrow.jpg" width="1200" height="800">
+      <img src="img/hero.jpg" width="2400" height="1350" alt="Folio on iPad showing a library of classic book covers, and on iPhone turning a page of Anna Karenina mid-curl.">
+    </picture>
+  </div>
+</header>
+
 <main>
-  <header class="brand">
-    <img src="icon.png" alt="">
-    <a href="./">Folio</a>
-  </header>
+  <section class="band sepia feature">
+    <div class="wrap">
+      <div class="text">
+        <h2>Your books, with no store attached.</h2>
+        <p>Open any DRM-free EPUB from Files, Safari or AirDrop. Your covers fill the library, and the book you are reading waits at the top.</p>
+      </div>
+      <div class="phone"><div class="screen"><img src="img/library.jpg" width="720" height="1565" alt="The library, with covers in a grid." loading="lazy"></div></div>
+    </div>
+  </section>
 
-  <h1>A quiet reader for your books</h1>
-  <p class="lede">Folio opens your EPUB books on iPhone and iPad. Covers in the library, text on the page, and nothing in between.</p>
+  <section class="band sage feature flip">
+    <div class="wrap">
+      <div class="text">
+        <h2>Set the page the way you read.</h2>
+        <p>Twelve page themes and typefaces made for long reading: Literata, Source Serif, EB Garamond, Iowan, Atkinson Hyperlegible and more.</p>
+      </div>
+      <div class="phone"><div class="screen"><img src="img/quick.jpg" width="720" height="1565" alt="Quick settings for theme, typeface and size." loading="lazy"></div></div>
+    </div>
+  </section>
 
-  <nav class="pages">
-    <a href="support/">Support<span>Help with importing, sync and getting in touch</span></a>
-    <a href="privacy/">Privacy Policy<span>Folio collects nothing</span></a>
-    <a href="terms/">Terms of Use<span>The short version, alongside Apple's</span></a>
-  </nav>
+  <section class="band mist feature">
+    <div class="wrap">
+      <div class="text">
+        <h2>Kind to your eyes after dark.</h2>
+        <p>Dark pages, a warmth filter, and brightness that slides below the usual minimum for reading in bed.</p>
+      </div>
+      <div class="phone"><div class="screen"><img src="img/night.jpg" width="720" height="1565" alt="A dark page with warm, dimmed text." loading="lazy"></div></div>
+    </div>
+  </section>
+
+  <section class="band parchment feature flip">
+    <div class="wrap">
+      <div class="text">
+        <h2>Keep the lines that stay with you.</h2>
+        <p>Highlights, notes and saved words from every book in one place, ready to export as Markdown.</p>
+      </div>
+      <div class="phone"><div class="screen"><img src="img/notes.jpg" width="720" height="1565" alt="Highlights and notes gathered from several books." loading="lazy"></div></div>
+    </div>
+  </section>
+
+  <section class="band slate feature">
+    <div class="wrap">
+      <div class="text">
+        <h2>Watch the minutes add up.</h2>
+        <p>A daily goal, streaks, and a shelf of the books you finished this year.</p>
+      </div>
+      <div class="phone"><div class="screen"><img src="img/stats.jpg" width="720" height="1565" alt="Reading stats with a daily goal and streak." loading="lazy"></div></div>
+    </div>
+  </section>
+
+  <section class="band vermilion feature flip">
+    <div class="wrap">
+      <div class="text">
+        <h2>Share a passage as a card.</h2>
+        <p>Choose a style and a typeface, then send the lines anywhere.</p>
+      </div>
+      <div class="phone"><div class="screen"><img src="img/quote.jpg" width="720" height="1565" alt="A quote card made from a highlighted passage." loading="lazy"></div></div>
+    </div>
+  </section>
+
+  <section class="band linen ipad-band">
+    <div class="wrap">
+      <h2>Made for long reading on iPad.</h2>
+      <p>Generous margins and a full page of text. Your place, highlights and shelves follow you through iCloud.</p>
+      <div class="ipad"><div class="screen"><img src="img/ipad-reader.jpg" width="1400" height="1866" alt="Anna Karenina open on iPad." loading="lazy"></div></div>
+    </div>
+  </section>
+
+  <section class="closing">
+    <div class="wrap">
+      <h2>Folio collects nothing.</h2>
+      <p>Books, notes and reading history stay on your devices and in your own iCloud account, where only you can see them.</p>
+      <ul class="facts">
+        <li><strong>No account</strong>Open the app and read.</li>
+        <li><strong>No tracking</strong>No analytics, no ads.</li>
+        <li><strong>No subscription</strong>$1.99, once.</li>
+      </ul>
+      <span class="button">Coming soon to the App Store</span>
+      <small>Requires iOS 26 or later. Opens EPUB files without DRM.</small>
+    </div>
+  </section>
 </main>
+
+<footer class="site">
+  <div class="wrap">
+    <span>Folio</span>
+    <nav>
+      <a href="support/">Support</a>
+      <a href="privacy/">Privacy Policy</a>
+      <a href="terms/">Terms of Use</a>
+    </nav>
+  </div>
+</footer>
+
 </body>
 </html>
