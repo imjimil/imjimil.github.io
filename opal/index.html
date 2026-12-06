@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Opal: find a photo by how it felt</title>
+<meta name="description" content="Opal is a private photo library for Mac and Windows. Search your photos by a feeling, a moment or the words inside them. Everything stays on your computer.">
+<meta name="theme-color" content="#EEF1F5">
+<meta property="og:title" content="Opal: find a photo by how it felt">
+<meta property="og:description" content="A private photo library for Mac and Windows. Search by feeling, by moment, by the words inside an image. Nothing leaves your computer.">
+<meta property="og:image" content="https://imjimil.github.io/opal/img/hope.jpg">
+<meta property="og:url" content="https://imjimil.github.io/opal/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="landing.css?v=1">
+<script>document.documentElement.classList.add("js")</script>
+<script src="landing.js?v=1" defer></script>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="glass" viewBox="0 0 20 20"><circle cx="8.5" cy="8.5" r="5.75" fill="none" stroke="currentColor" stroke-width="2"/><path d="m13 13 4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="apple" viewBox="0 0 24 24"><path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></symbol>
+  <symbol id="windows" viewBox="0 0 24 24"><path fill="currentColor" d="M3 5.5 10.5 4.4v7.1H3zm0 13 7.5 1.1v-7H3zm8.4 1.2L21 21v-8.4h-9.6zm0-15.4v7.2H21V3z"/></symbol>
+</svg>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav-wrap">
+  <nav class="nav" aria-label="Main">
+    <a class="brand" href="./"><img src="icon.png" alt="" width="30" height="30">Opal</a>
+    <div class="links">
+      <a href="#search">Search</a>
+      <a href="#library">Library</a>
+      <a href="#privacy">Privacy</a>
+    </div>
+    <a class="button small" href="#download">Download</a>
+  </nav>
+</header>
+
+<main id="main">
+
+<section class="hero">
+  <div class="hero-copy">
+    <h1>Find a photo by how it&nbsp;felt.</h1>
+    <p class="lede">Opal is a private photo library for Mac and Windows. Describe a feeling, a moment or a line you remember, and it finds the picture. Nothing leaves your computer.</p>
+    <div class="actions">
+      <a class="button" href="https://github.com/imjimil/photo-organizer/releases/latest"><svg aria-hidden="true"><use href="#apple"/></svg>Download for Mac</a>
+      <a class="button quiet" href="https://github.com/imjimil/photo-organizer/releases/latest"><svg aria-hidden="true"><use href="#windows"/></svg>Download for Windows</a>
+    </div>
+  </div>
+
+  <div class="hero-stage">
+    <figure class="window hero-window">
+      <video id="demo" src="video/search.mp4" poster="video/search.jpg" muted playsinline loop preload="auto" width="1440" height="900"
+        aria-label="Opal searching a library for four feelings, one after another, with matching photos and quotes appearing as each is typed"></video>
+      <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+    </figure>
+    <div class="queries" role="group" aria-label="Searches in the video">
+      <button class="query" data-at="0" data-until="6.7"><svg aria-hidden="true"><use href="#glass"/></svg>quiet hope after a long winter<span class="meter"></span></button>
+      <button class="query" data-at="6.75" data-until="12.6"><svg aria-hidden="true"><use href="#glass"/></svg>the feeling of being small<span class="meter"></span></button>
+      <button class="query" data-at="12.65" data-until="18"><svg aria-hidden="true"><use href="#glass"/></svg>slow sunday morning<span class="meter"></span></button>
+      <button class="query" data-at="18.05" data-until="23.2"><svg aria-hidden="true"><use href="#glass"/></svg>missing someone<span class="meter"></span></button>
+    </div>
+  </div>
+</section>
+
+<section class="search" id="search">
+  <div class="intro">
+    <h2>Search the way you remember.</h2>
+    <p>You rarely remember a file name or a date. You remember how it felt, what was in it, or a line of text. Opal looks at every photo on your computer, so any of those is enough.</p>
+  </div>
+
+  <div class="tour">
+    <div class="tour-stage" aria-hidden="true">
+      <figure class="window">
+        <img class="on" src="img/missing.jpg" alt="" width="2400" height="1500">
+        <img src="img/sunday.jpg" alt="" width="2400" height="1500" loading="lazy">
+        <img src="img/words.jpg" alt="" width="2400" height="1500" loading="lazy">
+        <img src="img/look.jpg" alt="" width="2400" height="1500" loading="lazy">
+        <img src="img/facts.jpg" alt="" width="2400" height="1500" loading="lazy">
+        <span class="lights"><i></i><i></i><i></i></span>
+      </figure>
+    </div>
+    <ol class="steps">
+      <li class="step on">
+        <h3>By feeling</h3>
+        <p class="field"><svg aria-hidden="true"><use href="#glass"/></svg>missing someone</p>
+        <p>Opal understands mood, not only objects. A feeling finds the empty bench, the late light on the water and the letter you saved.</p>
+        <img class="inline" src="img/missing.jpg" alt="Results for missing someone: a quote about sorrow, an empty pier, a couple on a bench at sunset, an autumn bench" width="2400" height="1500" loading="lazy">
+      </li>
+      <li class="step">
+        <h3>By a moment</h3>
+        <p class="field"><svg aria-hidden="true"><use href="#glass"/></svg>slow sunday morning</p>
+        <p>Describe the scene in your own words: coffee, a sleepy dog under a blanket, breakfast by the window.</p>
+        <img class="inline" src="img/sunday.jpg" alt="Results for slow sunday morning: tea, a latte, strawberries and yogurt, a pug in a blanket" width="2400" height="1500" loading="lazy">
+      </li>
+      <li class="step">
+        <h3>By the words inside</h3>
+        <p class="field"><svg aria-hidden="true"><use href="#glass"/></svg>"miles to go"</p>
+        <p>Opal reads the text in every image on your computer: screenshots, book pages, recipes, signs. Put words in quotes to find them exactly, then copy them out.</p>
+        <img class="inline" src="img/words.jpg" alt="A saved Robert Frost poem open in Opal, with the matched words highlighted in the transcribed text beside it" width="2400" height="1500" loading="lazy">
+      </li>
+      <li class="step">
+        <h3>By how it looks</h3>
+        <p class="field"><svg aria-hidden="true"><use href="#glass"/></svg>visual: snowy mountains</p>
+        <p>Start with <em>visual:</em> to search only by what is in the frame.</p>
+        <img class="inline" src="img/look.jpg" alt="Results for snowy mountains: peaks, a castle in the Alps, a winter road" width="2400" height="1500" loading="lazy">
+      </li>
+      <li class="step">
+        <h3>By when and where</h3>
+        <p class="field"><svg aria-hidden="true"><use href="#glass"/></svg>beach last summer</p>
+        <p>Dates and places in plain language. Opal shows what it understood, so you can adjust it.</p>
+        <img class="inline" src="img/facts.jpg" alt="Results for beach last summer, with Summer 2026 shown as the understood date" width="2400" height="1500" loading="lazy">
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="library" id="library">
+  <div class="intro">
+    <h2>And a beautiful place to keep them all.</h2>
+    <p>A calm, fast library that feels at home on your Mac or PC. Scroll through years in seconds, relive your trips, and see where you have been.</p>
+  </div>
+
+  <figure class="window wide">
+    <video data-lazy src="video/scroll.mp4" poster="video/scroll.jpg" muted playsinline loop preload="none" width="1280" height="800"
+      aria-label="Scrolling through a photo library grouped by month, with the timeline on the right edge"></video>
+    <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+  </figure>
+
+  <div class="mosaic">
+    <figure class="tile memories">
+      <div class="window"><img src="img/memories.jpg" alt="Memories: This week in 2025, Iceland, New York, and Italy and France" width="2400" height="1017" loading="lazy"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span></div>
+      <figcaption><strong>Memories.</strong> Trips and this week in years past, gathered on their own.</figcaption>
+    </figure>
+    <figure class="tile places">
+      <div class="window"><img src="img/places.jpg" alt="Places: a map with pins in Europe and North America, then photos grouped by country" width="2400" height="1500" loading="lazy"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span></div>
+      <figcaption><strong>Places.</strong> Every photo with a location, on a map and grouped by country.</figcaption>
+    </figure>
+    <figure class="tile compare">
+      <div class="window compare-frame" style="--split: 50%">
+        <img src="img/library.jpg" alt="The library in light appearance" width="2400" height="1500" loading="lazy">
+        <img class="dark" src="img/dark.jpg" alt="The same library in dark appearance" width="2400" height="1500" loading="lazy">
+        <span class="handle" aria-hidden="true"></span>
+        <input type="range" min="0" max="100" value="50" aria-label="Compare light and dark appearance">
+        <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+      </div>
+      <figcaption><strong>Light and dark.</strong> Opal follows your system. Drag to compare.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="privacy" id="privacy">
+  <div class="intro">
+    <h2>Your photos never leave your computer.</h2>
+    <p>All of Opal's understanding happens on your own machine. The search models download once. After that, it works offline.</p>
+  </div>
+  <dl class="promises">
+    <div><dt>No account</dt><dd>Open it and add a folder. There is nothing to sign up for.</dd></div>
+    <div><dt>No uploads, no tracking</dt><dd>Photos, faces and the text inside them stay on your disk.</dd></div>
+    <div><dt>Your files stay put</dt><dd>Opal indexes your folders where they are. It never moves or rewrites an original.</dd></div>
+  </dl>
+</section>
+
+<section class="details">
+  <h2>Made for real libraries.</h2>
+  <dl>
+    <div><dt>Big ones</dt><dd>Built for 100,000 photos and more. Indexing runs in the background and eases off on battery.</dd></div>
+    <div><dt>Duplicates</dt><dd>Finds copies across folders and suggests which to keep.</dd></div>
+    <div><dt>People</dt><dd>Recognizes faces on your computer, so you can name the people you love.</dd></div>
+    <div><dt>Photos, RAW and video</dt><dd>One timeline for your phone, your camera and your saved images.</dd></div>
+    <div><dt>One keystroke away</dt><dd>Press <kbd>⌘K</kbd> on Mac or <kbd>Ctrl K</kbd> on Windows to jump to any album, folder or setting.</dd></div>
+    <div><dt>Gentle edits</dt><dd>Crop, rotate, light, color and warmth. The original is never touched.</dd></div>
+  </dl>
+</section>
+
+<section class="closing" id="download">
+  <img src="icon.png" alt="" width="128" height="128">
+  <h2>Opal</h2>
+  <p>A private photo library for Mac and Windows.</p>
+  <div class="actions">
+    <a class="button" href="https://github.com/imjimil/photo-organizer/releases/latest"><svg aria-hidden="true"><use href="#apple"/></svg>Download for Mac</a>
+    <a class="button quiet" href="https://github.com/imjimil/photo-organizer/releases/latest"><svg aria-hidden="true"><use href="#windows"/></svg>Download for Windows</a>
+  </div>
+</section>
+
+</main>
+
+<footer class="site">
+  <span>Opal</span>
+  <p>Sample photos from <a href="https://unsplash.com">Unsplash</a>. Quotes are in the public domain.</p>
+  <a href="https://github.com/imjimil/photo-organizer">Source on GitHub</a>
+</footer>
+
+</body>
+</html>
