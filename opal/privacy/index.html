@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Privacy policy · Opal</title>
+<meta name="description" content="Opal keeps your photos and everything it learns about them on your computer. No account, no analytics, no ads.">
+<meta name="theme-color" content="#EEF1F5">
+<link rel="icon" href="../icon.png">
+<link rel="apple-touch-icon" href="../icon.png">
+<link rel="stylesheet" href="../landing.css?v=2">
+</head>
+<body>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav-wrap scrolled">
+  <nav class="nav" aria-label="Main">
+    <a class="brand" href="../"><img src="../icon.png" alt="" width="30" height="30">Opal</a>
+    <div class="links">
+      <a href="../#search">Search</a>
+      <a href="../#library">Library</a>
+      <a href="./" aria-current="page">Privacy</a>
+    </div>
+    <a class="button small" href="../#download">Download</a>
+  </nav>
+</header>
+
+<main id="main" class="legal">
+  <h1>Privacy policy</h1>
+  <p class="updated">Updated December 6, 2026</p>
+
+  <p class="lead">Opal keeps your photos, and everything it learns about them, on your computer. It has no account,
+  no analytics and no ads, and it never sends your photos or anything about your library anywhere.</p>
+
+  <dl class="facts">
+    <div><dt>Data collected by Opal</dt><dd>None</dd></div>
+    <div><dt>Where your library lives</dt><dd>On your computer</dd></div>
+    <div><dt>When Opal goes online</dt><dd>Once, to download its search models</dd></div>
+    <div><dt>Tracking, ads, analytics</dt><dd>None</dd></div>
+  </dl>
+
+  <h2>What Opal does with your photos</h2>
+  <p>Opal reads only the folders you add. To let you browse and search them, it builds a library on your computer
+  that holds:</p>
+  <ul>
+    <li>each photo's file location, date, camera details and, if the photo has GPS data, its place. Place names come
+    from a list built into the app, so finding them needs no internet.</li>
+    <li>the text inside your images, read by your system's own on-device text recognition (Apple Vision on Mac,
+    Windows OCR on Windows).</li>
+    <li>search data computed on your computer by Opal's models, which describe what each photo shows and feels like.</li>
+    <li>for People: where faces appear, a numeric fingerprint of each face used to group photos of the same person,
+    small face thumbnails, and the names you give.</li>
+    <li>your albums, favorites, ratings, tags and edits. Edits are kept in the library; Opal never changes your
+    original files.</li>
+  </ul>
+  <p>All of this stays in Opal's folder in your user account, and nobody else, including us, can see it:</p>
+  <ul>
+    <li>Mac: <code>~/Library/Application Support/com.opal.gallery</code></li>
+    <li>Mac App Store version: <code>~/Library/Containers/com.opal.gallery</code></li>
+    <li>Windows: Opal's folder in your app data</li>
+  </ul>
+
+  <h2>The one time Opal goes online</h2>
+  <p>To search by meaning and look, Opal needs its search models. The first time you turn search on, it downloads
+  them from <a href="https://huggingface.co">Hugging Face</a> and checks each file against a fixed checksum. The
+  download request names only the files it needs and identifies the app as “Opal”. As with any download,
+  Hugging Face sees your IP address; its <a href="https://huggingface.co/privacy">privacy policy</a> covers that.</p>
+  <p>After the models are downloaded, Opal works fully offline. If you use your own model folder instead, it never
+  goes online at all.</p>
+
+  <h2>What Opal never does</h2>
+  <ul>
+    <li>It has no account or sign-in.</li>
+    <li>It uploads no photos, text, faces, search queries or library data.</li>
+    <li>It contains no analytics, crash reporting, advertising or tracking code.</li>
+    <li>It sells and shares nothing, because it collects nothing.</li>
+  </ul>
+
+  <h2>Logs and diagnostics</h2>
+  <p>Opal keeps a log on your computer to help fix problems, and the log stays there. In Settings ▸ Help,
+  <strong>Copy diagnostics</strong> copies a short report to your clipboard: the Opal version, your system and
+  memory, library counts and recent log lines, with your home folder replaced by <code>~</code>. It goes nowhere
+  unless you paste it somewhere yourself, such as a bug report.</p>
+
+  <h2>Apps from the App Store or Microsoft Store</h2>
+  <p>If you get Opal from the Mac App Store or Microsoft Store, Apple or Microsoft handle the download and your
+  store account under their own privacy policies (<a href="https://www.apple.com/legal/privacy/">Apple</a>,
+  <a href="https://privacy.microsoft.com/privacystatement">Microsoft</a>). If you have allowed it in your system
+  settings, they may share crash reports and usage statistics with app developers. Opal adds nothing to that.</p>
+
+  <h2>Removing your data</h2>
+  <p>Removing a folder from Opal removes it from the library; your photo files stay where they are. To remove
+  everything, quit Opal, uninstall it and delete its folder listed above. Because nothing is stored anywhere else,
+  there is nothing for us to delete on your behalf.</p>
+
+  <h2>Children</h2>
+  <p>Opal collects no personal information from anyone, children included.</p>
+
+  <h2>This website</h2>
+  <p>This website uses no cookies, analytics or third-party scripts. It is hosted on GitHub Pages, and GitHub may
+  log visitors' IP addresses for security, as its <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">privacy statement</a>
+  explains.</p>
+
+  <h2>Changes</h2>
+  <p>If this policy changes, the new version will appear here with a new date. Earlier versions are kept in the
+  website's <a href="https://github.com/imjimil/imjimil.github.io/commits/main/opal/privacy">public history</a>.</p>
+
+  <h2>Contact</h2>
+  <p>Opal is made by Jimil Prajapati. For questions about privacy, open an issue on
+  <a href="https://github.com/imjimil/photo-organizer/issues">GitHub</a>.</p>
+</main>
+
+<footer class="site">
+  <span>Opal</span>
+  <p><a href="./">Privacy</a> &nbsp; <a href="../terms/">Terms</a></p>
+  <a href="https://github.com/imjimil/photo-organizer">Source on GitHub</a>
+</footer>
+
+</body>
+</html>
