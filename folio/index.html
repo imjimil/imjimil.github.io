@@ -2,138 +2,212 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Folio: a quiet reader for your books</title>
-<meta name="description" content="Folio is an EPUB reader for iPhone and iPad. Bring your own books and read them on paper-coloured pages with a real page curl. No account, no store, no tracking.">
-<meta name="theme-color" content="#29221D">
+<meta name="description" content="Folio is an EPUB and comic reader for iPhone and iPad. Bring your own books and read them on paper-coloured pages with a page that turns under your finger. No account, no ads, no tracking.">
+<meta name="theme-color" content="#FAF7F2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111010" media="(prefers-color-scheme: dark)">
+<meta name="apple-itunes-app" content="app-id=6839783283">
 <meta property="og:title" content="Folio: a quiet reader for your books">
-<meta property="og:description" content="Bring your own EPUBs and read them on paper-coloured pages with a real page curl. No account, no store, no tracking.">
+<meta property="og:description" content="Bring your own EPUBs and comics and read them on paper-coloured pages. No account, no ads, no tracking.">
 <meta property="og:image" content="https://imjimil.github.io/folio/img/og.jpg">
 <meta property="og:url" content="https://imjimil.github.io/folio/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="stylesheet" href="landing.css">
+<script>document.documentElement.classList.add("js")</script>
+<script src="landing.js" defer></script>
 </head>
 <body>
 
-<header class="band espresso hero">
-  <div class="wrap top">
-    <a class="brand" href="./"><img src="icon.png" alt="">Folio</a>
-    <nav>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="apple" viewBox="0 0 24 24"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.090-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.830-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></symbol>
+</svg>
+
+<div class="nav-wrap">
+  <nav class="nav" aria-label="Main">
+    <a class="brand" href="./"><img src="icon.png" alt="" width="28" height="28">Folio</a>
+    <div class="links">
+      <a href="#tour">Features</a>
       <a href="support/">Support</a>
-      <a href="privacy/" class="optional">Privacy</a>
-    </nav>
-  </div>
-  <div class="wrap copy">
-    <h1>A quiet reader for your books.</h1>
-    <p class="lede">Bring your own EPUBs and read them on paper-coloured pages, with a page curl that follows your finger. No account, no store, no tracking.</p>
+    </div>
+    <a class="button small" href="https://apps.apple.com/app/id6839783283"><svg aria-hidden="true"><use href="#apple"/></svg>Download</a>
+  </nav>
+</div>
+
+<header class="hero">
+  <div class="hero-copy">
+    <h1>Read the books you already own.</h1>
+    <p class="lede">Folio opens your EPUBs and comics on paper-coloured pages, with a page that turns under your finger. No account, no ads, no tracking.</p>
     <div class="get">
-      <a class="button" href="https://apps.apple.com/app/id6839783283">Download on the App Store</a>
-      <small>For iPhone and iPad &middot; $1.99, once</small>
+      <a class="button" href="https://apps.apple.com/app/id6839783283"><svg aria-hidden="true"><use href="#apple"/></svg>Download on the App Store</a>
+      <small>For iPhone and iPad. $1.99, once.</small>
     </div>
   </div>
-  <div class="art">
-    <picture>
-      <source media="(max-width: 820px)" srcset="img/hero-narrow.jpg" width="1200" height="800">
-      <img src="img/hero.jpg" width="2400" height="1350" alt="Folio on iPad showing a library of classic book covers, and on iPhone turning a page of Anna Karenina mid-curl.">
-    </picture>
-  </div>
+
+  <figure class="hero-device">
+    <div class="phone">
+      <div class="screen book" id="book" role="button" tabindex="0" aria-label="Turn the page of Pride and Prejudice">
+        <template id="chapter">
+          <h2>Chapter I.</h2>
+          <p class="first">It is a truth universally acknowledged, that a single man in possession of a good fortune must be in want of a wife.</p>
+          <p>However little known the feelings or views of such a man may be on his first entering a neighbourhood, this truth is so well fixed in the minds of the surrounding families, that he is considered as the rightful property of some one or other of their daughters.</p>
+          <p>“My dear Mr. Bennet,” said his lady to him one day, “have you heard that Netherfield Park is let at last?”</p>
+          <p>Mr. Bennet replied that he had not.</p>
+          <p>“But it is,” returned she; “for Mrs. Long has just been here, and she told me all about it.”</p>
+          <p>Mr. Bennet made no answer.</p>
+          <p>“Do not you want to know who has taken it?” cried his wife, impatiently.</p>
+          <p>“<em>You</em> want to tell me, and I have no objection to hearing it.”</p>
+          <p>This was invitation enough.</p>
+          <p>“Why, my dear, you must know, Mrs. Long says that Netherfield is taken by a young man of large fortune from the north of England; that he came down on Monday in a chaise and four to see the place, and was so much delighted with it that he agreed with Mr. Morris immediately; that he is to take possession before Michaelmas, and some of his servants are to be in the house by the end of next week.”</p>
+          <p>“What is his name?”</p>
+          <p>“Bingley.”</p>
+          <p>“Is he married or single?”</p>
+          <p>“Oh, single, my dear, to be sure! A single man of large fortune; four or five thousand a year. What a fine thing for our girls!”</p>
+          <p>“How so? how can it affect them?”</p>
+          <p>“My dear Mr. Bennet,” replied his wife, “how can you be so tiresome? You must know that I am thinking of his marrying one of them.”</p>
+          <p>“Is that his design in settling here?”</p>
+          <p>“Design? Nonsense, how can you talk so! But it is very likely that he may fall in love with one of them, and therefore you must visit him as soon as he comes.”</p>
+          <p>“I see no occasion for that. You and the girls may go—or you may send them by themselves, which perhaps will be still better; for as you are as handsome as any of them, Mr. Bingley might like you the best of the party.”</p>
+          <p>“My dear, you flatter me. I certainly <em>have</em> had my share of beauty, but I do not pretend to be anything extraordinary now. When a woman has five grown-up daughters, she ought to give over thinking of her own beauty.”</p>
+          <p>“In such cases, a woman has not often much beauty to think of.”</p>
+        </template>
+      </div>
+    </div>
+    <figcaption>Tap the page to turn it.</figcaption>
+  </figure>
 </header>
 
 <main>
-  <section class="band sepia feature">
-    <div class="wrap">
-      <div class="text">
-        <h2>Your books, with no store attached.</h2>
-        <p>Open any DRM-free EPUB from Files, Safari or AirDrop. Your covers fill the library, and the book you are reading waits at the top.</p>
+  <section class="tour" id="tour" data-theme="paper" aria-label="Features">
+    <div class="tour-inner">
+      <div class="steps">
+        <article class="step" data-theme="paper">
+          <h2>Your covers fill the library.</h2>
+          <p>Bring books in from Files, AirDrop or Safari. The one you are reading waits at the top, and a scrubber runs through even a very long shelf.</p>
+          <img class="step-shot" src="img/library.jpg" width="720" height="1565" alt="The library, with the book in progress above a grid of covers." loading="lazy">
+        </article>
+        <article class="step" data-theme="sepia">
+          <h2>Set the page the way you read.</h2>
+          <p>Twelve page colours, five ways to turn a page, and typefaces made for long reading: Literata, Source Serif, EB Garamond, Iowan, Atkinson Hyperlegible.</p>
+          <img class="step-shot" src="img/quick.jpg" width="720" height="1565" alt="Quick settings with page colours, typefaces and text size." loading="lazy">
+        </article>
+        <article class="step" data-theme="night">
+          <h2>Easy on your eyes after dark.</h2>
+          <p>True-black pages, a warmth filter, and brightness that goes below the hardware minimum for reading in bed.</p>
+          <img class="step-shot" src="img/night.jpg" width="720" height="1565" alt="A dark page with warm, dimmed text." loading="lazy">
+        </article>
+        <article class="step" data-theme="mist">
+          <h2>Comics, manga and webtoons.</h2>
+          <p>Read one page at a time, as two-page spreads, or as one long scroll. Manga reads right to left, set once for the whole series. Double-tap a panel to zoom in on it.</p>
+          <img class="step-shot" src="img/comic.jpg" width="720" height="1565" alt="A comic page from Pepper&amp;Carrot." loading="lazy">
+        </article>
+        <article class="step" data-theme="linen">
+          <h2>Keep the lines that stay with you.</h2>
+          <p>Highlights, bookmarks and saved words from every book, in one place. Export them as Markdown for your notes.</p>
+          <img class="step-shot" src="img/notes.jpg" width="720" height="1564" alt="Highlights gathered from several books." loading="lazy">
+        </article>
+        <article class="step" data-theme="sage">
+          <h2>Watch the minutes add up.</h2>
+          <p>A daily goal, a shelf of the books you finished this year, and the time of day you read most.</p>
+          <img class="step-shot" src="img/stats.jpg" width="720" height="1565" alt="Reading stats with a daily goal." loading="lazy">
+        </article>
       </div>
-      <div class="phone"><div class="screen"><img src="img/library.jpg" width="720" height="1565" alt="The library, with covers in a grid." loading="lazy"></div></div>
+
+      <div class="stage" aria-hidden="true">
+        <div class="phone">
+          <div class="screen deck">
+            <img src="img/library.jpg" width="720" height="1565" alt="">
+            <img src="img/quick.jpg" width="720" height="1565" alt="">
+            <img src="img/night.jpg" width="720" height="1565" alt="">
+            <img src="img/comic.jpg" width="720" height="1565" alt="">
+            <img src="img/notes.jpg" width="720" height="1564" alt="">
+            <img src="img/stats.jpg" width="720" height="1565" alt="">
+          </div>
+        </div>
+      </div>
     </div>
   </section>
 
-  <section class="band sage feature flip">
-    <div class="wrap">
-      <div class="text">
-        <h2>Set the page the way you read.</h2>
-        <p>Twelve page themes and typefaces made for long reading: Literata, Source Serif, EB Garamond, Iowan, Atkinson Hyperlegible and more.</p>
-      </div>
-      <div class="phone"><div class="screen"><img src="img/quick.jpg" width="720" height="1565" alt="Quick settings for theme, typeface and size." loading="lazy"></div></div>
+  <section class="more" aria-labelledby="more-title">
+    <h2 id="more-title">Also in Folio.</h2>
+    <div class="bento">
+      <article class="card wide">
+        <div class="card-text">
+          <h3>A full page, with margins.</h3>
+          <p>Your place, highlights and shelves follow you between iPhone and iPad through your own iCloud.</p>
+        </div>
+        <div class="tablet"><img src="img/ipad-reader.jpg" width="1400" height="1866" alt="Anna Karenina open on iPad." loading="lazy"></div>
+      </article>
+
+      <article class="card">
+        <div class="card-text">
+          <h3>Share a passage as a card.</h3>
+          <p>Pick a style and a typeface, then send it anywhere.</p>
+        </div>
+        <div class="peek"><img src="img/quote.jpg" width="720" height="1565" alt="A quote card made from a highlighted passage." loading="lazy"></div>
+      </article>
+
+      <article class="card note">
+        <svg class="glyph" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 6h6v20H6zM13 6h5v20h-5zM20.5 7.2l4.8-1.3 4 19.3-4.8 1z"/></svg>
+        <h3>Free classics, built in.</h3>
+        <p>Browse Standard Ebooks, Project Gutenberg and Pepper&amp;Carrot, and download straight into your library.</p>
+      </article>
+
+      <article class="card note">
+        <svg class="glyph" viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="6" width="22" height="8" rx="2"/><rect x="5" y="18" width="22" height="8" rx="2"/><path d="M9 10h2M9 22h2"/></svg>
+        <h3>Your own server.</h3>
+        <p>Connect Calibre, Komga, Kavita or any OPDS catalog on your network, with sign-in where it is needed.</p>
+      </article>
+
+      <article class="card note">
+        <svg class="glyph" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 13v6M11 9v14M15 12v8M19 7v18M23 11v10M27 14v4"/></svg>
+        <h3>Read aloud.</h3>
+        <p>System voices keep reading with the screen off, and a sleep timer stops them when you drift off.</p>
+      </article>
+
+      <article class="card wide">
+        <div class="card-text">
+          <h3>Two pages at once.</h3>
+          <p>Comics open as spreads on iPad and in landscape, the way they were drawn.</p>
+        </div>
+        <div class="tablet spread"><img src="img/ipad-comic.jpg" width="1400" height="1867" alt="A comic open on iPad." loading="lazy"></div>
+      </article>
+
+      <article class="card note">
+        <svg class="glyph" viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="6" width="9" height="9" rx="2.5"/><rect x="17" y="6" width="9" height="9" rx="2.5"/><rect x="6" y="17" width="20" height="9" rx="2.5"/></svg>
+        <h3>A tap from the Home Screen.</h3>
+        <p>Widgets for the book you are reading and today's goal, a Lock Screen control, and Siri to pick up where you stopped.</p>
+      </article>
     </div>
   </section>
 
-  <section class="band mist feature">
-    <div class="wrap">
-      <div class="text">
-        <h2>Kind to your eyes after dark.</h2>
-        <p>Dark pages, a warmth filter, and brightness that slides below the usual minimum for reading in bed.</p>
-      </div>
-      <div class="phone"><div class="screen"><img src="img/night.jpg" width="720" height="1565" alt="A dark page with warm, dimmed text." loading="lazy"></div></div>
-    </div>
-  </section>
-
-  <section class="band parchment feature flip">
-    <div class="wrap">
-      <div class="text">
-        <h2>Keep the lines that stay with you.</h2>
-        <p>Highlights, notes and saved words from every book in one place, ready to export as Markdown.</p>
-      </div>
-      <div class="phone"><div class="screen"><img src="img/notes.jpg" width="720" height="1565" alt="Highlights and notes gathered from several books." loading="lazy"></div></div>
-    </div>
-  </section>
-
-  <section class="band slate feature">
-    <div class="wrap">
-      <div class="text">
-        <h2>Watch the minutes add up.</h2>
-        <p>A daily goal, streaks, and a shelf of the books you finished this year.</p>
-      </div>
-      <div class="phone"><div class="screen"><img src="img/stats.jpg" width="720" height="1565" alt="Reading stats with a daily goal and streak." loading="lazy"></div></div>
-    </div>
-  </section>
-
-  <section class="band vermilion feature flip">
-    <div class="wrap">
-      <div class="text">
-        <h2>Share a passage as a card.</h2>
-        <p>Choose a style and a typeface, then send the lines anywhere.</p>
-      </div>
-      <div class="phone"><div class="screen"><img src="img/quote.jpg" width="720" height="1565" alt="A quote card made from a highlighted passage." loading="lazy"></div></div>
-    </div>
-  </section>
-
-  <section class="band linen ipad-band">
-    <div class="wrap">
-      <h2>Made for long reading on iPad.</h2>
-      <p>Generous margins and a full page of text. Your place, highlights and shelves follow you through iCloud.</p>
-      <div class="ipad"><div class="screen"><img src="img/ipad-reader.jpg" width="1400" height="1866" alt="Anna Karenina open on iPad." loading="lazy"></div></div>
-    </div>
+  <section class="privacy" aria-labelledby="privacy-title">
+    <h2 id="privacy-title">Folio collects nothing.</h2>
+    <p>Books, notes and reading history stay on your devices and in your own iCloud account, where only you can see them.</p>
+    <ul class="facts">
+      <li><strong>No account</strong>Open the app and read.</li>
+      <li><strong>No tracking</strong>No analytics and no ads.</li>
+      <li><strong>No subscription</strong>$1.99, once.</li>
+    </ul>
   </section>
 
   <section class="closing">
-    <div class="wrap">
-      <h2>Folio collects nothing.</h2>
-      <p>Books, notes and reading history stay on your devices and in your own iCloud account, where only you can see them.</p>
-      <ul class="facts">
-        <li><strong>No account</strong>Open the app and read.</li>
-        <li><strong>No tracking</strong>No analytics, no ads.</li>
-        <li><strong>No subscription</strong>$1.99, once.</li>
-      </ul>
-      <a class="button" href="https://apps.apple.com/app/id6839783283">Download on the App Store</a>
-      <small>Requires iOS 26 or later. Opens EPUB files without DRM.</small>
-    </div>
+    <img class="app-icon" src="icon.png" width="112" height="112" alt="">
+    <h2>Your books are waiting.</h2>
+    <a class="button" href="https://apps.apple.com/app/id6839783283"><svg aria-hidden="true"><use href="#apple"/></svg>Download on the App Store</a>
+    <small>Requires iOS 26 or later. Opens EPUB and comic files without DRM.</small>
   </section>
 </main>
 
 <footer class="site">
-  <div class="wrap">
-    <span>Folio</span>
-    <nav>
-      <a href="support/">Support</a>
-      <a href="privacy/">Privacy Policy</a>
-      <a href="terms/">Terms of Use</a>
-    </nav>
-  </div>
+  <span>Folio</span>
+  <nav aria-label="Legal">
+    <a href="support/">Support</a>
+    <a href="privacy/">Privacy Policy</a>
+    <a href="terms/">Terms of Use</a>
+  </nav>
 </footer>
 
 </body>
