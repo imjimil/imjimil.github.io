@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Darkroom, engineering notes: Jimil Prajapati</title>
+<meta name="description" content="How Darkroom saves every TikTok slideshow you bookmarked, in your browser: a pure ledger that decides what is new, three workers that can&#x27;t take the same post, and saving that survives closing the tab.">
+<meta name="theme-color" content="#2440C2">
+<meta property="og:title" content="Darkroom, engineering notes">
+<meta property="og:image" content="https://imjimil.github.io/og.jpg">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/source-serif.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/site.css?v=1">
+<script type="module" src="../../assets/notes.js?v=1"></script>
+</head>
+<body>
+<a class="skip" href="#notes">Skip to the notes</a>
+<header class="running-head scrolled">
+  <a class="name" href="../../">Jimil Prajapati</a>
+  <span class="where">Chapter 4, Darkroom</span>
+</header>
+
+<main class="notes-page">
+  <header class="opener">
+    <p class="chapter-num" aria-hidden="true">4</p>
+    <h1><span class="sr-only">Chapter 4: </span>Darkroom</h1>
+    <p class="standfirst">Two thousand bookmarked slideshows, saved at full resolution, in a browser tab you can close at any moment without losing your place.</p>
+    <dl class="facts">
+      <dt>Runs on</dt><dd>Desktop and phone browsers</dd>
+      <dt>Built with</dt><dd>React 18, TypeScript, Vite, Zustand, IndexedDB, the File System Access API, JSZip, Express on Vercel</dd>
+      <dt>Year</dt><dd>2026</dd>
+    </dl>
+    <p class="chapter-links"><a href="https://tiktok-darkroom-client.vercel.app">Open Darkroom</a><a href="https://github.com/imjimil/tiktok-darkroom">Source</a></p>
+  </header>
+
+  <article class="prose" id="notes">
+    <h2>The problem</h2>
+    <p>TikTok slideshows are photo posts: a handful of images you swipe through. People bookmark thousands of them (recipes, outfits, places, screenshots of advice) and the app gives you no way to keep them. You can ask TikTok for your data, and it sends a JSON file listing every post you’ve bookmarked or liked, as links. That’s all.</p>
+    <p>Darkroom turns that list into a folder of photos. The interesting constraints are around time. A real export has a couple of thousand slideshows, which takes most of an hour to save. Nobody keeps a tab open that long without closing it, putting the phone to sleep, or losing their connection. And six months later they’ll come back with a new export, which contains everything the old one did plus whatever is new.</p>
+
+    <h2>One question, one place</h2>
+    <p>Everything rests on a ledger: a record per post, kept in IndexedDB, saying whether it was saved, turned out to be a video, or failed. The ledger’s module is pure functions, with no network, no storage and no React, and its header says what it’s for:</p>
+<pre tabindex="0"><code><span class="c">// The ledger is the one place that answers "is this post already handled?".</span>
+<span class="c">// Everything the UI shows — what's new, what's saved, what failed — is</span>
+<span class="c">// derived from (loaded links) × (ledger). No snapshots, no cursors.</span></code></pre>
+    <p>The queue isn’t stored anywhere. It’s computed: the posts you picked, minus the ones that are settled.</p>
+<pre tabindex="0"><code><span class="c">/** Done and video posts never need another request. Failed ones do. */</span>
+export function isSettled(record: PostRecord | undefined): boolean {
+  return record?.status === 'done' || record?.status === 'video';
+}
+
+<span class="c">/** The queue: picked posts that aren't settled, minus any to skip this run. */</span>
+export function pendingLinks(links: ParsedLink[], ledger: Ledger, skip?: ReadonlySet&lt;string&gt;): ParsedLink[] {
+  return links.filter((l) =&gt; !isSettled(ledger[l.id]) &amp;&amp; !skip?.has(l.id));
+}</code></pre>
+    <p>Because nothing else is stored, there’s nothing to get out of step. Change a filter halfway through (add your likes, narrow it to the last 90 days) and the next post the downloader takes already reflects it.</p>
+
+    <h2>Recording only final outcomes</h2>
+    <p>Three workers run at once. Each takes a post and carries it from start to finish: look it up, download every image, save them, and only then write the result to the ledger.</p>
+    <figure class="diagram wide">
+      <svg viewBox="0 0 760 210" role="img" aria-label="Each of three workers repeats: claim the next pending post, look it up, download its images, save them, then record the final outcome in the ledger. A post is only recorded when its outcome is final.">
+        <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+        <g fill="none" stroke="currentColor" stroke-width="1.25">
+          <rect x="10" y="40" width="120" height="52" rx="3"/><rect x="160" y="40" width="120" height="52" rx="3"/><rect x="310" y="40" width="140" height="52" rx="3"/><rect x="480" y="40" width="110" height="52" rx="3"/><rect x="620" y="40" width="130" height="52" rx="3" stroke-width="2"/>
+          <path d="M130 66H156" marker-end="url(#a)"/><path d="M280 66H306" marker-end="url(#a)"/><path d="M450 66H476" marker-end="url(#a)"/><path d="M590 66H616" marker-end="url(#a)"/>
+          <path d="M685 92V140H70V96" marker-end="url(#a)" stroke-dasharray="4 4"/>
+        </g>
+        <g fill="currentColor" font-size="14">
+          <text x="24" y="64" font-weight="600">Claim</text><text x="24" y="82" font-size="12" fill-opacity=".7">next pending post</text>
+          <text x="174" y="64" font-weight="600">Look up</text><text x="174" y="82" font-size="12" fill-opacity=".7">image links</text>
+          <text x="324" y="64" font-weight="600">Download</text><text x="324" y="82" font-size="12" fill-opacity=".7">3 images at a time</text>
+          <text x="494" y="64" font-weight="600">Save</text><text x="494" y="82" font-size="12" fill-opacity=".7">folder or ZIP</text>
+          <text x="634" y="64" font-weight="600">Record</text><text x="634" y="82" font-size="12" fill-opacity=".7">the final outcome</text>
+          <text x="210" y="164" font-size="12.5" fill-opacity=".7">Three workers share the loop. Closing the tab mid-post leaves that post pending.</text>
+        </g>
+      </svg>
+    </figure>
+<pre tabindex="0"><code><span class="c">// Three posts at a time, each start to finish:</span>
+<span class="c">//   look up → download every image → save → record in ledger.</span>
+<span class="c">// A post is recorded only when its outcome is final, so pausing, closing the</span>
+<span class="c">// tab or a crash leaves it pending and it is simply picked up next time.</span></code></pre>
+    <p>That one rule is the whole resume story. There’s no “in progress” state that could be left behind by a crash, so there’s no recovery code. A half-saved post is just a pending post, and the next run saves it again.</p>
+    <p>Three workers pulling from one computed queue could take the same post. They can’t, because claiming happens without an <code>await</code> in it, and JavaScript runs one piece of synchronous code at a time:</p>
+<pre tabindex="0"><code><span class="c">// Claiming is synchronous, so two workers can never take the same post.</span>
+const claim = (): ParsedLink | null =&gt; {
+  const next = pendingLinks(opts.getLinks(), opts.getLedger(), claimed)[0] ?? null;
+  if (next) claimed.add(next.id);
+  return next;
+};</code></pre>
+    <aside class="note"><b>No lock.</b> A mutex in single-threaded JavaScript is usually a sign that an <code>await</code> crept in between reading and writing. Keeping the claim synchronous is the lock.</aside>
+
+    <h2>Six months later</h2>
+    <p>Drop a new export next to the old one and Darkroom compares them, so you only download what’s new. The obvious version (new minus old) has a quiet bug: a post that failed last time is in both exports, so it would be skipped forever. The ledger is the safety net:</p>
+<pre tabindex="0"><code><span class="c">/**
+ * Drop posts the older export already had. Safety net: a post this device
+ * knows failed before is kept, so a failed download can't hide behind the
+ * baseline forever.
+ */</span>
+export function excludeBaseline(links: ParsedLink[], ids: Set&lt;string&gt; | null, ledger: Ledger): ParsedLink[] {
+  if (!ids) return links;
+  return links.filter((l) =&gt; !ids.has(l.id) || ledger[l.id]?.status === 'failed');
+}</code></pre>
+    <p>Bookmarks and likes are compared separately, too. A post you only liked last time but have bookmarked now counts as new, because you chose not to download your likes back then.</p>
+
+    <h2>Two ways to save</h2>
+    <p>On desktop Chrome and Edge, Darkroom asks for a folder and writes each photo straight into it. Every ten posts, and whenever the run stops, it also writes <code>manifest.json</code>, a copy of the ledger, into that folder. A new browser, or a cleared IndexedDB, can pick the same folder and carry on without downloading anything twice.</p>
+    <p>Everywhere else, including phones, photos collect in a ZIP in memory, saved as numbered parts. A part closes at about 80 MB, which keeps a phone inside its memory budget. Pausing, finishing or an error all save whatever is staged:</p>
+<pre tabindex="0"><code>} finally {
+  <span class="c">// Pause, finish or error: anything staged in the ZIP gets saved now.</span>
+  if (zip &amp;&amp; zip.stagedCount &gt; 0) {
+    await opts.commit(await zip.save(opts.nextZipPart()));
+  }
+  if (folder) await folder.writeManifest(opts.getLedger());
+}</code></pre>
+    <p>Posts in a ZIP part are recorded only once that part is saved. Otherwise a crash between “recorded” and “saved” would mark photos as kept that never reached the disk.</p>
+
+    <h2>Why there’s a server at all</h2>
+    <p>Darkroom reads your export in the browser and never uploads it. But it does need a small server, for two reasons a browser can’t get around:</p>
+    <ul>
+      <li><b>Looking a post up.</b> TikTok’s own pages now return a bot check instead of post data, so lookups go through TikWM, which returns direct links to the original, watermark-free images. The server spaces those calls about 1.1 seconds apart to stay inside TikWM’s limit.</li>
+      <li><b>Reading the image bytes.</b> A page can show an image from anywhere, but it can only read the bytes, to put them in a folder or a ZIP, if the image server allows it. TikTok’s don’t. The server fetches each image and hands it back from Darkroom’s own origin.</li>
+    </ul>
+    <p>It’s a pass-through: it stores nothing, logs only failed requests, and only fetches from TikTok’s image hosts and TikWM, so it can’t be used as an open proxy. It has a rate limiter of its own.</p>
+
+    <h2>Numbers</h2>
+    <ul>
+      <li>About 1.3 seconds a post on real exports, three posts at a time: roughly 45 minutes for 2,000 slideshows.</li>
+      <li>About 3 MB of bandwidth a slideshow through the proxy, well inside a free hosting plan for one person.</li>
+      <li>80 MB ZIP parts; a manifest every 10 posts.</li>
+    </ul>
+
+    <h2>What I’d change</h2>
+    <p>The lookup depends on a third-party service, which is the one part I don’t control. If TikWM went away, Darkroom would stop working the same day. The ledger, the downloader and both ways of saving don’t care where links come from, so a replacement only touches one module, but it’s still a dependency I’d rather not have.</p>
+  </article>
+
+  <a class="next" href="../portfolio-watcher/"><span>Next chapter</span><strong>5 Portfolio Watcher</strong></a>
+  <footer class="foot"><a href="../../#contents">Contents</a><span>Jimil Prajapati</span></footer>
+</main>
+</body>
+</html>

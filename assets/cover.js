@@ -104,7 +104,11 @@ export function startCover() {
   if (!canvas || !root.classList.contains("curl")) return;
 
   const gl = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false });
-  const fail = () => root.classList.remove("curl");
+  const fail = () => {
+    root.classList.remove("curl");
+    const hint = document.querySelector(".cover .open [data-text]");
+    if (hint) hint.firstChild.nodeValue = "Scroll to open";
+  };
   if (!gl) return fail();
   const program = link(gl, VERT, FRAG);
   if (!program) return fail();

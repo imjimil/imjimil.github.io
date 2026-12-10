@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TransDrop, engineering notes: Jimil Prajapati</title>
+<meta name="description" content="How TransDrop sends files directly between two browsers: a Durable Object per room for signaling, a pairing protocol that trusts ids rather than names, 64 KB chunks with backpressure, and a receiver that treats the other side as a stranger.">
+<meta name="theme-color" content="#2440C2">
+<meta property="og:title" content="TransDrop, engineering notes">
+<meta property="og:image" content="https://imjimil.github.io/og.jpg">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/source-serif.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/site.css?v=1">
+<script type="module" src="../../assets/notes.js?v=1"></script>
+</head>
+<body>
+<a class="skip" href="#notes">Skip to the notes</a>
+<header class="running-head scrolled">
+  <a class="name" href="../../">Jimil Prajapati</a>
+  <span class="where">Chapter 3, TransDrop</span>
+</header>
+
+<main class="notes-page">
+  <header class="opener">
+    <p class="chapter-num" aria-hidden="true">3</p>
+    <h1><span class="sr-only">Chapter 3: </span>TransDrop</h1>
+    <p class="standfirst">A file from your phone to your laptop, across any two systems, without uploading it anywhere and without paying for a server.</p>
+    <dl class="facts">
+      <dt>Runs on</dt><dd>Any modern browser; installs as an app</dd>
+      <dt>Built with</dt><dd>React 19, TypeScript, Vite, WebRTC, Cloudflare Workers, Durable Objects with WebSocket hibernation</dd>
+      <dt>Year</dt><dd>2025 to 2026</dd>
+    </dl>
+    <p class="chapter-links"><a href="https://transdrop.vercel.app">Open TransDrop</a><a href="https://github.com/imjimil/transdrop">Source</a></p>
+  </header>
+
+  <article class="prose" id="notes">
+    <h2>The problem</h2>
+    <p>AirDrop only works between Apple devices. Nearby Share only works between Android and Windows. Everything else (email, chat apps, cloud drives) makes you upload a file just to download it again a metre away.</p>
+    <p>Browsers can already talk to each other directly over WebRTC. What they can’t do is find each other. TransDrop is that missing piece, done as cheaply as possible: a tiny server that introduces two devices and then gets out of the way.</p>
+
+    <h2>Shape of the system</h2>
+    <figure class="diagram wide">
+      <svg viewBox="0 0 760 250" role="img" aria-label="Two browsers each hold a WebSocket to a signaling room on Cloudflare, a Durable Object, which relays offers, answers and network candidates between them. Files then travel on a direct, encrypted WebRTC data channel between the two browsers, never through Cloudflare.">
+        <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+        <g fill="none" stroke="currentColor" stroke-width="1.25">
+          <rect x="10" y="80" width="170" height="80" rx="3"/>
+          <rect x="580" y="80" width="170" height="80" rx="3"/>
+          <rect x="275" y="10" width="210" height="70" rx="3"/>
+          <path d="M150 80L280 54" marker-start="url(#a)" marker-end="url(#a)"/>
+          <path d="M610 80L480 54" marker-start="url(#a)" marker-end="url(#a)"/>
+          <path d="M180 140H576" stroke-width="2.5" marker-start="url(#a)" marker-end="url(#a)"/>
+        </g>
+        <g font-size="14" fill="currentColor">
+          <text x="24" y="112" font-weight="600">Your phone</text><text x="24" y="132" fill-opacity=".7" font-size="12.5">a browser tab</text>
+          <text x="594" y="112" font-weight="600">Your laptop</text><text x="594" y="132" fill-opacity=".7" font-size="12.5">a browser tab</text>
+          <text x="289" y="36" font-weight="600">Signaling room</text><text x="289" y="58" fill-opacity=".7" font-size="12.5">a Durable Object, one per room</text>
+          <text x="300" y="132" font-weight="600">WebRTC data channel</text>
+          <text x="232" y="166" fill-opacity=".7" font-size="12.5">encrypted, ordered, reliable; the bytes never touch Cloudflare</text>
+          <text x="140" y="230" fill-opacity=".7" font-size="12.5">The room only relays offers, answers and network candidates, a few KB each.</text>
+        </g>
+      </svg>
+    </figure>
+    <p>The frontend is a static React app on Vercel. The backend is one Cloudflare Worker with one Durable Object class. Each room is a Durable Object holding at most two WebSockets. A room’s name says what it is: <code>c:</code> and six digits is a short-lived pairing code, <code>p:</code> and 32 hex characters is the secret room of two devices that have already paired.</p>
+    <p>The Worker is suspicious by default. It checks the request’s origin, validates every parameter against a strict pattern, rate-limits by IP, refuses a third device or the same device twice, relays messages only between members of the same room, and drops anything over 64 KB.</p>
+<pre tabindex="0"><code>let error: string | undefined
+if (mode === 'host' &amp;&amp; others.length &gt; 0) error = 'taken'
+else if (mode === 'join' &amp;&amp; others.length === 0) error = 'not-found'
+else if (others.length &gt;= 2) error = 'full'
+else if (others.some(m =&gt; m.device === me.device)) error = 'same-device'
+
+const [client, server] = Object.values(new WebSocketPair())
+if (error) {
+  <span class="c">// Accept just long enough to tell the browser why; it can't read HTTP error codes on a WebSocket.</span>
+  server.accept()
+  server.send(JSON.stringify({ t: 'error', error }))
+  server.close(1008, error)
+}</code></pre>
+    <aside class="note"><b>A small lesson.</b> A browser can’t see the status code of a refused WebSocket upgrade, so “that code is already taken” and “the server is down” look identical. Accepting the socket just long enough to say why fixes the error message.</aside>
+
+    <h2>Pairing once</h2>
+    <p>The first meeting uses a code. One device shows a QR code and six digits; the other scans or types them, and both join room <code>c:123456</code>. Until pairing completes, that connection may only send pairing messages: no files, no text. The device that showed the code asks “Pair with Pixel 9?”, and only after you tap Pair does it send a fresh secret room name, <code>p:</code> plus 128 random bits, which both devices store.</p>
+    <p>From then on each tab joins the secret rooms of every device it has paired with. When both are open, they’re in the same room, and they connect by themselves.</p>
+    <p>Device names are labels, not identity. Each browser gets a random 128-bit id; a name can be changed to anything, so nothing trusts it. An early version kept pairing history by name, and the fix was to throw that history away and have devices pair once more.</p>
+
+    <h2>Sending a big file without running out of memory</h2>
+    <p>Files and control messages share one ordered, reliable data channel. Control messages are small JSON (<code>offer</code>, <code>accept</code>, <code>file</code>, <code>done</code>, <code>received</code>, <code>cancel</code>); file contents travel as raw binary chunks of 64 KB.</p>
+    <p>The naive sender reads the file and calls <code>send()</code> in a loop. That works until the file is bigger than the network is fast, and then the browser buffers everything you’ve sent but it hasn’t, and the tab runs out of memory. TransDrop reads each slice only when the channel has room:</p>
+<pre tabindex="0"><code>for (let offset = 0; offset &lt; files[i].size; offset += CHUNK) {
+  await p.drain()
+  const chunk = await files[i].slice(offset, offset + CHUNK).arrayBuffer() <span class="c">// read lazily, never the whole file</span>
+  if (t.status !== 'active') return
+  p.send(chunk)
+}</code></pre>
+<pre tabindex="0"><code><span class="c">/** Waits until the channel has room, so a big file never piles up in memory. */</span>
+async drain() {
+  const ch = this.channel
+  while (ch &amp;&amp; ch.readyState === 'open' &amp;&amp; ch.bufferedAmount &gt; HIGH_WATER) {  <span class="c">// 8 MB</span>
+    await new Promise(resolve =&gt; { ch.addEventListener('bufferedamountlow', resolve, …) })  <span class="c">// fires at 1 MB</span>
+  }
+}</code></pre>
+    <p>Drop a file below to watch it happen. The slicing is real; the network is simulated, and nothing leaves this page. Pick something over 8 MB to see the sender pause while the buffer drains, and notice that the amount waiting in memory never grows with the file.</p>
+    <figure class="instrument chunker wide" aria-labelledby="chunker-title">
+      <h3 id="chunker-title">The sender’s side</h3>
+      <label class="drop">
+        <input type="file" class="sr-only">
+        <span>Drop a file here, or choose one<small>Light blue is read and waiting in the buffer; dark blue is delivered.</small></span>
+      </label>
+      <div class="cells" aria-hidden="true"></div>
+      <p class="readout" role="status"></p>
+    </figure>
+    <p>On the receiving side, small transfers collect in memory and become a download. On Chrome and Edge for desktop, anything over 200 MB streams straight to a file you choose, through the File System Access API, so it never sits in memory at all. Other browsers take up to 1 GB, and the sender is told why when a file is too big.</p>
+
+    <h2>The other device is a stranger</h2>
+    <p>A paired device is probably yours, but the receiver is written as if it might not be. The reassembler expects files strictly in order over an ordered channel and throws on anything else:</p>
+<pre tabindex="0"><code>chunk(data: ArrayBuffer) {
+  const file = this.files[this.index]
+  if (!file || this.got + data.byteLength &gt; file.size) throw new Error('Received more data than announced')
+  …
+}</code></pre>
+    <ul>
+      <li><b>Every incoming transfer waits for Accept.</b> Nothing arrives uninvited.</li>
+      <li><b>Byte counts must match what was announced.</b> Extra or missing bytes fail the transfer.</li>
+      <li><b>Received files are always <code>application/octet-stream</code>.</b> A sender-chosen type like <code>text/html</code> could otherwise open as a page on TransDrop’s own origin.</li>
+      <li><b>File names are cleaned.</b> Invisible direction marks are removed (so <code>invoice‮fdp.exe</code> can’t display as <code>invoiceexe.pdf</code>), and characters illegal on Windows, macOS or Linux are replaced.</li>
+    </ul>
+
+    <h2>Running it for nothing</h2>
+    <p>Cloudflare’s free Workers plan includes Durable Objects: 100,000 requests and 13,000 GB-seconds a day as of this month. Opening a tab costs about one request. Idle WebSockets hibernate, and keep-alive pings are answered by an automatic response that doesn’t wake the object, so a tab left open all day costs close to nothing. If the quota ever ran out, new connections would fail until midnight UTC, but devices already connected would keep working, because files never touch Cloudflare.</p>
+    <p>Most connections are direct using free STUN servers. Some networks (corporate Wi-Fi, some mobile carriers) block that, and those pairs see “Couldn’t connect directly”. A TURN relay fixes it, but relay bandwidth costs money, so it’s an optional secret on the Worker rather than a default.</p>
+
+    <h2>Numbers</h2>
+    <ul>
+      <li>64 KB chunks; reading pauses above 8 MB buffered and resumes below 1 MB.</li>
+      <li>Two devices per room, up to twenty remembered pairings per device.</li>
+      <li>200 MB: above this, desktop Chrome and Edge stream to disk. 1 GB: the in-memory limit elsewhere.</li>
+      <li>64 KB: the largest signaling message the Worker will relay.</li>
+      <li>$0 a month to run.</li>
+    </ul>
+  </article>
+
+  <a class="next" href="../darkroom/"><span>Next chapter</span><strong>4 Darkroom</strong></a>
+  <footer class="foot"><a href="../../#contents">Contents</a><span>Jimil Prajapati</span></footer>
+</main>
+</body>
+</html>

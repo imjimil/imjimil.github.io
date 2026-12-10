@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mypdftools, engineering notes: Jimil Prajapati</title>
+<meta name="description" content="How Mypdftools does real PDF work on a server: LibreOffice, Ghostscript, qpdf, Poppler and Tesseract in one Docker image, JavaScript fallbacks, compression that never returns a bigger file, and binaries run without a shell.">
+<meta name="theme-color" content="#2440C2">
+<meta property="og:title" content="Mypdftools, engineering notes">
+<meta property="og:image" content="https://imjimil.github.io/og.jpg">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/source-serif.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/site.css?v=1">
+<script type="module" src="../../assets/notes.js?v=1"></script>
+</head>
+<body>
+<a class="skip" href="#notes">Skip to the notes</a>
+<header class="running-head scrolled">
+  <a class="name" href="../../">Jimil Prajapati</a>
+  <span class="where">Chapter 6, Mypdftools</span>
+</header>
+
+<main class="notes-page">
+  <header class="opener">
+    <p class="chapter-num" aria-hidden="true">6</p>
+    <h1><span class="sr-only">Chapter 6: </span>Mypdftools</h1>
+    <p class="standfirst">Twelve PDF tools on the engines professionals use, with a JavaScript fallback for each, and a compressor that would rather say 0% than hand back a bigger file.</p>
+    <dl class="facts">
+      <dt>Built with</dt><dd>React, TypeScript, Node, Express, Docker; LibreOffice, Ghostscript, qpdf, Poppler, Tesseract, pdf2docx</dd>
+      <dt>Hosted on</dt><dd>Render for the API, Vercel for the site</dd>
+      <dt>Year</dt><dd>2025</dd>
+    </dl>
+    <p class="chapter-links"><a href="https://mypdftools-wine.vercel.app">Open Mypdftools</a><a href="https://github.com/imjimil/pdf-saas-portfolio-app">Source</a></p>
+  </header>
+
+  <article class="prose" id="notes">
+    <h2>The problem</h2>
+    <p>Most free PDF sites do one of two things badly. Some run everything in the browser in JavaScript, which is private but can’t really compress a scan or turn a Word file into a faithful PDF. Others do the work well on a server you know nothing about, behind an upload wall and an upsell.</p>
+    <p>Mypdftools started as the first kind. Its compressor copied pages into a new document and re-saved it, which, I found out, usually made files <em>larger</em>. The rebuild went the other way: put the real engines on a server, say plainly what each one does, and delete the file the moment it has been downloaded.</p>
+
+    <h2>Real engines, in one image</h2>
+    <p>Serious PDF work needs native tools: a layout engine for Word documents, image re-encoding for compression, real cryptography for passwords. The API is a Node service in a Docker image that carries all of them, built in two stages so the compilers never ship:</p>
+    <div class="table-wrap wide">
+      <table>
+        <thead><tr><th>Engine</th><th>What it does here</th><th>Without it</th></tr></thead>
+        <tbody>
+          <tr><td>LibreOffice</td><td>Word to PDF and back, with real layout</td><td>A JavaScript conversion that loses layout</td></tr>
+          <tr><td>Ghostscript</td><td>Compression that re-encodes images and subsets fonts</td><td>Structural savings only</td></tr>
+          <tr><td>qpdf</td><td>AES-256 passwords and permissions</td><td>A JavaScript implementation</td></tr>
+          <tr><td>Poppler</td><td>Text extraction that keeps layout, rendering pages to images</td><td>A JavaScript text pass</td></tr>
+          <tr><td>Tesseract</td><td>OCR on the server, so scans never leave it</td><td>A cloud OCR API, if a key is set</td></tr>
+          <tr><td>pdf2docx</td><td>PDF to an editable Word file with paragraphs and tables</td><td>LibreOffice’s PDF import</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Every service checks at runtime which engines exist and falls back to JavaScript when one is missing. That makes local development work with nothing installed, at lower fidelity, and it means a broken package in production degrades a tool instead of taking it down. <code>GET /api/health</code> reports what the running server can actually do, so the frontend never has to guess.</p>
+    <aside class="note"><b>One registry.</b> The frontend reads every tool’s name, description, accepted files and options from a single list, so the landing page, the navigation and each tool screen can’t disagree about what exists.</aside>
+
+    <h2>Compression that tells the truth</h2>
+    <p>Ghostscript has four presets. I mapped them to four levels, each with its own image resolution, so “strong” means something specific:</p>
+<pre tabindex="0"><code>const LEVELS: Record&lt;CompressionLevel, LevelSettings&gt; = {
+  light:    { preset: '/prepress', imageDpi: 200, monoDpi: 600 },
+  balanced: { preset: '/ebook',    imageDpi: 150, monoDpi: 450 },
+  strong:   { preset: '/ebook',    imageDpi: 110, monoDpi: 300 },
+  extreme:  { preset: '/screen',   imageDpi: 72,  monoDpi: 200 },
+};</code></pre>
+    <p>Some PDFs are already as small as they’ll get, and rewriting them makes them bigger. The service always compares the result with the original, and if it didn’t shrink, you get your own file back and an honest 0%:</p>
+<pre tabindex="0"><code>const compressedSize = (await fs.stat(outputPath)).size;
+<span class="c">// Never return a file bigger than what the user gave us.</span>
+if (compressedSize &gt;= originalSize) {
+  await fs.copyFile(inputPath, outputPath);
+  return { outputPath, originalSize, compressedSize: originalSize, savedPercent: 0, engine, alreadyOptimized: true };
+}</code></pre>
+    <p>The result carries an <code>alreadyOptimized</code> flag, so the interface can say the file was already as small as it gets, instead of showing a progress bar that ends in a worse file.</p>
+
+    <h2>Running binaries on user input</h2>
+    <p>A server that passes uploaded files and user-typed passwords to command-line tools is one bad string away from running someone else’s command. Every engine goes through one helper:</p>
+<pre tabindex="0"><code><span class="c">/**
+ * Runs an external binary with an argument array.
+ *
+ * `execFile` (not `exec`) is used deliberately: arguments are passed to the OS
+ * directly rather than through a shell, so filenames and user-supplied
+ * passwords cannot be interpreted as shell metacharacters.
+ */</span>
+export function run(command: string, args: string[], options: RunOptions = {}): Promise&lt;RunResult&gt;</code></pre>
+    <p>It also gives every process a two-minute timeout and a 32 MB cap on its output, so a malformed PDF that sends Ghostscript into a loop costs one request, not the server. Uploads are capped at 50 MB by default, and files are deleted once they’re downloaded.</p>
+
+    <h2>Testing against real files</h2>
+    <p>Unit tests can’t tell you that LibreOffice produced a Word file Word will open. A smoke test does: it generates real PDFs, Word documents and images, calls every endpoint, and checks the outputs are valid. PDF to Word must return a real <code>.docx</code>; compression must never return a larger file; split must return every page; and bad input must produce a specific error, not a generic 500.</p>
+
+    <h2>Where it runs</h2>
+    <p>The API runs on Render as a Docker service; the React frontend is on Vercel. Accounts and history use MongoDB, and the tools work without it, so an outage there never stops someone fixing a PDF.</p>
+
+    <h2>What I’d change</h2>
+    <p>Conversions run inside the request. A large Word document can take LibreOffice many seconds, and a burst of them would queue up behind each other on a small instance. The next step is a job queue with progress, so a slow conversion doesn’t hold an HTTP connection open and the server can say “third in line” instead of spinning.</p>
+  </article>
+
+  <a class="next" href="../beauvocab/"><span>Next chapter</span><strong>7 BeauVocab</strong></a>
+  <footer class="foot"><a href="../../#contents">Contents</a><span>Jimil Prajapati</span></footer>
+</main>
+</body>
+</html>

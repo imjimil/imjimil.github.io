@@ -3,7 +3,7 @@ import { mountInstruments } from "./instruments.js";
 
 // The cover's hint says what works on this device before the canvas draws it.
 const hint = document.querySelector(".cover .open [data-text]");
-if (hint && matchMedia("(pointer: fine)").matches) hint.firstChild.nodeValue = "Scroll, or pull the corner";
+if (hint && document.documentElement.classList.contains("curl") && matchMedia("(pointer: fine)").matches) hint.firstChild.nodeValue = "Scroll, or pull the corner";
 startCover();
 mountInstruments();
 

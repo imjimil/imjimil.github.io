@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Portfolio Watcher, engineering notes: Jimil Prajapati</title>
+<meta name="description" content="How Portfolio Watcher rebuilds holdings from a ledger of trades: replay with average cost, same-day ordering, trade-date exchange rates, backdated-sell checks, and one deterministic sentence about your day.">
+<meta name="theme-color" content="#2440C2">
+<meta property="og:title" content="Portfolio Watcher, engineering notes">
+<meta property="og:image" content="https://imjimil.github.io/og.jpg">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/source-serif.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/site.css?v=1">
+<script type="module" src="../../assets/notes.js?v=1"></script>
+</head>
+<body>
+<a class="skip" href="#notes">Skip to the notes</a>
+<header class="running-head scrolled">
+  <a class="name" href="../../">Jimil Prajapati</a>
+  <span class="where">Chapter 5, Portfolio Watcher</span>
+</header>
+
+<main class="notes-page">
+  <header class="opener">
+    <p class="chapter-num" aria-hidden="true">5</p>
+    <h1><span class="sr-only">Chapter 5: </span>Portfolio Watcher</h1>
+    <p class="standfirst">A portfolio is a story told by its trades. Store the trades, and every number on the screen can be told again from the start.</p>
+    <dl class="facts">
+      <dt>Runs on</dt><dd>The web; installs on iPhone and Android</dd>
+      <dt>Built with</dt><dd>Next.js 16, React 19, TypeScript, Supabase, TanStack Query, d3-shape, Vitest, Playwright</dd>
+      <dt>Year</dt><dd>2025 to 2026</dd>
+    </dl>
+    <p class="chapter-links"><a href="https://portfolio-watcher-lemon.vercel.app/demo">Try the demo</a><a href="https://github.com/imjimil/portfolio-watcher">Source</a></p>
+  </header>
+
+  <article class="prose" id="notes">
+    <h2>The problem</h2>
+    <p>Most portfolio trackers store your positions: 40 shares of this at an average of that. Then you sell some, or add a dividend you forgot, or notice a trade from March was entered as April, and the stored numbers are wrong in a way nobody can untangle.</p>
+    <p>Portfolio Watcher stores only what happened: buys, sells and dividends, each with a date, a quantity, a price and a currency. Holdings, cost, gains, dividends and the value line on the chart are all replayed from that ledger whenever they’re needed. Fix a typo in a trade from two years ago and every number downstream fixes itself.</p>
+
+    <h2>Shape of the system</h2>
+    <figure class="diagram wide">
+      <svg viewBox="0 0 760 200" role="img" aria-label="Trades and prices flow into a pure calculation engine, which produces holdings, totals, a value series and a summary sentence for the screens. Trades come from Supabase, or a fixture in demo mode; prices and exchange rates come from the app's own API routes over Yahoo Finance, or a synthetic market in demo mode.">
+        <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+        <g fill="none" stroke="currentColor" stroke-width="1.25">
+          <rect x="10" y="20" width="210" height="64" rx="3"/><rect x="10" y="116" width="210" height="64" rx="3"/>
+          <rect x="290" y="60" width="200" height="80" rx="3" stroke-width="2"/>
+          <rect x="560" y="60" width="190" height="80" rx="3"/>
+          <path d="M220 52L286 86" marker-end="url(#a)"/><path d="M220 148L286 116" marker-end="url(#a)"/><path d="M490 100H556" marker-end="url(#a)"/>
+        </g>
+        <g fill="currentColor" font-size="14">
+          <text x="24" y="46" font-weight="600">Trades</text><text x="24" y="66" font-size="12" fill-opacity=".7">Supabase Postgres, or a demo fixture</text>
+          <text x="24" y="142" font-weight="600">Prices and exchange rates</text><text x="24" y="162" font-size="12" fill-opacity=".7">API routes over Yahoo, or a fake market</text>
+          <text x="304" y="88" font-weight="600">lib/calc</text><text x="304" y="108" font-size="12" fill-opacity=".7">pure, tested, no I/O</text><text x="304" y="124" font-size="12" fill-opacity=".7">replays the ledger</text>
+          <text x="574" y="88" font-weight="600">Screens</text><text x="574" y="108" font-size="12" fill-opacity=".7">holdings, totals, chart,</text><text x="574" y="124" font-size="12" fill-opacity=".7">one plain sentence</text>
+        </g>
+      </svg>
+    </figure>
+    <p>The engine in <code>lib/calc</code> takes plain data and returns plain data. Where the data comes from sits behind two interfaces, a data source and a market source. In the app they’re Supabase and the app’s own price routes. At <code>/demo</code> they’re a fixture and a synthetic market, and the whole app runs in the browser with no account. Same engine, same screens.</p>
+
+    <h2>Replaying the ledger</h2>
+    <p>Each trade is applied in order with the average-cost method. A buy adds shares and cost. A sell takes shares out at the average cost so far and books the difference as a realised gain. A dividend adds income. Order matters, and dates alone don’t fix it: a buy and a sell on the same day must apply buy first, or a same-day round trip tries to sell shares that aren’t there yet.</p>
+<pre tabindex="0"><code>const SAME_DAY_ORDER = { buy: 0, dividend: 1, sell: 2 } as const;
+
+<span class="c">/** Chronological; on the same date buys come before sells so a same-day round trip never sells from zero. */</span>
+export function sortTransactions(txs: Transaction[]): Transaction[] {
+  return txs
+    .map((t, i) =&gt; ({ t, i }))
+    .sort(
+      (a, b) =&gt;
+        parseLocalDate(a.t.date).getTime() - parseLocalDate(b.t.date).getTime() ||
+        SAME_DAY_ORDER[a.t.type] - SAME_DAY_ORDER[b.t.type] ||
+        a.i - b.i,
+    )
+    .map((x) =&gt; x.t);
+}</code></pre>
+    <aside class="note"><b>Stable on purpose.</b> The original index is the last tie-breaker, so two buys on the same day always replay in the order they were entered, whatever the browser’s sort does.</aside>
+    <p>Dates are parsed as local calendar days, never as UTC midnight. A trade on 3 March is a trade on 3 March in Toronto, not on the evening of 2 March.</p>
+
+    <h2>Catching a sell that can’t have happened</h2>
+    <p>Because the ledger is the truth, it has to stay possible. Add a sell dated before you owned the shares, or edit an old buy down so a later sell no longer fits, and the history no longer makes sense. Before saving, the form replays that symbol’s whole history with the draft in it:</p>
+<pre tabindex="0"><code><span class="c">/**
+ * Replays one symbol's history with a draft added (or replacing `editingId`) and reports the first sell that would
+ * need more shares than are held at that point. Catches backdated sells and edits that undercut later sales.
+ */</span>
+export function wouldGoNegative(txs, draft, editingId?): { date: string; available: number } | null</code></pre>
+    <p>It returns the date of the first impossible sell and how many shares were actually held then, so the form can say exactly that instead of “invalid quantity”.</p>
+
+    <h2>Currencies, at the rate on the day</h2>
+    <p>Canadian investors hold US listings, and the base currency is a setting. Every trade converts at the exchange rate on its own trade date, not today’s, or your cost basis would drift every time the dollar moved. Rates come as a daily series, and the lookup is a binary search for the last rate on or before the date:</p>
+<pre tabindex="0"><code><span class="c">/** Last point at or before `t` (points sorted ascending). */</span>
+export function valueAt(points: PricePoint[] | undefined, t: number): number | undefined {
+  if (!points || points.length === 0) return undefined;
+  let lo = 0;
+  let hi = points.length - 1;
+  if (points[0].t &gt; t) return undefined;
+  while (lo &lt; hi) {
+    const mid = (lo + hi + 1) &gt;&gt; 1;
+    if (points[mid].t &lt;= t) lo = mid;
+    else hi = mid - 1;
+  }
+  return points[lo].v;
+}</code></pre>
+    <p>Weekends and holidays fall back to the previous trading day for free. A trade older than the rate history uses the earliest known rate and marks the position as approximate. A position with no rate at all is marked as missing, and the screen says so instead of quietly counting it as zero. The same rule holds for prices: a holding with no current price is left out of the totals and called out.</p>
+
+    <h2>One sentence about your day</h2>
+    <p>Home opens with a sentence, not a dashboard. It comes from fixed rules, first match wins, so the same numbers always give the same words and every rule has a unit test:</p>
+<pre tabindex="0"><code>if (quiet) return 'A quiet day. Your portfolio moved less than 0.1%.';
+const money = formatMoney(Math.abs(dayChange), base);
+const Dir = dir === 'up' ? 'Up' : 'Down';
+const total = holdings.reduce((s, h) =&gt; s + Math.abs(h.dayChange), 0);
+const leader = [...holdings].sort((a, b) =&gt; Math.abs(b.dayChange) - Math.abs(a.dayChange))[0];
+if (leader &amp;&amp; total &gt; 0 &amp;&amp; Math.abs(leader.dayChange) / total &gt;= 0.5 &amp;&amp; Math.sign(leader.dayChange) === Math.sign(dayChange)) {
+  return `${Dir} ${money} today. ${shortName(leader.name)} did most of the work.`;
+}</code></pre>
+    <p>“Did most of the work” only fires when one holding accounts for at least half of all movement and moved the same way as the portfolio. <code>shortName</code> turns “Hammond Power Solutions Inc.” into “Hammond Power” so the sentence reads like speech.</p>
+    <p>Drag across the chart and the sentence, the balance and the change are rewritten for that moment; let go and they return to now. The scrub writes to the DOM directly, one to one with your finger, with no easing, because a chart that lags behind your finger feels like it’s guessing.</p>
+
+    <h2>Calm about money</h2>
+    <p>The design brief was a ledger, not a trading floor. The chart is always ink blue, whether you’re up or down; direction lives only in the signed number beside it. Minus signs are the real minus (U+2212), not a hyphen, and every change carries its sign. Every text colour pair is at least 4.5 to 1, checked in code and by axe in both themes on a phone and a desktop viewport.</p>
+
+    <h2>How it’s tested</h2>
+    <ul>
+      <li>Vitest covers formatting, currencies, the calculation engine, CSV parsing and every sentence rule.</li>
+      <li>Price tests replay recorded Yahoo Finance responses, so they never touch the network.</li>
+      <li>Playwright runs the main flows on a phone and a desktop viewport, with axe in light and dark.</li>
+    </ul>
+
+    <h2>What I’d change</h2>
+    <p>Average cost is what Canadian tax rules use for most investors, so it was the right default, but it’s the only method. US investors usually want specific lots, and adding that means the replay has to carry lots instead of one running average. The ledger already stores everything needed; only the engine would change.</p>
+  </article>
+
+  <a class="next" href="../mypdftools/"><span>Next chapter</span><strong>6 Mypdftools</strong></a>
+  <footer class="foot"><a href="../../#contents">Contents</a><span>Jimil Prajapati</span></footer>
+</main>
+</body>
+</html>

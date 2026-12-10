@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Graph colouring, engineering notes: Jimil Prajapati</title>
+<meta name="description" content="Online graph colouring explained with a live demo: competitive ratio, how the crown graph forces FirstFit to use n/2 colours, and how CBIP uses what it has seen to stay near log n.">
+<meta name="theme-color" content="#2440C2">
+<meta property="og:title" content="Graph colouring, engineering notes">
+<meta property="og:image" content="https://imjimil.github.io/og.jpg">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/source-serif.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/site.css?v=1">
+<script type="module" src="../../assets/notes.js?v=1"></script>
+</head>
+<body>
+<a class="skip" href="#notes">Skip to the notes</a>
+<header class="running-head scrolled">
+  <a class="name" href="../../">Jimil Prajapati</a>
+  <span class="where">Chapter 9, Graph colouring</span>
+</header>
+
+<main class="notes-page">
+  <header class="opener">
+    <p class="chapter-num" aria-hidden="true">9</p>
+    <h1><span class="sr-only">Chapter 9: </span>Graph colouring</h1>
+    <p class="standfirst">Colouring a graph one vertex at a time, without seeing the rest of it, and measuring how much that costs.</p>
+    <dl class="facts">
+      <dt>Built with</dt><dd>React 18, D3.js</dd>
+      <dt>Year</dt><dd>2023</dd>
+    </dl>
+    <p class="chapter-links"><a href="https://graphvisual-ashy.vercel.app">Open the visualiser</a><a href="https://github.com/imjimil/graphvisual">Source</a></p>
+  </header>
+
+  <article class="prose" id="notes">
+    <h2>The problem</h2>
+    <p>Colouring a graph means giving every vertex a colour so that no edge joins two of the same. Exam timetables, register allocation and radio frequencies are all graph colouring in disguise. The fewest colours a graph needs is its chromatic number, χ.</p>
+    <p>The <em>online</em> version is harder in an interesting way. Vertices arrive one at a time, each with its edges to the vertices already seen, and each must be coloured the moment it arrives, for good. You can’t see the rest of the graph and you can’t change your mind. This visualiser was built alongside a report on how badly that hurts, and which strategies hurt least.</p>
+
+    <h2>Measuring regret</h2>
+    <p>An online algorithm is judged against a perfect one that saw the whole graph in advance. Its competitive ratio on a graph is the colours it used divided by the colours that were actually needed:</p>
+    <p class="formula">ρ(A, G) = colours used by A ÷ χ(G)</p>
+    <p>A ratio of 1 means hindsight wouldn’t have helped. The interesting question is how large the ratio can be forced to grow, by an adversary choosing the order in which vertices arrive.</p>
+
+    <h2>FirstFit, and how to fool it</h2>
+    <p>FirstFit is the obvious strategy: give each new vertex the smallest colour its neighbours aren’t using. It’s fast and often fine. On a graph with two sides, which only ever needs two colours, it can be made to use far more, just by choosing the order.</p>
+    <p>The worst case is the crown graph: two rows of vertices, where each vertex is joined to every vertex in the other row except its own partner. Reveal them in partner pairs and every pair is forced onto a colour no earlier pair used. A crown with <em>n</em> vertices still only needs two colours, but FirstFit uses <em>n</em>/2. On a hundred vertices, that’s fifty colours where two would do.</p>
+    <p>I ran this page’s implementations on a 20-vertex crown revealed in partner pairs: FirstFit used 10 colours, CBIP used 4.</p>
+
+    <h2>CBIP: use the structure you’ve seen</h2>
+    <p>CBIP is built for graphs with two sides. When a vertex arrives, it looks at the part of the graph it has joined so far, splits that part into its two sides, and gives the vertex the smallest colour not used on the <em>other</em> side:</p>
+<pre tabindex="0"><code><span class="c">/**
+ * For each vertex v:
+ *   1. Find the connected component H where v belongs in the current partial graph
+ *   2. Partition H into two independent sets H_a and H_b (bipartition)
+ *   3. v belongs to H_a
+ *   4. Color v with the smallest number not used in H_b
+ */</span></code></pre>
+    <p>The difference is what each looks at. FirstFit only avoids the colours of a vertex’s direct neighbours. CBIP avoids every colour on the opposite side of its component, including vertices it isn’t joined to yet but will be. That foresight is what stops the crown graph from running away: on graphs with two sides, CBIP never needs more than about 2·log₂ <em>n</em> colours, however the vertices arrive.</p>
+    <p>Watch both on the same graph, revealed in the same order:</p>
+    <figure class="instrument wide" data-graph="trap" aria-labelledby="graph-title">
+      <h3 id="graph-title">The same graph, two strategies</h3>
+      <p>This graph has two sides and only needs two colours. Reveal it in this order and watch what FirstFit does.</p>
+      <div class="graphs"></div>
+      <div class="controls">
+        <button class="btn primary" data-step>Reveal the next vertex</button>
+        <button class="btn" data-reset>Start again</button>
+      </div>
+    </figure>
+    <p>Neither is perfect here: CBIP uses three colours, not two, because early on it can’t yet tell which side some vertices will end up on. No online algorithm can avoid that entirely. What it avoids is the steady climb.</p>
+
+    <h2>The visualiser</h2>
+    <p>The app is React 18 with D3’s force-directed layout. You pick a graph (from five vertices up to the 16-vertex Clebsch graph) or build your own, pick an order, and step through it. FirstFit, CBIP, a greedy colouring by degree and Welsh–Powell run side by side on the same instance, with colour counts and conflicts updated at every step. Greedy and Welsh–Powell aren’t online, since they sort all the vertices first; they’re there as a baseline for what seeing the whole graph buys you.</p>
+    <p>On the project’s set of graphs with two sides, CBIP’s competitive ratio averaged about 0.84 of FirstFit’s.</p>
+    <aside class="note"><b>On this site.</b> The instrument above is a fresh implementation of both algorithms for this page, in <code>assets/lib.js</code>, with tests in <code>tests/lib.test.js</code> that check every colouring is valid and that FirstFit falls into the trap.</aside>
+
+    <h2>What I’d change</h2>
+    <p>This is the oldest code here, and it shows. To find a vertex’s component, CBIP walks the entire edge list for every vertex it visits, and checks membership with an array search. For each arriving vertex that’s roughly <em>V</em> × <em>E</em> × <em>V</em> work, which is invisible on 16 vertices and painful on 1,600. An adjacency list and a set make it linear in the size of the component, and keeping the two sides up to date as vertices arrive would remove the search almost entirely. I’d also generate crown graphs on demand, because they make the point faster than any explanation.</p>
+  </article>
+
+  <a class="next" href="../showtracker/"><span>Next chapter</span><strong>10 ShowTracker</strong></a>
+  <footer class="foot"><a href="../../#contents">Contents</a><span>Jimil Prajapati</span></footer>
+</main>
+</body>
+</html>
