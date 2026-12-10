@@ -2,10 +2,422 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Folio</title>
-<meta http-equiv="refresh" content="0; url=folio/">
-<link rel="canonical" href="folio/">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jimil Prajapati: collected work</title>
+<meta name="description" content="Jimil Prajapati is a software developer in Toronto. Ten projects, from an on-device photo search engine in Rust to a native iOS reader, each with engineering notes on how it was built.">
+<meta name="theme-color" content="#2440C2">
+<meta property="og:title" content="Jimil Prajapati: collected work">
+<meta property="og:description" content="Ten projects, each with engineering notes on how it was built.">
+<meta property="og:image" content="https://imjimil.github.io/og.jpg">
+<meta property="og:url" content="https://imjimil.github.io/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:creator" content="@imjimil">
+<link rel="canonical" href="https://imjimil.github.io/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/source-serif.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css?v=1">
+<script>
+  // The cover curls only with WebGL and without Reduce Motion; otherwise it is a plain page that scrolls away.
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches && window.WebGLRenderingContext) document.documentElement.classList.add("curl");
+</script>
+<script type="module" src="assets/home.js?v=1"></script>
 </head>
-<body><p><a href="folio/">Folio</a></p></body>
+<body>
+<a class="skip" href="#contents">Skip to contents</a>
+
+<header class="running-head away" aria-label="Running head">
+  <a class="name" href="#contents">Jimil Prajapati</a>
+  <span class="where" aria-live="off"></span>
+</header>
+
+<main id="top">
+
+<section class="cover" aria-label="Cover">
+  <div class="cover-sticky">
+    <div class="title-page" id="preface">
+      <div>
+        <p class="lede">I’m Jimil Prajapati, a software developer in Toronto. I make careful, private software: a photo library you search by feeling, a reader for the books you already own, a way to send a file to the laptop beside you without uploading it.</p>
+        <p class="more">Most of it runs entirely on your device. I studied computer science at Concordia University in Montréal (MSc, 2024). This book collects ten projects, each with engineering notes on how it was built.</p>
+      </div>
+    </div>
+    <canvas aria-hidden="true"></canvas>
+    <div class="cover-page">
+      <div class="top"><span data-text>Collected work<i class="bl"></i></span><span data-text>2021 to 2026<i class="bl"></i></span></div>
+      <div class="cover-title">
+        <h1><span data-word="Jimil">Jimil<i class="bl"></i></span><span data-word="Prajapati">Prajapati<i class="bl"></i></span></h1>
+        <p><span data-text>Software for reading, searching,<i class="bl"></i></span><span data-text>sending and keeping.<i class="bl"></i></span></p>
+      </div>
+      <div class="bottom"><span data-text>Toronto<i class="bl"></i></span><a class="open" href="#preface"><span data-text>Scroll to open<i class="bl"></i></span></a></div>
+    </div>
+  </div>
+</section>
+
+<section class="section contents" id="contents" data-title="Contents">
+  <h2 class="section-title">Contents</h2>
+
+  <p class="part-name">Part one, apps</p>
+  <ol class="toc">
+    <li><a href="#opal"><span class="n">1</span><span class="t">Opal</span><span class="d">Find a photo by how it felt</span><span class="y">2026</span></a></li>
+    <li><a href="#folio"><span class="n">2</span><span class="t">Folio</span><span class="d">Read the books you already own</span><span class="y">2026</span></a></li>
+    <li><a href="#transdrop"><span class="n">3</span><span class="t">TransDrop</span><span class="d">Send a file between any two browsers</span><span class="y">2025</span></a></li>
+    <li><a href="#darkroom"><span class="n">4</span><span class="t">Darkroom</span><span class="d">Keep every slideshow you bookmarked</span><span class="y">2026</span></a></li>
+    <li><a href="#portfolio-watcher"><span class="n">5</span><span class="t">Portfolio Watcher</span><span class="d">Your investments, kept in order</span><span class="y">2025</span></a></li>
+  </ol>
+
+  <p class="part-name">Part two, earlier and smaller</p>
+  <ol class="toc" start="6">
+    <li><a href="#mypdftools"><span class="n">6</span><span class="t">Mypdftools</span><span class="d">Twelve PDF tools on real engines</span><span class="y">2025</span></a></li>
+    <li><a href="#beauvocab"><span class="n">7</span><span class="t">BeauVocab</span><span class="d">French words for life in Québec</span><span class="y">2026</span></a></li>
+    <li><a href="#statsify"><span class="n">8</span><span class="t">Statsify</span><span class="d">Your Spotify listening, counted</span><span class="y">2025</span></a></li>
+    <li><a href="#graph-colouring"><span class="n">9</span><span class="t">Graph colouring</span><span class="d">Colouring a graph you can’t see yet</span><span class="y">2023</span></a></li>
+    <li><a href="#showtracker"><span class="n">10</span><span class="t">ShowTracker</span><span class="d">Where it started</span><span class="y">2021</span></a></li>
+  </ol>
+  <p class="part-name">Then an <a href="#index">index</a> of tools and ideas, and a <a href="#colophon">colophon</a>.</p>
+</section>
+
+<section class="part" aria-labelledby="part-1">
+  <p>Part one</p>
+  <h2 id="part-1">Apps</h2>
+</section>
+
+<article class="chapter" id="opal" data-title="Opal">
+  <div class="chapter-text">
+    <p class="chapter-num" aria-hidden="true">1</p>
+    <h2><span class="sr-only">Chapter 1: </span>Opal</h2>
+    <p class="standfirst">Find a photo by how it felt.</p>
+    <p>A private photo library for macOS and Windows. Type <em>missing someone</em> or <em>slow sunday morning</em> and it finds the empty bench and the sleepy dog. It also reads every word inside your images, so a screenshot or a book page is one quoted phrase away.</p>
+    <p>Text recognition, embeddings, faces, places and search all run on your computer. The only network traffic is a one-time, checksum-verified download of the models.</p>
+    <dl class="facts">
+      <dt>Runs on</dt><dd>macOS and Windows, free on GitHub and paid on the Microsoft Store</dd>
+      <dt>Built with</dt><dd>Rust, Tauri 2, React 19, ONNX Runtime, SQLite with sqlite-vec</dd>
+      <dt>Search</dt><dd>EmbeddingGemma and SigLIP 2, fused by reciprocal rank</dd>
+    </dl>
+    <p class="chapter-links"><a class="notes" href="work/opal/">Read the engineering notes</a><a href="opal/">Website</a><a href="https://github.com/imjimil/photo-organizer">Source</a></p>
+  </div>
+  <figure class="chapter-figure">
+    <div class="plate">
+      <video data-autoplay src="opal/video/search.mp4" poster="assets/img/opal-poster.webp" muted playsinline loop preload="none" width="1440" height="900"
+        aria-label="Opal running four searches by feeling, one after another, with matching photos and quotes appearing as each is typed"></video>
+    </div>
+    <figcaption>Four searches by feeling. Each result list is two rankings fused: one model reads the words in the photos, the other looks at the pixels.</figcaption>
+  </figure>
+</article>
+
+<article class="chapter" id="folio" data-title="Folio">
+  <div class="chapter-text">
+    <p class="chapter-num" aria-hidden="true">2</p>
+    <h2><span class="sr-only">Chapter 2: </span>Folio</h2>
+    <p class="standfirst">Read the books you already own.</p>
+    <p>An EPUB and comic reader for iPhone and iPad. The page curls under your finger, drawn by a Metal shader that rolls the page around a cylinder. The cover of this site turns with the same math, ported to WebGL.</p>
+    <p>No store, no account, no tracking. Your place, highlights and shelves sync through your own iCloud.</p>
+    <dl class="facts">
+      <dt>Runs on</dt><dd>iPhone and iPad, iOS 26</dd>
+      <dt>Built with</dt><dd>Swift, SwiftUI, SwiftData, Metal, Readium</dd>
+      <dt>Speaks</dt><dd>Nine languages</dd>
+      <dt>Costs</dt><dd>$1.99, once</dd>
+    </dl>
+    <p class="chapter-links"><a class="notes" href="work/folio/">Read the engineering notes</a><a href="folio/">Website</a><a href="https://apps.apple.com/app/id6839783283">App Store</a></p>
+  </div>
+  <figure class="chapter-figure">
+    <div class="plate">
+      <img src="assets/img/folio-hero.webp" width="1600" height="900" loading="lazy" alt="Folio's library of classic novels on an iPad, and an iPhone beside it with a page of Anna Karenina curling over mid-turn">
+    </div>
+    <figcaption>The library on iPad, and a page mid-turn on iPhone.</figcaption>
+  </figure>
+</article>
+
+<article class="chapter" id="transdrop" data-title="TransDrop">
+  <div class="chapter-text">
+    <p class="chapter-num" aria-hidden="true">3</p>
+    <h2><span class="sr-only">Chapter 3: </span>TransDrop</h2>
+    <p class="standfirst">AirDrop for everything else.</p>
+    <p>Send files and text between any two browsers, on any system, straight from one device to the other. Pair once with a QR code or a six-digit code; after that the devices find each other whenever both are open.</p>
+    <p>A Cloudflare Durable Object introduces them, then an encrypted WebRTC channel carries the bytes. The server never sees a file.</p>
+    <dl class="facts">
+      <dt>Runs on</dt><dd>Any modern browser, installable as an app</dd>
+      <dt>Built with</dt><dd>React 19, TypeScript, WebRTC, Cloudflare Workers and Durable Objects</dd>
+      <dt>Costs to run</dt><dd>Nothing: it fits the free plans</dd>
+    </dl>
+    <p class="chapter-links"><a class="notes" href="work/transdrop/">Read the engineering notes</a><a href="https://transdrop.vercel.app">Open TransDrop</a><a href="https://github.com/imjimil/transdrop">Source</a></p>
+  </div>
+  <div class="chapter-figure plate stack">
+    <figure class="instrument chunker" aria-labelledby="chunker-title">
+      <h4 id="chunker-title">Try the sender’s side</h4>
+      <label class="drop">
+        <input type="file" class="sr-only">
+        <span>Drop a file here, or choose one<small>It’s sliced the way TransDrop slices it. Nothing leaves this page.</small></span>
+      </label>
+      <div class="cells" aria-hidden="true"></div>
+      <p class="readout" role="status"></p>
+    </figure>
+    <img src="assets/img/transdrop-dock.webp" width="1600" height="1025" loading="lazy" alt="TransDrop on a laptop named Studio MacBook, with a paired Pixel 9 ready to receive files">
+  </div>
+</article>
+
+<article class="chapter" id="darkroom" data-title="Darkroom">
+  <div class="chapter-text">
+    <p class="chapter-num" aria-hidden="true">4</p>
+    <h2><span class="sr-only">Chapter 4: </span>Darkroom</h2>
+    <p class="standfirst">Keep every slideshow you ever bookmarked.</p>
+    <p>TikTok’s data export lists every post you’ve bookmarked or liked. Darkroom reads it in your browser, finds the photo slideshows and saves every slide at full resolution, without the watermark.</p>
+    <p>Six months later, drop the new export next to the old one and it downloads only what’s new. A ledger of what each device has already handled decides what “new” means, so nothing downloads twice and nothing that failed is forgotten.</p>
+    <dl class="facts">
+      <dt>Runs on</dt><dd>Desktop and phone browsers</dd>
+      <dt>Built with</dt><dd>React 18, TypeScript, Vite, Express, IndexedDB, the File System Access API</dd>
+      <dt>Pace</dt><dd>About 1.3 seconds a post, three at a time</dd>
+    </dl>
+    <p class="chapter-links"><a class="notes" href="work/darkroom/">Read the engineering notes</a><a href="https://tiktok-darkroom-client.vercel.app">Open Darkroom</a><a href="https://github.com/imjimil/tiktok-darkroom">Source</a></p>
+  </div>
+  <figure class="chapter-figure">
+    <div class="plate row" style="grid-template-columns: 3fr 1fr">
+      <img src="assets/img/darkroom-compare.webp" width="1600" height="1000" loading="lazy" alt="Darkroom comparing a new TikTok export with an older one: 1,077 new posts to develop, 1,335 in both">
+      <img class="phone" src="assets/img/darkroom-phone.webp" width="520" height="1125" loading="lazy" alt="Darkroom on a phone, with slides fading into focus as they download">
+    </div>
+    <figcaption>This export against last time’s: 1,077 new posts to develop. Sample data.</figcaption>
+  </figure>
+</article>
+
+<article class="chapter" id="portfolio-watcher" data-title="Portfolio Watcher">
+  <div class="chapter-text">
+    <p class="chapter-num" aria-hidden="true">5</p>
+    <h2><span class="sr-only">Chapter 5: </span>Portfolio Watcher</h2>
+    <p class="standfirst">Your investments, kept in order.</p>
+    <p>It rebuilds your holdings from your own trades, prices them through the day, and opens with one plain sentence about how you’re doing. Canadian and US listings keep their own currency, and totals convert at the rate on each trade date.</p>
+    <dl class="facts">
+      <dt>Runs on</dt><dd>The web, installable on iPhone and Android</dd>
+      <dt>Built with</dt><dd>Next.js 16, React 19, TypeScript, Supabase, TanStack Query, d3-shape</dd>
+    </dl>
+    <p class="chapter-links"><a class="notes" href="work/portfolio-watcher/">Read the engineering notes</a><a href="https://portfolio-watcher-lemon.vercel.app/demo">Try the demo</a><a href="https://github.com/imjimil/portfolio-watcher">Source</a></p>
+  </div>
+  <figure class="chapter-figure">
+    <div class="plate row" style="grid-template-columns: 3fr 1fr">
+      <img src="assets/img/watcher-home.webp" width="1280" height="800" loading="lazy" alt="Portfolio Watcher's home screen: “A quiet day. Your portfolio moved less than 0.1%.”, a balance of $29,205.70 and a month of history">
+      <img class="phone" src="assets/img/watcher-phone.webp" width="520" height="885" loading="lazy" alt="The same home screen on a phone">
+    </div>
+    <figcaption>Home opens with a sentence written from the numbers. Drag across the chart and it rewrites itself for that day.</figcaption>
+  </figure>
+</article>
+
+<section class="part" aria-labelledby="part-2">
+  <p>Part two</p>
+  <h2 id="part-2">Earlier and smaller</h2>
+</section>
+
+<article class="chapter small" id="mypdftools" data-title="Mypdftools">
+  <div class="chapter-text">
+    <p class="chapter-num" aria-hidden="true">6</p>
+    <h2><span class="sr-only">Chapter 6: </span>Mypdftools</h2>
+    <p class="standfirst">Twelve PDF tools on real engines.</p>
+    <p>Convert, compress, merge, split, protect and OCR, on a server that runs LibreOffice, Ghostscript, qpdf, Poppler and Tesseract. Each tool checks which engines exist and falls back to JavaScript when one is missing. Compression never hands back a bigger file.</p>
+    <dl class="facts">
+      <dt>Built with</dt><dd>React, Node, Express, Docker</dd>
+      <dt>Hosted on</dt><dd>Render and Vercel</dd>
+    </dl>
+    <p class="chapter-links"><a class="notes" href="work/mypdftools/">Read the engineering notes</a><a href="https://mypdftools-wine.vercel.app">Open Mypdftools</a><a href="https://github.com/imjimil/pdf-saas-portfolio-app">Source</a></p>
+  </div>
+  <figure class="chapter-figure">
+    <div class="plate row" style="grid-template-columns: 3fr 1fr">
+      <img src="assets/img/pdf-desktop.webp" width="1600" height="867" loading="lazy" alt="Mypdftools home page: “Fix a PDF without handing it to anyone”, with a drop zone for a file">
+      <img class="phone" src="assets/img/pdf-phone.webp" width="520" height="1067" loading="lazy" alt="Mypdftools on a phone">
+    </div>
+  </figure>
+</article>
+
+<article class="chapter small" id="beauvocab" data-title="BeauVocab">
+  <div class="chapter-text">
+    <p class="chapter-num" aria-hidden="true">7</p>
+    <h2><span class="sr-only">Chapter 7: </span>BeauVocab</h2>
+    <p class="standfirst">French words for life in Québec.</p>
+    <p>A spaced-repetition app with about 8,800 words. Around 800 are chosen by hand; the rest come from a pipeline that joins a subtitle frequency list with a 486 MB Wiktionary dump and flags Québec usage like <em>dépanneur</em> and <em>pantoute</em>. Everything stays on the phone.</p>
+    <dl class="facts">
+      <dt>Runs on</dt><dd>The web, offline, installable</dd>
+      <dt>Built with</dt><dd>Next.js 16, TypeScript, Zustand, Framer Motion</dd>
+    </dl>
+    <p class="chapter-links"><a class="notes" href="work/beauvocab/">Read the engineering notes</a><a href="https://beau-vocab.vercel.app">Open BeauVocab</a><a href="https://github.com/imjimil/BeauVocab">Source</a></p>
+  </div>
+  <figure class="chapter-figure">
+    <div class="plate row">
+      <img class="phone" src="assets/img/beauvocab-home.webp" width="520" height="1125" loading="lazy" alt="BeauVocab's home screen: 8,794 words, five new words today">
+      <img class="phone" src="assets/img/beauvocab-card.webp" width="520" height="1125" loading="lazy" alt="A BeauVocab card for the verb “faire”, with its pronunciation and a Reveal button">
+    </div>
+  </figure>
+</article>
+
+<article class="chapter small" id="statsify" data-title="Statsify">
+  <div class="chapter-text">
+    <p class="chapter-num" aria-hidden="true">8</p>
+    <h2><span class="sr-only">Chapter 8: </span>Statsify</h2>
+    <p class="standfirst">Your Spotify listening, counted.</p>
+    <p>Top artists and tracks, listening by hour and weekday, and how mainstream your taste is. Sign in with Spotify, or drop in your full streaming history, which is parsed in a Web Worker and never uploaded. Then share it as a receipt.</p>
+    <dl class="facts">
+      <dt>Built with</dt><dd>React 18, TypeScript, Vite, Zustand, React Query, Recharts</dd>
+    </dl>
+    <p class="chapter-links"><a class="notes" href="work/statsify/">Read the engineering notes</a><a href="https://statsify-ruby.vercel.app">Open Statsify</a><a href="https://github.com/imjimil/statsify">Source</a></p>
+  </div>
+  <figure class="chapter-figure">
+    <div class="plate row" style="grid-template-columns: 3fr 1fr">
+      <img src="assets/img/statsify-dash.webp" width="1600" height="1301" loading="lazy" alt="Statsify's start page in a black-and-white neo-brutalist style, offering to connect Spotify or import a file">
+      <img class="phone" src="assets/img/statsify-phone.webp" width="520" height="1128" loading="lazy" alt="Statsify on a phone">
+    </div>
+  </figure>
+</article>
+
+<article class="chapter small" id="graph-colouring" data-title="Graph colouring">
+  <div class="chapter-text">
+    <p class="chapter-num" aria-hidden="true">9</p>
+    <h2><span class="sr-only">Chapter 9: </span>Graph colouring</h2>
+    <p class="standfirst">Colouring a graph you can’t see yet.</p>
+    <p>A visualizer from an algorithms project at Concordia. Vertices arrive one at a time and each must get a colour the moment it appears, for good. It compares FirstFit with CBIP and two offline baselines, and measures how many more colours each needs than the best possible.</p>
+    <dl class="facts">
+      <dt>Built with</dt><dd>React 18, D3.js</dd>
+    </dl>
+    <p class="chapter-links"><a class="notes" href="work/graph-colouring/">Read the engineering notes</a><a href="https://graphvisual-ashy.vercel.app">Open the visualizer</a><a href="https://github.com/imjimil/graphvisual">Source</a></p>
+  </div>
+  <figure class="chapter-figure instrument" data-graph="trap" aria-labelledby="graph-title">
+    <h4 id="graph-title">The same graph, two strategies</h4>
+    <p>This graph has two sides and only needs two colours. Reveal it in this order and watch what FirstFit does.</p>
+    <div class="graphs"></div>
+    <div class="controls">
+      <button class="btn primary" data-step>Reveal the next vertex</button>
+      <button class="btn" data-reset>Start again</button>
+    </div>
+  </figure>
+</article>
+
+<article class="chapter small" id="showtracker" data-title="ShowTracker">
+  <div class="chapter-text">
+    <p class="chapter-num" aria-hidden="true">10</p>
+    <h2><span class="sr-only">Chapter 10: </span>ShowTracker</h2>
+    <p class="standfirst">Where it started.</p>
+    <p>My final-year project, built in 2021 with two classmates to learn the MERN stack: search films and shows from TMDB, keep a watchlist and favourites. I made 218 of its 227 commits. The notes are a reread, five years on.</p>
+    <dl class="facts">
+      <dt>Built with</dt><dd>MongoDB, Express, React, Node, Passport, JWT</dd>
+    </dl>
+    <p class="chapter-links"><a class="notes" href="work/showtracker/">Read the notes</a><a href="https://github.com/imjimil/ShowTracker">Source</a></p>
+  </div>
+  <figure class="chapter-figure">
+    <div class="plate">
+      <img src="assets/img/showtracker-shows.webp" width="745" height="581" loading="lazy" alt="ShowTracker's grid of TV show posters, each with its episode count">
+    </div>
+  </figure>
+</article>
+
+<section class="section index" id="index" data-title="Index">
+  <h2 class="section-title">Index</h2>
+  <p class="part-name">Numbers are chapters.</p>
+  <div class="index-cols">
+    <h3>A</h3>
+    <p>Accessibility, <a href="#folio">2</a></p>
+    <p>Apple Vision, <a href="#opal">1</a></p>
+    <h3>B</h3>
+    <p>Background indexing, <a href="#opal">1</a></p>
+    <p>Backpressure, <a href="#transdrop">3</a></p>
+    <h3>C</h3>
+    <p>Cloudflare Durable Objects, <a href="#transdrop">3</a></p>
+    <p>Cloudflare Workers, <a href="#transdrop">3</a></p>
+    <p>Competitive analysis, <a href="#graph-colouring">9</a></p>
+    <p>Core ML, <a href="#opal">1</a></p>
+    <h3>D</h3>
+    <p>D3.js, <a href="#portfolio-watcher">5</a>, <a href="#graph-colouring">9</a></p>
+    <p>Data pipelines, <a href="#beauvocab">7</a></p>
+    <p>DirectML, <a href="#opal">1</a></p>
+    <p>Docker, <a href="#mypdftools">6</a></p>
+    <h3>E</h3>
+    <p>Embeddings, <a href="#opal">1</a></p>
+    <p>Express, <a href="#darkroom">4</a>, <a href="#mypdftools">6</a>, <a href="#showtracker">10</a></p>
+    <h3>F</h3>
+    <p>Face recognition, <a href="#opal">1</a></p>
+    <p>File System Access API, <a href="#transdrop">3</a>, <a href="#darkroom">4</a></p>
+    <p>Framer Motion, <a href="#beauvocab">7</a>, <a href="#statsify">8</a></p>
+    <p>FTS5, <a href="#opal">1</a></p>
+    <h3>G</h3>
+    <p>Ghostscript, <a href="#mypdftools">6</a></p>
+    <p>Graph algorithms, <a href="#graph-colouring">9</a></p>
+    <h3>I</h3>
+    <p>iCloud sync, <a href="#folio">2</a></p>
+    <p>IndexedDB, <a href="#darkroom">4</a></p>
+    <h3>J</h3>
+    <p>JWT, <a href="#mypdftools">6</a>, <a href="#showtracker">10</a></p>
+    <h3>L</h3>
+    <p>LibreOffice, <a href="#mypdftools">6</a></p>
+    <p>Localization, <a href="#folio">2</a></p>
+    <h3>M</h3>
+    <p>Metal shaders, <a href="#folio">2</a></p>
+    <p>MongoDB, <a href="#mypdftools">6</a>, <a href="#showtracker">10</a></p>
+    <h3>N</h3>
+    <p>Next.js, <a href="#portfolio-watcher">5</a>, <a href="#beauvocab">7</a></p>
+    <p>Node.js, <a href="#darkroom">4</a>, <a href="#mypdftools">6</a>, <a href="#beauvocab">7</a>, <a href="#showtracker">10</a></p>
+    <h3>O</h3>
+    <p>OAuth with PKCE, <a href="#statsify">8</a></p>
+    <p>OCR, <a href="#opal">1</a>, <a href="#mypdftools">6</a></p>
+    <p>Offline use, <a href="#opal">1</a>, <a href="#folio">2</a>, <a href="#beauvocab">7</a></p>
+    <p>ONNX Runtime, <a href="#opal">1</a></p>
+    <h3>P</h3>
+    <p>Passport, <a href="#showtracker">10</a></p>
+    <p>Postgres, <a href="#portfolio-watcher">5</a></p>
+    <p>Progressive web apps, <a href="#transdrop">3</a>, <a href="#portfolio-watcher">5</a>, <a href="#beauvocab">7</a></p>
+    <h3>R</h3>
+    <p>Rate limiting, <a href="#transdrop">3</a>, <a href="#darkroom">4</a></p>
+    <p>React, <a href="#opal">1</a>, <a href="#transdrop">3</a>, <a href="#darkroom">4</a>, <a href="#portfolio-watcher">5</a>, <a href="#mypdftools">6</a>, <a href="#statsify">8</a>, <a href="#graph-colouring">9</a>, <a href="#showtracker">10</a></p>
+    <p>Readium, <a href="#folio">2</a></p>
+    <p>Reciprocal rank fusion, <a href="#opal">1</a></p>
+    <p>Rust, <a href="#opal">1</a></p>
+    <h3>S</h3>
+    <p>Search evaluation, <a href="#opal">1</a></p>
+    <p>SigLIP 2, <a href="#opal">1</a></p>
+    <p>Spaced repetition, <a href="#beauvocab">7</a></p>
+    <p>SQLite, <a href="#opal">1</a></p>
+    <p>sqlite-vec, <a href="#opal">1</a></p>
+    <p>Supabase, <a href="#portfolio-watcher">5</a></p>
+    <p>Swift, <a href="#folio">2</a></p>
+    <p>Swift concurrency, <a href="#folio">2</a></p>
+    <p>SwiftData, <a href="#folio">2</a></p>
+    <p>SwiftUI, <a href="#folio">2</a></p>
+    <h3>T</h3>
+    <p>TanStack Query, <a href="#portfolio-watcher">5</a>, <a href="#statsify">8</a></p>
+    <p>Tauri, <a href="#opal">1</a></p>
+    <p>Tesseract, <a href="#mypdftools">6</a></p>
+    <p>TypeScript, <a href="#opal">1</a>, <a href="#transdrop">3</a>, <a href="#darkroom">4</a>, <a href="#portfolio-watcher">5</a>, <a href="#mypdftools">6</a>, <a href="#beauvocab">7</a>, <a href="#statsify">8</a></p>
+    <h3>V</h3>
+    <p>Vite, <a href="#opal">1</a>, <a href="#transdrop">3</a>, <a href="#darkroom">4</a>, <a href="#statsify">8</a></p>
+    <h3>W</h3>
+    <p>Web Workers, <a href="#statsify">8</a></p>
+    <p>WebGL, <a href="#colophon">colophon</a></p>
+    <p>WebRTC, <a href="#transdrop">3</a></p>
+    <p>WebSockets, <a href="#transdrop">3</a></p>
+    <p>WidgetKit, <a href="#folio">2</a></p>
+    <p>Wiktionary, <a href="#beauvocab">7</a></p>
+    <h3>Z</h3>
+    <p>Zustand, <a href="#beauvocab">7</a>, <a href="#statsify">8</a></p>
+  </div>
+</section>
+
+<section class="section colophon" id="colophon" data-title="Colophon">
+  <h2 class="section-title">Colophon</h2>
+  <div class="body">
+    <p>Set in Archivo and Source Serif 4, both served from this site.</p>
+    <p>The cover is a WebGL port of Folio’s page-curl shader. It rolls the cover around a cylinder whose axis follows your scroll or your finger, with the same fold geometry Folio uses on iPhone, and the same shader marbles the endpaper. With Reduce Motion on, the cover is a plain page.</p>
+    <p>No framework, no analytics, no cookies, and no requests to anyone but this site. Without the Opal video, this page and everything it loads weigh <span data-weight>under a megabyte</span>.</p>
+  </div>
+</section>
+
+</main>
+
+<footer class="back-cover" id="write">
+  <div>
+    <h2>Thanks for reading.</h2>
+    <p class="write">I’m glad to talk about work, about any of these projects, or about the one you’re building.</p>
+    <a class="mail" href="mailto:jprajapati2014@gmail.com">jprajapati2014@gmail.com</a>
+  </div>
+  <nav aria-label="Elsewhere">
+    <a href="https://github.com/imjimil">GitHub</a>
+    <a href="https://x.com/imjimil">X</a>
+    <a href="folio/">Folio</a>
+    <a href="opal/">Opal</a>
+    <a href="#top">Back to the cover</a>
+    <span class="small">Jimil Prajapati, Toronto, 2026</span>
+  </nav>
+</footer>
+</body>
 </html>
