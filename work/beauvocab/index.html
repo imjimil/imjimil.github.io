@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BeauVocab, engineering notes: Jimil Prajapati</title>
+<meta name="description" content="How BeauVocab builds 8,000 Québec-aware flashcards from a subtitle frequency list and a 486 MB Wiktionary dump, and schedules reviews with a forgiving SM-2 variant you can try on the page.">
+<meta name="theme-color" content="#2440C2">
+<meta property="og:title" content="BeauVocab, engineering notes">
+<meta property="og:image" content="https://imjimil.github.io/og.jpg">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/source-serif.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/site.css?v=1">
+<script type="module" src="../../assets/notes.js?v=1"></script>
+</head>
+<body>
+<a class="skip" href="#notes">Skip to the notes</a>
+<header class="running-head scrolled">
+  <a class="name" href="../../">Jimil Prajapati</a>
+  <span class="where">Chapter 7, BeauVocab</span>
+</header>
+
+<main class="notes-page">
+  <header class="opener">
+    <p class="chapter-num" aria-hidden="true">7</p>
+    <h1><span class="sr-only">Chapter 7: </span>BeauVocab</h1>
+    <p class="standfirst">French for life in Québec: eight thousand words joined from two open datasets, and a review schedule that forgives a hard day.</p>
+    <dl class="facts">
+      <dt>Runs on</dt><dd>The web, offline, installable</dd>
+      <dt>Built with</dt><dd>Next.js 16, TypeScript, Zustand, Framer Motion, next-pwa; a Node data pipeline</dd>
+      <dt>Year</dt><dd>2026</dd>
+    </dl>
+    <p class="chapter-links"><a href="https://beau-vocab.vercel.app">Open BeauVocab</a><a href="https://github.com/imjimil/BeauVocab">Source</a></p>
+  </header>
+
+  <article class="prose" id="notes">
+    <h2>The problem</h2>
+    <p>French courses teach the French of Paris. Moving to Montréal, you need the French of a lease, a pharmacy, a work email and an immigration form, plus words no textbook has: <em>dépanneur</em> for the corner store, <em>char</em> for a car, <em>pantoute</em> for “not at all”, <em>poudrerie</em> for blowing snow.</p>
+    <p>BeauVocab is a flashcard app built around that vocabulary. The two interesting parts are where the words come from and when each one comes back.</p>
+
+    <h2>Eight thousand words from two open datasets</h2>
+    <p>About 800 entries are written by hand: the Québec-specific words, and the ones that matter most for work, housing, health and immigration. The other 8,000 come from a pipeline that joins two open datasets:</p>
+    <figure class="diagram wide">
+      <svg viewBox="0 0 760 220" role="img" aria-label="A word-frequency list from OpenSubtitles, 50,000 words ranked by use, and the English Wiktionary's French entries, a 486 MB JSON Lines file, are joined in a streaming Node script. It keeps common words with real senses, detects Québec tags, assigns a difficulty band by rank and a topic pack by keyword score, and writes JSON files that the app ships with.">
+        <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+        <g fill="none" stroke="currentColor" stroke-width="1.25">
+          <rect x="10" y="20" width="220" height="70" rx="3"/><rect x="10" y="130" width="220" height="70" rx="3"/>
+          <rect x="300" y="50" width="230" height="120" rx="3" stroke-width="2"/>
+          <rect x="600" y="75" width="150" height="70" rx="3"/>
+          <path d="M230 55L296 90" marker-end="url(#a)"/><path d="M230 165L296 130" marker-end="url(#a)"/><path d="M530 110H596" marker-end="url(#a)"/>
+        </g>
+        <g fill="currentColor" font-size="14">
+          <text x="24" y="48" font-weight="600">Frequency list</text><text x="24" y="68" font-size="12" fill-opacity=".7">OpenSubtitles, top 50,000 words</text>
+          <text x="24" y="158" font-weight="600">Wiktionary, French</text><text x="24" y="178" font-size="12" fill-opacity=".7">Kaikki JSONL, about 486 MB</text>
+          <text x="314" y="76" font-weight="600">build-vocab.mjs</text>
+          <g font-size="12" fill-opacity=".75"><text x="314" y="98">stream line by line, keep common</text><text x="314" y="116">lemmas with a real sense</text><text x="314" y="134">detect Québec tags, band by rank</text><text x="314" y="152">score into one of 19 packs</text></g>
+          <text x="614" y="104" font-weight="600">JSON in the app</text><text x="614" y="124" font-size="12" fill-opacity=".7">committed, by band</text>
+        </g>
+      </svg>
+    </figure>
+    <ul>
+      <li><b>The frequency list decides what’s worth learning.</b> Hermit Dave’s list ranks French words by how often they’re said in film and TV subtitles, which is closer to spoken French than any written corpus. The rank also sets difficulty: under 1,500 is beginner, 1,500 to 4,000 intermediate, beyond that advanced.</li>
+      <li><b>Wiktionary supplies everything else.</b> Kaikki.org publishes every French entry on the English Wiktionary as structured JSON: glosses, IPA, gender, real example sentences with translations, and tags on individual senses, including <code>Quebec</code> and <code>Canadian French</code>.</li>
+    </ul>
+    <p>The Wiktionary file is about 486 MB, so the script streams it a line at a time and keeps only entries that match a common word and have at least one sense that isn’t just “plural of”. Hand-written entries always win: any word already in the curated list is skipped. Each word is filed into one of 19 topic packs by scoring its glosses and Wiktionary’s topic tags against keyword lists, falling back to Daily Essentials when nothing scores clearly.</p>
+    <p>About 220 words come out flagged as Québec usage, some picked by hand and the rest found from those sense tags. Example sentences are always Wiktionary’s real ones, never generated.</p>
+    <aside class="note"><b>Content as a build step.</b> The output is committed to the repository as JSON, one file per difficulty band. The app never calls a dictionary API, so it works offline from the first load, and the pipeline only runs again when I want new words.</aside>
+
+    <h2>When a word comes back</h2>
+    <p>Each word has a review state: how many times in a row you’ve recalled it, the current gap in days, and an ease factor that stretches the next gap. This is a variant of SM-2, the algorithm behind SuperMemo and Anki, tuned to be more forgiving for people learning in spare minutes on a bus:</p>
+<pre tabindex="0"><code>if (ratingValue &lt; 2) {
+  <span class="c">// "again" — reset</span>
+  repetitions = 0;
+  interval = 1;
+  streak = 0;
+} else {
+  repetitions += 1;
+  streak += 1;
+  if (repetitions === 1) interval = 1;
+  else if (repetitions === 2) interval = 3;
+  else interval = Math.round(interval * easeFactor);
+}
+easeFactor = easeFactor + (0.1 - (3 - ratingValue) * (0.08 + (3 - ratingValue) * 0.02));
+if (easeFactor &lt; MIN_EASE_FACTOR) easeFactor = MIN_EASE_FACTOR;   <span class="c">// 1.3</span>
+if (rating === "hard" &amp;&amp; interval &gt; 1) interval = Math.max(1, Math.round(interval * 0.8));
+if (rating === "easy") interval = Math.round(interval * 1.3);</code></pre>
+    <p>The ratings map to 0, 2, 3 and 4. With that mapping the ease formula gives:</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Rating</th><th class="num">Ease change</th><th>Gap</th></tr></thead>
+        <tbody>
+          <tr><td>Again</td><td class="num">−0.32</td><td>Back to one day, streak reset</td></tr>
+          <tr><td>Hard</td><td class="num">0</td><td>Grows, then shrinks by a fifth</td></tr>
+          <tr><td>Good</td><td class="num">+0.10</td><td>1 day, then 3, then × ease</td></tr>
+          <tr><td>Easy</td><td class="num">+0.16</td><td>As Good, then × 1.3</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>That middle row is the forgiving part. In classic SM-2, a hard recall lowers the ease, and words you find hard get shown more and more often until they crowd out everything else. Here, “hard” shortens this one gap but leaves the ease alone. Only forgetting a word makes it permanently more frequent, and the floor of 1.3 stops even that from running away.</p>
+    <p>Try it on one word. This runs the same function as the app:</p>
+    <figure class="instrument wide" data-sm2 aria-labelledby="sm2-title">
+      <h3 id="sm2-title">Reviewing <em>faire</em></h3>
+      <p class="buttons">
+        <button type="button" class="btn" data-rate="again">Again</button>
+        <button type="button" class="btn" data-rate="hard">Hard</button>
+        <button type="button" class="btn" data-rate="good">Good</button>
+        <button type="button" class="btn" data-rate="easy">Easy</button>
+        <button type="button" class="btn" data-reset>Start over</button>
+      </p>
+      <p role="status">A new word. Rate your recall.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th class="num">Review</th><th>You said</th><th>Next gap</th><th>Ease</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <figcaption>Press Good five times and the gap goes 1, 3, 8, 22, 64 days. One Again sends it back to tomorrow.</figcaption>
+    </figure>
+
+    <h2>Everything stays on the phone</h2>
+    <p>There’s no account and no server. Review states, settings and the daily streak live in a Zustand store persisted to local storage, and the app is a PWA that caches itself for offline use after the first visit. Sessions default to 12 cards, short enough to finish while waiting for a bus.</p>
+
+    <h2>What I’d change</h2>
+    <p>Local storage is the only copy of your progress. Clear Safari’s website data, or switch phones, and months of reviews are gone. The fix I’d make first is a plain export and import of the review states as a file, before anything like accounts. The other is the scheduler itself: SM-2 is from 1987, and FSRS, which Anki now offers, models memory directly and asks for fewer reviews for the same recall.</p>
+  </article>
+
+  <a class="next" href="../statsify/"><span>Next chapter</span><strong>8 Statsify</strong></a>
+  <footer class="foot"><a href="../../#contents">Contents</a><span>Jimil Prajapati</span></footer>
+</main>
+</body>
+</html>

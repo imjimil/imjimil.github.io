@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Statsify, engineering notes: Jimil Prajapati</title>
+<meta name="description" content="How Statsify reads a whole Spotify streaming history in the browser: PKCE sign-in with no server, a Web Worker that deduplicates and aggregates in one pass, a weighted mainstream score, and three bugs found while writing this.">
+<meta name="theme-color" content="#2440C2">
+<meta property="og:title" content="Statsify, engineering notes">
+<meta property="og:image" content="https://imjimil.github.io/og.jpg">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/source-serif.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/site.css?v=1">
+<script type="module" src="../../assets/notes.js?v=1"></script>
+</head>
+<body>
+<a class="skip" href="#notes">Skip to the notes</a>
+<header class="running-head scrolled">
+  <a class="name" href="../../">Jimil Prajapati</a>
+  <span class="where">Chapter 8, Statsify</span>
+</header>
+
+<main class="notes-page">
+  <header class="opener">
+    <p class="chapter-num" aria-hidden="true">8</p>
+    <h1><span class="sr-only">Chapter 8: </span>Statsify</h1>
+    <p class="standfirst">Every song you’ve played since you opened the account, counted in a browser tab, with nothing uploaded and no server to sign in through.</p>
+    <dl class="facts">
+      <dt>Built with</dt><dd>React 18, TypeScript, Vite, Zustand, React Query, Recharts, html-to-image, Web Workers</dd>
+      <dt>Year</dt><dd>2025</dd>
+    </dl>
+    <p class="chapter-links"><a href="https://statsify-ruby.vercel.app">Open Statsify</a><a href="https://github.com/imjimil/statsify">Source</a></p>
+  </header>
+
+  <article class="prose" id="notes">
+    <h2>The problem</h2>
+    <p>Spotify’s API tells you your top artists and tracks over three fixed windows, and not much else. The whole story is in a file most people don’t know they can ask for: the extended streaming history, every play since the account was opened, as JSON. For a heavy listener that’s hundreds of thousands of records across a dozen files.</p>
+    <p>Statsify does both. Sign in with Spotify for top lists and an “audio DNA” profile. Or skip signing in, drop the history files on the page, and get hours, weekdays, streaks, sessions and skip rates for every year you’ve listened. None of it is uploaded.</p>
+
+    <h2>Signing in without a server</h2>
+    <p>Statsify is a static site. A normal OAuth login needs a server to hold a client secret, so it uses Authorization Code with PKCE instead, which is designed for apps that can’t keep a secret. Before redirecting to Spotify, the page makes a random verifier, keeps it, and sends only its SHA-256 hash:</p>
+<pre tabindex="0"><code>export async function generateCodeChallenge(codeVerifier: string): Promise&lt;string&gt; {
+  const encoder = new TextEncoder();
+  const data = encoder.encode(codeVerifier);
+  const digest = await window.crypto.subtle.digest('SHA-256', data);
+  return base64encode(digest);   <span class="c">// URL-safe, no padding</span>
+}</code></pre>
+    <p>When Spotify sends you back with a code, the page trades the code and the original verifier for a token. Someone who intercepts the code can’t use it without the verifier, which never left the browser.</p>
+
+    <h2>Half a million records in a browser tab</h2>
+    <p>Parsing and aggregating a full history on the main thread would freeze the page for seconds. So the files go to a Web Worker, which reads them, merges them, removes duplicates and builds every statistic in one pass, posting progress back as it goes.</p>
+    <figure class="diagram wide">
+      <svg viewBox="0 0 760 170" role="img" aria-label="The page hands the dropped files to a Web Worker. The worker reads each file, removes duplicate plays, then makes one pass over every record to build maps by artist, track, album, hour, day, weekday, month, platform and country, and detects listening sessions. It posts progress messages back, then the finished statistics.">
+        <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+        <g fill="none" stroke="currentColor" stroke-width="1.25">
+          <rect x="10" y="40" width="130" height="64" rx="3"/><rect x="200" y="40" width="130" height="64" rx="3"/><rect x="390" y="40" width="130" height="64" rx="3"/><rect x="580" y="40" width="170" height="64" rx="3" stroke-width="2"/>
+          <path d="M140 72H196" marker-end="url(#a)"/><path d="M330 72H386" marker-end="url(#a)"/><path d="M520 72H576" marker-end="url(#a)"/>
+          <path d="M665 104V136H75V108" stroke-dasharray="4 4" marker-end="url(#a)"/>
+        </g>
+        <g fill="currentColor" font-size="14">
+          <text x="24" y="68" font-weight="600">Page</text><text x="24" y="88" font-size="12" fill-opacity=".7">drop JSON files</text>
+          <text x="214" y="68" font-weight="600">Read</text><text x="214" y="88" font-size="12" fill-opacity=".7">parse each file</text>
+          <text x="404" y="68" font-weight="600">Deduplicate</text><text x="404" y="88" font-size="12" fill-opacity=".7">time + track + artist</text>
+          <text x="594" y="68" font-weight="600">One pass</text><text x="594" y="88" font-size="12" fill-opacity=".7">every map, sessions</text>
+          <text x="250" y="156" font-size="12" fill-opacity=".7">progress, then the finished statistics</text>
+        </g>
+      </svg>
+    </figure>
+    <p>People export their history more than once and drop overlapping files, so plays are deduplicated on time, track and artist before counting. The worker skips files that aren’t JSON instead of failing the whole import, and reports progress in two phases (reading, then analysing every 50,000 records) so a long import shows it’s alive.</p>
+    <p>The aggregation itself is one loop over the records feeding a dozen maps: by artist, track and album; by hour, day, weekday and month; by platform, country and the reason a track ended. One pass, and no sorting per statistic.</p>
+    <aside class="note"><b>Sessions.</b> A listening session is plays less than 20 minutes apart. The longest one is a fun number to share and an honest one to be slightly embarrassed by.</aside>
+
+    <h2>How mainstream are you</h2>
+    <p>Spotify gives every artist a popularity score from 0 to 100. The gauge is their average weighted by how long you listened to each, so one obscure band you played once doesn’t outweigh the one you played all winter. It names your most obscure and most mainstream artists as evidence, which makes the number feel earned rather than assigned.</p>
+
+    <h2>Built to be shared</h2>
+    <p>Statsify’s look is neo-brutalist: black outlines, flat fills, hard shadows and loud accent colours, which survive being screenshotted and shared. The shareable summary is printed as a till receipt, rendered to a PNG in the browser with html-to-image.</p>
+
+    <h2>What I’d change</h2>
+    <p>Rereading this code for these notes, I found three things I’d fix:</p>
+    <ul>
+      <li><b>The PKCE verifier uses <code>Math.random</code>.</b> PKCE only protects you if the verifier can’t be guessed, and <code>Math.random</code> isn’t a secure source. It should come from <code>crypto.getRandomValues</code>, which the same file already relies on for hashing.</li>
+      <li><b>Sessions assume the plays are in order.</b> Records from several files are concatenated as dropped, and session detection walks them as if they were chronological. Drop the files in the wrong order and sessions split in odd places. One sort by time after deduplication fixes it.</li>
+      <li><b>A play’s timestamp is when it ended.</b> Spotify’s <code>ts</code> marks when a track stopped playing, and the session code treats it as the start. Every play is shifted by its own length, which slightly stretches sessions and can push late-night plays into the next hour.</li>
+    </ul>
+  </article>
+
+  <a class="next" href="../graph-colouring/"><span>Next chapter</span><strong>9 Graph colouring</strong></a>
+  <footer class="foot"><a href="../../#contents">Contents</a><span>Jimil Prajapati</span></footer>
+</main>
+</body>
+</html>

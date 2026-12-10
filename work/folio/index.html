@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Folio, engineering notes: Jimil Prajapati</title>
+<meta name="description" content="How Folio curls a page under your finger on top of a web-based EPUB engine: snapshot overlays, a Metal cylinder shader, gestures that leave text selection alone, and panel detection for comics.">
+<meta name="theme-color" content="#2440C2">
+<meta property="og:title" content="Folio, engineering notes">
+<meta property="og:image" content="https://imjimil.github.io/og.jpg">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/source-serif.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/site.css?v=1">
+<script type="module" src="../../assets/notes.js?v=1"></script>
+</head>
+<body>
+<a class="skip" href="#notes">Skip to the notes</a>
+<header class="running-head scrolled">
+  <a class="name" href="../../">Jimil Prajapati</a>
+  <span class="where">Chapter 2, Folio</span>
+</header>
+
+<main class="notes-page">
+  <header class="opener">
+    <p class="chapter-num" aria-hidden="true">2</p>
+    <h1><span class="sr-only">Chapter 2: </span>Folio</h1>
+    <p class="standfirst">A page that curls under your finger, on top of an EPUB engine that renders in a web view and was never built to curl.</p>
+    <dl class="facts">
+      <dt>Runs on</dt><dd>iPhone and iPad, iOS 26</dd>
+      <dt>Built with</dt><dd>Swift, SwiftUI, SwiftData, Metal, Readium Swift Toolkit 3.11, WidgetKit, App Intents</dd>
+      <dt>Speaks</dt><dd>English, German, Spanish, French, Italian, Brazilian Portuguese, Japanese, Korean, Simplified Chinese</dd>
+      <dt>Year</dt><dd>2026</dd>
+    </dl>
+    <p class="chapter-links"><a href="../../folio/">Website</a><a href="https://apps.apple.com/app/id6839783283">App Store</a></p>
+  </header>
+
+  <article class="prose" id="notes">
+    <h2>The problem</h2>
+    <p>An EPUB is a small website: XHTML chapters, CSS, fonts and images in a zip. Folio uses Readium to open and lay them out, and Readium renders each page in a web view. That’s the right call for fidelity, and the wrong starting point for a page you can hold: a web view can scroll or slide, but it can’t bend.</p>
+    <p>I wanted five turns (a curl that follows your finger, slide, cover, fade and none) without forking Readium and without breaking anything it does well, like text selection, highlights and search.</p>
+
+    <h2>Turn a picture of the page</h2>
+    <p>The page-turn engine never animates the web view. It animates pictures of it:</p>
+    <ol>
+      <li>Take a snapshot of the page you’re on.</li>
+      <li>Lay the snapshot over the reader, so nothing visible changes.</li>
+      <li>Tell Readium to jump to the next page with no animation, underneath.</li>
+      <li>Curl the snapshot away, revealing the real, live next page.</li>
+    </ol>
+<pre tabindex="0"><code><span class="c">// Moving without animation under a snapshot overlay</span>
+let snapshot = host.snapshotPage()
+overlay.show(snapshot)
+await navigator.goForward(options: .none)</code></pre>
+    <figure class="diagram">
+      <svg viewBox="0 0 640 250" role="img" aria-label="Three layers. At the bottom, Readium's web view jumps straight to the next page. Above it, a snapshot of the old page curls away in a Metal shader. On top, gesture recognisers drive the curl.">
+        <g fill="none" stroke="currentColor" stroke-width="1.25">
+          <path d="M60 190L200 150H600L460 190Z"/>
+          <path d="M60 130L200 90H600L460 130Z" stroke-dasharray="5 4"/>
+          <path d="M60 70L200 30H600L460 70Z"/>
+        </g>
+        <g font-size="13.5" fill="currentColor">
+          <text x="210" y="56" font-weight="600">Gestures</text><text x="290" y="56" fill-opacity=".7">tap zones, drags, edge slides</text>
+          <text x="210" y="116" font-weight="600">Snapshot overlay</text><text x="330" y="116" fill-opacity=".7">the old page, curling in Metal</text>
+          <text x="210" y="176" font-weight="600">Readium web view</text><text x="336" y="176" fill-opacity=".7">already on the new page</text>
+          <text x="60" y="232" fill-opacity=".7" font-size="12.5">Turning back reverses it: the previous page, from a cache, curls in over a snapshot of this one.</text>
+        </g>
+      </svg>
+    </figure>
+    <p>Snapshotting a web view takes tens of milliseconds, which is long enough to feel. So the engine keeps the pages it has already drawn. The current page is captured while you read, and pages you turn away from stay cached, up to four, for turning back. A turn then starts on the frame you ask for it, and a drag follows your finger from its first movement.</p>
+    <p>The same trick makes the other styles cheap. Cover and fade animate the overlay differently; only slide uses Readium’s own animation.</p>
+
+    <h2>The curl</h2>
+    <p>The page rolls around a cylinder. A SwiftUI <code>layerEffect</code> runs a Metal shader over the snapshot, and for every pixel it asks one question: where on the flat page did this pixel come from? With <code>d</code> as the pixel’s signed distance from the cylinder’s axis and <code>r</code> its radius:</p>
+<pre tabindex="0"><code><span class="c">// Back of the page, rolled over the top: nearest to the eye, so it wins.</span>
+if (d &lt; radius) {
+    float s = d &gt;= 0.0 ? radius * (pi - asin(d / radius)) : pi * radius - d;
+    float2 source = position + n * (s - d);
+    if (insidePage(source, size)) { <span class="c">/* paper colour, lit by the roll */</span> }
+}
+<span class="c">// Front of the page on the near half of the roll, darkening as it turns away from the light.</span>
+if (d &gt;= 0.0 &amp;&amp; d &lt;= radius) {
+    float s = radius * asin(d / radius);
+    float2 source = position + n * (s - d);
+    <span class="c">/* sample the page at source, shaded */</span>
+}</code></pre>
+    <p><code>asin</code> unrolls the arc: a point on the cylinder at height <code>d</code> has travelled <code>r·asin(d/r)</code> along the paper. Past the top of the roll, the paper comes back over, face down, which is the first branch. Everything beyond that is the next page, darkened by a soft shadow the roll casts on it.</p>
+    <p>The harder part is where the cylinder goes. Paper folds along the perpendicular bisector between the point you grabbed and where your finger is now, so a corner pulled down and across folds diagonally. Three details make it feel like paper:</p>
+    <ul>
+      <li>A small lift rolls tightly: the radius is the smaller of a natural size (9% of the page width, at least 24 points) and the distance moved divided by π.</li>
+      <li>The axis shifts by π·r/2, so the grabbed corner, once rolled over, lands exactly under your finger.</li>
+      <li>The page is held at the spine. The lifted point can’t get further from the spine than the page is wide, until the very end of the turn, when that reach grows with the fourth power of progress and the page swings clear.</li>
+    </ul>
+<pre tabindex="0"><code>let spine = CGPoint(x: 0, y: grab.y)
+let reach = width * (1 + 0.6 * pow(progress, 4))
+<span class="c">// … clamp the lifted point to `reach` from the spine …</span>
+let normal = CGPoint(x: delta.x / distance, y: delta.y / distance)
+let radius = min(max(24, width * 0.09), max(1, distance / .pi))
+let shift = .pi * radius / 2
+let origin = CGPoint(x: middle.x - normal.x * shift, y: middle.y - normal.y * shift)</code></pre>
+    <aside class="note"><b>On this site.</b> The <a href="../../">cover</a> is this shader and this geometry ported to WebGL, with a marbled endpaper on its back instead of plain paper. <code>tests/lib.test.js</code> checks that the grabbed corner lands under the pointer.</aside>
+    <p>Metal compiles a shader the first time it’s used, which would stall the first turn of every session. Folio compiles it while the book opens. In debug builds, a display-link monitor logs every turn’s frame count, its longest gap and how many frames took over 25 ms, so a hitch shows up as a number rather than a feeling.</p>
+
+    <h2>Gestures that leave text alone</h2>
+    <p>Readers select text, and a reader that turns the page when you try to highlight a sentence is broken. Folio’s own pan gestures only begin on clearly horizontal movement (a turn) or vertical movement along an edge: the left edge sets brightness, down past the hardware minimum for reading in bed, and the right edge sets text size. Readium’s own scrolling waits for them to fail first. Tap zones are configurable, with left-handed and forward-everywhere layouts.</p>
+
+    <h2>Comics</h2>
+    <p>CBZ files open through Readium’s comic support. CBR and CB7 can’t, so Folio repacks them into CBZ at import using the libarchive that ships inside the iOS SDK. The SDK has no header for it, so Folio declares the few functions it needs in its own module map.</p>
+    <p>Pages decode off the main thread in an actor with a 160 MB cache. There are three layouts (single page, two-page spreads on iPad and in landscape, and one long scroll for webtoons) and two directions, so manga reads right to left. Both are saved per series.</p>
+    <p>Double-tap zooms to the panel you tapped, with no machine learning involved:</p>
+<pre tabindex="0"><code><span class="c">/// Finds the panel around a point on a comic page, for double-tap zoom. Panels are islands of art in a sea of</span>
+<span class="c">/// gutter, the page's own background colour: flood the art from the tap and take its bounds. Returns nil when</span>
+<span class="c">/// the tap lands in a gutter or the island is implausible as a panel, so the caller zooms on the point instead.</span></code></pre>
+    <p>The page is sampled down to 256 pixels on a side. The background is the median colour of its border. From the tap, a flood fill collects every connected pixel that isn’t background, and the bounds of that island are the panel. If the tap lands in a speech balloon, which is background-coloured but enclosed by art, it steps out to the art around it. Anything smaller than 8% or larger than 85% of the page isn’t believed.</p>
+
+    <h2>Sync with no server of mine</h2>
+    <p>Folio has no backend. The library database (reading positions, highlights, bookmarks, saved words, reading sessions and shelves) is SwiftData mirrored to the reader’s private CloudKit database. The books themselves travel separately, as files in iCloud Drive › Folio, so you can see them in the Files app. Two channels that arrive at different times, on devices that were offline while you read, make three problems.</p>
+    <h3>The same book, imported twice</h3>
+    <p>Import a book on your phone and your iPad before they’ve synced, and both databases now hold a record for it. When they meet, each device has to delete one copy, and if they pick different ones, each deletes the other’s and you lose both. The deduplicator makes every device pick the same survivor:</p>
+<pre tabindex="0"><code><span class="c">/// Merges records that arrive twice through sync: the same book imported on two devices before their</span>
+<span class="c">/// databases met, or a tag created on both. Every device picks the same survivor (earliest added, then id),</span>
+<span class="c">/// so they converge instead of deleting each other's copy.</span>
+struct LibraryDeduplicator {</code></pre>
+    <p>Before the duplicate is deleted, everything hanging off it moves to the survivor: highlights, bookmarks, reading sessions and saved words are combined, shelves and tags are unioned, and the reading position follows the most recent change on either device:</p>
+<pre tabindex="0"><code><span class="c">// The latest change wins: a page turned, or a book marked finished or unread, on either device.</span>
+if duplicate.readingStateDate &gt; keeper.readingStateDate {
+    keeper.progression = duplicate.progression
+    keeper.lastLocatorJSON = duplicate.lastLocatorJSON
+    …
+}</code></pre>
+    <p> Checking for duplicates reads the whole library, so it runs on its own context off the main thread, and the merge only runs when there’s something to merge.</p>
+    <h3>Files that arrive before their records</h3>
+    <p>On a fresh install, iCloud Drive can deliver a book file minutes before CloudKit delivers the record that describes it. Importing that file as new would create a second copy, which the deduplicator would then have to clean up. So the transfer planner holds stray files until the library has heard from iCloud at least once this launch:</p>
+<pre tabindex="0"><code><span class="c">/// The library hasn't heard from iCloud yet this launch. A book file with no record may only be waiting</span>
+<span class="c">/// for its record, and importing it now would make a second copy, so it waits too.</span>
+var holdsStrays = false</code></pre>
+    <h3>Remembering nothing</h3>
+    <p>The planner decides what to upload and download by comparing what the library has with what iCloud holds, each time, from scratch:</p>
+<pre tabindex="0"><code><span class="c">/// Decides what moves between this device and iCloud, from what the library has and what iCloud holds. Nothing is</span>
+<span class="c">/// remembered between passes, so a file deleted from iCloud goes back up and an interrupted download resumes.</span>
+nonisolated enum CloudTransferPlanner {</code></pre>
+    <p>No queue to corrupt, no “already uploaded” flag to go stale. A pure function from two snapshots to a plan is also easy to test, which matters for the part of an app that can lose someone’s library. It carries a policy, and the policy is where the judgement lives: books being read on any device download everywhere without asking; a book whose download you removed by hand stays in iCloud; comics stay off iCloud unless you turn on Upload Comics, because a few of them would fill a 5 GB plan, after which books would stop syncing too.</p>
+    <aside class="note"><b>Fallback.</b> If the CloudKit store won’t open at launch, the library opens on the device instead of not opening, and the reason goes to a sync log you can read in Settings.</aside>
+
+    <h2>Smaller decisions that mattered</h2>
+    <ul>
+      <li><b>Widgets without moving the library.</b> Widgets read a small JSON snapshot and cover images from a shared App Group container. The SwiftData store deliberately stays out of that group: letting it follow would move the database and show an empty library.</li>
+      <li><b>Nine languages, plurals included.</b> Strings live in String Catalogs. Counts are interpolated as integers so every language gets its own plural forms, and a test reads a sample in each language.</li>
+      <li><b>Done means screenshotted.</b> A screen isn’t finished until it’s been seen in light, dark and the largest Dynamic Type size.</li>
+    </ul>
+
+    <h2>Numbers</h2>
+    <ul>
+      <li>Five page turns, twelve page themes, seven reading typefaces plus the book’s own.</li>
+      <li>Four cached pages for turning back; 160 MB for decoded comic pages.</li>
+      <li>$1.99, once. No account, no analytics, no tracking.</li>
+    </ul>
+  </article>
+
+  <a class="next" href="../transdrop/"><span>Next chapter</span><strong>3 TransDrop</strong></a>
+  <footer class="foot"><a href="../../#contents">Contents</a><span>Jimil Prajapati</span></footer>
+</main>
+</body>
+</html>
