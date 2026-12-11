@@ -16,8 +16,6 @@ WORDS = ["Jimil", "Prajapati"]
 
 tt = TTFont(FONT)
 upm = tt["head"].unitsPerEm
-glyphs = tt.getGlyphSet(location=LOCATION)
-order = tt.getGlyphOrder()
 
 # HarfBuzz can't read WOFF2, so hand it the decompressed TrueType.
 ttf = io.BytesIO()
