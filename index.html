@@ -16,12 +16,12 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/source-serif.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/site.css?v=3">
+<link rel="stylesheet" href="assets/site.css">
 <script>
   // The cover curls only with WebGL and without Reduce Motion; otherwise it is a plain page that scrolls away.
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches && window.WebGLRenderingContext) document.documentElement.classList.add("curl");
 </script>
-<script type="module" src="assets/home.js?v=3"></script>
+<script type="module" src="assets/home.js"></script>
 </head>
 <body>
 <a class="skip" href="#contents">Skip to contents</a>
@@ -481,6 +481,7 @@
     <p>The cover you opened is Folio’s page curl. The same fold geometry and the same shader that turn a page on iPhone run here in WebGL, rolling the cover around a cylinder that follows your scroll or your finger. The marbled paper behind it is drawn by that shader too. With Reduce Motion on, the cover is a plain page.</p>
     <p>Type is Archivo and Source Serif 4, served from this site. Code in the notes is coloured ahead of time, so reading it costs no script.</p>
     <p>There is no framework, no analytics and no cookies, and the pages make no requests to anyone else. This page and everything it loads, apart from the Opal video, come to about 1 MB.</p>
+    <p>It prints as a book, too: the cobalt cover on the first sheet, and each chapter starting a fresh page.</p>
   </div>
 </section>
 

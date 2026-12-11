@@ -311,6 +311,10 @@ export function startCover() {
 
   // Keyboard: the cover's hint is a button that opens it.
   cover.querySelector(".open")?.addEventListener("click", (e) => { e.preventDefault(); open(); });
+  // Tabbing into the title page while the cover is shut would focus links hidden under it: open the cover first.
+  sticky.querySelector(".title-page").addEventListener("focusin", () => {
+    if (mode === "scroll" && progress < 1) window.scrollTo({ top: coverTop() + span(), behavior: "instant" });
+  });
 
   // ---- Size ----
   let resizeTimer = 0;
