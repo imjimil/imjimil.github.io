@@ -70,7 +70,13 @@ function mountChunker(fig) {
       if (paused && buffered < LOW_WATER) paused = false; // the channel's 'bufferedamountlow' event
       // Like pump() in TransDrop: read the next slice only when the channel has room.
       while (!paused && read < total) {
-        const start = read * CHUNK, slice = await file.slice(start, start + CHUNK).arrayBuffer();
+        const start = read * CHUNK;
+        let slice;
+        try { slice = await file.slice(start, start + CHUNK).arrayBuffer(); }
+        catch { // a dropped folder, or a file moved since it was picked
+          if (id === run) readout.textContent = `Couldn’t read ${name}. Try a file rather than a folder.`;
+          return;
+        }
         if (id !== run) return;
         read++;
         buffered += slice.byteLength;
@@ -144,7 +150,7 @@ function mountGraph(fig) {
     if (!v) { status.textContent = "Nothing revealed yet. Each vertex must be coloured the moment it arrives, knowing only the vertices before it."; return; }
     const nbrs = GRAPH.edges.flatMap(([a, b]) => (a === v ? [b] : b === v ? [a] : [])).filter((u) => GRAPH.order.indexOf(u) < shown - 1);
     status.textContent = `${v} arrives${nbrs.length ? `, touching ${nbrs.join(", ")}` : " with no neighbours yet"}. FirstFit gives it colour ${ff.get(v)}; CBIP gives it ${cb.get(v)}.` +
-      (shown === GRAPH.order.length ? " Done: the graph needed only 2 colours, but neither could know that in time. FirstFit used 4 and CBIP 3." : "");
+      (shown === GRAPH.order.length ? ` Done: the graph needed only 2 colours, but neither could know that in time. FirstFit used ${Math.max(...ff.values())} and CBIP ${Math.max(...cb.values())}.` : "");
   }
   stepBtn.addEventListener("click", () => { shown++; draw(); });
   resetBtn.addEventListener("click", () => { shown = 0; draw(); stepBtn.focus(); });

@@ -28,6 +28,15 @@ const io = new IntersectionObserver((entries) => {
 }, { rootMargin: "-20% 0px -75% 0px" });
 titled.forEach((t) => io.observe(t));
 
+// Leave the tab and the page folds a corner where you were.
+const title = document.title;
+document.addEventListener("visibilitychange", () => {
+  document.title = document.hidden && where.textContent ? `Dog-eared at ${where.textContent}` : title;
+});
+
+console.log("%cYou’ve opened the binding.%c\nNo framework, no build step: what you see in Sources is what I wrote.\nThe page curl lives in assets/cover.js, and the logic behind every demo in assets/lib.js, with its tests.",
+  "font: 600 15px Archivo, system-ui, sans-serif; color: #2440C2", "font: 13px system-ui, sans-serif");
+
 // The Opal video plays only while it's on screen, and never by itself under Reduce Motion.
 const video = document.querySelector("video[data-autoplay]");
 if (video) {

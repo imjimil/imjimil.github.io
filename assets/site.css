@@ -93,6 +93,7 @@ code, pre, kbd { font-family: var(--mono); font-size: .86em; }
 }
 .running-head.scrolled { border-bottom-color: var(--rule); }
 .running-head.away { transform: translateY(-110%); }
+.running-head:focus-within { transform: none; } /* a keyboard user tabbing to the name must see it */
 .running-head a { text-decoration: none; }
 .running-head .name { font: 600 15px/1 var(--sans); font-stretch: 112%; letter-spacing: .01em; }
 .running-head .where { font: italic 400 16px/1 var(--serif); color: var(--ink-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -162,6 +163,8 @@ code, pre, kbd { font-family: var(--mono); font-size: .86em; }
 .curl .cover-page, .curl .title-page { position: absolute; inset: 0; min-height: 0; }
 .curl .cover-page { background: transparent; color: transparent; pointer-events: none; }
 .curl .cover canvas { display: block; }
+/* Phones on their side (568 by 320): even the trimmed spread needs the running head's room */
+@media (max-height: 340px) { .title-page { padding-top: 32px; padding-bottom: 16px; } .title-page .lede { font-size: 19px; } }
 
 /* ---------- Sections shared by the home page ---------- */
 
@@ -366,8 +369,6 @@ figcaption b { font-style: normal; font-weight: 600; color: var(--ink); }
 .lists .fused li:first-child { font-weight: 650; }
 @media (max-width: 640px) { .lists { grid-template-columns: 1fr 1fr; } .lists .fused { grid-column: 1 / -1; } }
 .log { margin-top: 14px; font-variant-numeric: tabular-nums; }
-.log table { width: 100%; border-collapse: collapse; }
-.log td, .log th { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--rule); }
 .graphs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
 .graphs svg { background: var(--paper); border-radius: 4px; }
 .graphs p { margin-top: 6px; }
@@ -452,3 +453,25 @@ figcaption b { font-style: normal; font-weight: 600; color: var(--ink); }
 .more-books a { font: 500 16px/1.3 var(--sans); color: var(--link); text-underline-offset: 3px; }
 @media (max-width: 720px) { .shelf li { height: calc(270px + mod(var(--p), 7) * 6px); font-size: 14px; } }
 @media (prefers-reduced-motion: reduce) { .shelf li { transition: none; } }
+
+/* ---------- Print: the book comes out as a book ---------- */
+
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root { --paper: #fff; --paper-2: #F1F1EE; --ink: #000; --ink-2: #444; --rule: #ccc; --link: #2440C2; color-scheme: light; }
+  body { font-size: 11pt; }
+  .running-head, .skip, .cover canvas, .cover .open, .instrument, video { display: none !important; }
+  /* The cover is the first page: cobalt cloth and foil, then everything else starts on the next sheet. */
+  .curl .cover, .curl .cover-sticky { height: auto; position: static; overflow: visible; }
+  .curl .cover-page, .curl .title-page { position: static; }
+  .cover-page, .curl .cover-page { height: 100vh; min-height: 0; background: var(--cobalt); color: var(--foil); print-color-adjust: exact; -webkit-print-color-adjust: exact; break-after: page; }
+  .title-page { min-height: 0; padding: 0; break-after: page; }
+  .part, .chapter, .section { break-before: page; padding-top: 0; padding-bottom: 0; gap: 20px; }
+  .chapter-text { position: static; }
+  .chapter-figure, .plate, figure, tr, .shelf { break-inside: avoid; }
+  .plate { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .plate img { max-height: 30vh; width: auto; margin-inline: auto; } /* small enough to share a page with its chapter */
+  /* Paper can't be clicked, so links outside the book say where they go. */
+  .prose a[href^="http"]::after, .chapter-links a[href^="http"]::after, .back-cover a[href^="http"]::after { content: " (" attr(href) ")"; font-size: .85em; color: var(--ink-2); word-break: break-all; }
+  pre { white-space: pre-wrap; break-inside: avoid; }
+}
