@@ -369,11 +369,6 @@ figcaption b { font-style: normal; font-weight: 600; color: var(--ink); }
 .instrument[data-sm2] [role=status] { margin-top: 14px; font: 500 16px/1.4 var(--sans); }
 .instrument[data-sm2] .table-wrap { margin-top: 10px; }
 
-/* A chapter whose figure is wider than a page: the text, then the figure across the spread. */
-@media (min-width: 980px) {
-  .chapter.wide .chapter-text { position: static; grid-column: 1 / span 7; }
-  .chapter.wide .chapter-figure { grid-column: 1 / -1; margin-top: 48px; }
-}
 .plate.bleed { padding: 0; overflow: hidden; }
 .plate.bleed img { border-radius: 0; }
 
