@@ -156,14 +156,15 @@ code, pre, kbd { font-family: var(--mono); font-size: .86em; }
 }
 .toc .n { font: 300 22px/1 var(--sans); font-variant-numeric: tabular-nums; color: var(--ink-2); }
 .toc .t { font: 600 clamp(22px, 2.6vw, 30px)/1.15 var(--sans); font-stretch: 108%; letter-spacing: -.01em; }
-.toc .d { font-style: italic; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.toc .d::before { content: ""; display: inline-block; width: .5em; }
+.toc .d { display: flex; align-items: baseline; gap: .6em; font-style: italic; color: var(--ink-2); white-space: nowrap; min-width: 0; }
+.toc .d::before { content: ""; width: 0; }
+.toc .d::after { content: ""; flex: 1; min-width: 2em; border-bottom: 2px dotted var(--rule); transform: translateY(-.28em); }
 .toc .y { font: 400 15px/1 var(--sans); font-variant-numeric: tabular-nums; color: var(--ink-2); }
 .toc a:hover .t { color: var(--link); }
 @media (max-width: 720px) {
   .toc a { grid-template-columns: 2em 1fr auto; }
   .toc .d { grid-column: 2 / -1; white-space: normal; font-size: 16px; }
-  .toc .d::before { display: none; }
+  .toc .d::after { display: none; }
   .toc .y { grid-row: 1; grid-column: 3; }
 }
 
@@ -270,6 +271,20 @@ figcaption b { font-style: normal; font-weight: 600; color: var(--ink); }
   background: var(--paper-2); padding: 18px 20px; border-radius: 4px; overflow-x: auto;
   font-size: 14px; line-height: 1.55; tab-size: 4;
 }
+.prose pre code { display: block; width: max-content; min-width: 100%; }
+/* Where the excerpt lives in its repository. */
+.prose pre code[data-file]::before {
+  content: attr(data-file); display: block; margin: -4px 0 14px; padding-bottom: 10px;
+  border-bottom: 1px solid var(--rule); font: 400 13px/1.4 var(--sans); color: var(--ink-2);
+}
+/* Code colours, set ahead of time by tools/highlight.mjs. Each passes 4.5:1 on --paper-2. */
+.prose pre { --k: #2440C2; --s: #2B6A43; --n: #9A4A12; --f: #0E5A6B; }
+@media (prefers-color-scheme: dark) { .prose pre { --k: #9DAEFF; --s: #8FCB9B; --n: #E8A86B; --f: #7FC8D6; } }
+.prose pre .k { color: var(--k); }
+.prose pre .s { color: var(--s); }
+.prose pre .n { color: var(--n); }
+.prose pre .f { color: var(--f); }
+.prose pre .p { font-style: italic; }
 .prose pre .c { color: var(--ink-2); font-style: italic; }
 .prose figure { margin-top: 2em; margin-bottom: 2em; }
 .prose table { border-collapse: collapse; width: 100%; font: 400 15px/1.4 var(--sans); font-variant-numeric: tabular-nums; }
@@ -353,3 +368,38 @@ figcaption b { font-style: normal; font-weight: 600; color: var(--ink); }
 .lost .chapter-links a { color: inherit; }
 .instrument[data-sm2] [role=status] { margin-top: 14px; font: 500 16px/1.4 var(--sans); }
 .instrument[data-sm2] .table-wrap { margin-top: 10px; }
+
+/* A chapter whose figure is wider than a page: the text, then the figure across the spread. */
+@media (min-width: 980px) {
+  .chapter.wide .chapter-text { position: static; grid-column: 1 / span 7; }
+  .chapter.wide .chapter-figure { grid-column: 1 / -1; margin-top: 48px; }
+}
+.plate.bleed { padding: 0; overflow: hidden; }
+.plate.bleed img { border-radius: 0; }
+
+/* Reading: a shelf of cloth spines, widths from page counts. */
+.reading .intro { margin-top: 20px; max-width: var(--measure); font-size: 1.1em; }
+.shelf {
+  list-style: none; margin: 40px 0 0; padding: 0 0 0 2px;
+  display: flex; align-items: flex-end; gap: 3px; overflow-x: auto; overscroll-behavior-x: contain;
+  border-bottom: 10px solid var(--paper-2); box-shadow: 0 1px 0 var(--rule);
+  scrollbar-width: thin;
+}
+.shelf li {
+  --t: #E9ECF2;
+  flex: none; display: flex; justify-content: space-between; align-items: center;
+  width: clamp(34px, calc(var(--p) * .09px + 22px), 80px);
+  height: calc(300px + mod(var(--p), 7) * 8px);
+  padding: 14px 0 12px; border-radius: 2px 2px 0 0;
+  background: var(--c); color: var(--t);
+  box-shadow: inset 3px 0 0 rgb(255 255 255 / .08), inset -3px 0 0 rgb(0 0 0 / .14);
+  writing-mode: vertical-rl;
+  font: 600 15px/1.05 var(--sans); font-stretch: 66%; letter-spacing: .01em;
+}
+.shelf li::before, .shelf li::after { content: ""; display: none; }
+.shelf b { font-weight: 650; white-space: nowrap; }
+.shelf i { font: italic 400 12.5px/1 var(--serif); font-stretch: normal; opacity: .82; white-space: nowrap; }
+.shelf .lean { transform-origin: bottom left; transform: translateX(14px) rotate(9deg); margin-right: 40px; }
+.reading .now { margin-top: 28px; max-width: var(--measure); color: var(--ink-2); }
+.reading .now cite { color: var(--ink); }
+@media (max-width: 720px) { .shelf li { height: calc(270px + mod(var(--p), 7) * 6px); font-size: 14px; } }

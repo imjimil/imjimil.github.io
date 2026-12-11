@@ -11,20 +11,20 @@
 <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../../assets/fonts/source-serif.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/site.css?v=1">
-<script type="module" src="../../assets/notes.js?v=1"></script>
+<link rel="stylesheet" href="../../assets/site.css?v=2">
+<script type="module" src="../../assets/notes.js?v=2"></script>
 </head>
 <body>
 <a class="skip" href="#notes">Skip to the notes</a>
 <header class="running-head scrolled">
   <a class="name" href="../../">Jimil Prajapati</a>
-  <span class="where">Chapter 6, Mypdftools</span>
+  <span class="where">Chapter 9, Mypdftools</span>
 </header>
 
 <main class="notes-page">
   <header class="opener">
-    <p class="chapter-num" aria-hidden="true">6</p>
-    <h1><span class="sr-only">Chapter 6: </span>Mypdftools</h1>
+    <p class="chapter-num" aria-hidden="true">9</p>
+    <h1><span class="sr-only">Chapter 9: </span>Mypdftools</h1>
     <p class="standfirst">Twelve PDF tools on the engines professionals use, with a JavaScript fallback for each, and a compressor that would rather say 0% than hand back a bigger file.</p>
     <dl class="facts">
       <dt>Built with</dt><dd>React, TypeScript, Node, Express, Docker; LibreOffice, Ghostscript, qpdf, Poppler, Tesseract, pdf2docx</dd>
@@ -59,31 +59,31 @@
 
     <h2>Compression that tells the truth</h2>
     <p>Ghostscript has four presets. I mapped them to four levels, each with its own image resolution, so “strong” means something specific:</p>
-<pre tabindex="0"><code>const LEVELS: Record&lt;CompressionLevel, LevelSettings&gt; = {
-  light:    { preset: '/prepress', imageDpi: 200, monoDpi: 600 },
-  balanced: { preset: '/ebook',    imageDpi: 150, monoDpi: 450 },
-  strong:   { preset: '/ebook',    imageDpi: 110, monoDpi: 300 },
-  extreme:  { preset: '/screen',   imageDpi: 72,  monoDpi: 200 },
+<pre tabindex="0"><code class="language-ts" data-file="backend/src/services/engines/ghostscript.ts"><span class="k">const</span> <span class="n">LEVELS</span><span class="k">:</span> <span class="f">Record</span>&lt;<span class="f">CompressionLevel</span>, <span class="f">LevelSettings</span>&gt; <span class="k">=</span> {
+  light<span class="k">:</span>    { preset<span class="k">:</span> <span class="s">'/prepress'</span>, imageDpi<span class="k">:</span> <span class="n">200</span>, monoDpi<span class="k">:</span> <span class="n">600</span> },
+  balanced<span class="k">:</span> { preset<span class="k">:</span> <span class="s">'/ebook'</span>,    imageDpi<span class="k">:</span> <span class="n">150</span>, monoDpi<span class="k">:</span> <span class="n">450</span> },
+  strong<span class="k">:</span>   { preset<span class="k">:</span> <span class="s">'/ebook'</span>,    imageDpi<span class="k">:</span> <span class="n">110</span>, monoDpi<span class="k">:</span> <span class="n">300</span> },
+  extreme<span class="k">:</span>  { preset<span class="k">:</span> <span class="s">'/screen'</span>,   imageDpi<span class="k">:</span> <span class="n">72</span>,  monoDpi<span class="k">:</span> <span class="n">200</span> },
 };</code></pre>
     <p>Some PDFs are already as small as they’ll get, and rewriting them makes them bigger. The service always compares the result with the original, and if it didn’t shrink, you get your own file back and an honest 0%:</p>
-<pre tabindex="0"><code>const compressedSize = (await fs.stat(outputPath)).size;
+<pre tabindex="0"><code class="language-ts" data-file="backend/src/services/compressPdfService.ts"><span class="k">const</span> <span class="n">compressedSize</span> <span class="k">=</span> (<span class="k">await</span> <span class="n">fs</span><span class="f">.stat</span>(outputPath)).size;
 <span class="c">// Never return a file bigger than what the user gave us.</span>
-if (compressedSize &gt;= originalSize) {
-  await fs.copyFile(inputPath, outputPath);
-  return { outputPath, originalSize, compressedSize: originalSize, savedPercent: 0, engine, alreadyOptimized: true };
+<span class="k">if</span> (compressedSize <span class="k">&gt;=</span> originalSize) {
+  <span class="k">await</span> <span class="n">fs</span><span class="f">.copyFile</span>(inputPath, outputPath);
+  <span class="k">return</span> { outputPath, originalSize, compressedSize<span class="k">:</span> originalSize, savedPercent<span class="k">:</span> <span class="n">0</span>, engine, alreadyOptimized<span class="k">:</span> <span class="n">true</span> };
 }</code></pre>
     <p>The result carries an <code>alreadyOptimized</code> flag, so the interface can say the file was already as small as it gets, instead of showing a progress bar that ends in a worse file.</p>
 
     <h2>Running binaries on user input</h2>
     <p>A server that passes uploaded files and user-typed passwords to command-line tools is one bad string away from running someone else’s command. Every engine goes through one helper:</p>
-<pre tabindex="0"><code><span class="c">/**
- * Runs an external binary with an argument array.
- *
- * `execFile` (not `exec`) is used deliberately: arguments are passed to the OS
- * directly rather than through a shell, so filenames and user-supplied
- * passwords cannot be interpreted as shell metacharacters.
- */</span>
-export function run(command: string, args: string[], options: RunOptions = {}): Promise&lt;RunResult&gt;</code></pre>
+<pre tabindex="0"><code class="language-ts" data-file="backend/src/lib/exec.ts"><span class="c">/**</span>
+<span class="c"> * Runs an external binary with an argument array.</span>
+<span class="c"> *</span>
+<span class="c"> * `execFile` (not `exec`) is used deliberately: arguments are passed to the OS</span>
+<span class="c"> * directly rather than through a shell, so filenames and user-supplied</span>
+<span class="c"> * passwords cannot be interpreted as shell metacharacters.</span>
+<span class="c"> */</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">run</span>(command<span class="k">:</span> <span class="n">string</span>, args<span class="k">:</span> <span class="n">string</span>[], options<span class="k">:</span> <span class="f">RunOptions</span> <span class="k">=</span> {})<span class="k">:</span> <span class="f">Promise</span>&lt;<span class="f">RunResult</span>&gt;</code></pre>
     <p>It also gives every process a two-minute timeout and a 32 MB cap on its output, so a malformed PDF that sends Ghostscript into a loop costs one request, not the server. Uploads are capped at 50 MB by default, and files are deleted once they’re downloaded.</p>
 
     <h2>Testing against real files</h2>
@@ -96,7 +96,7 @@ export function run(command: string, args: string[], options: RunOptions = {}): 
     <p>Conversions run inside the request. A large Word document can take LibreOffice many seconds, and a burst of them would queue up behind each other on a small instance. The next step is a job queue with progress, so a slow conversion doesn’t hold an HTTP connection open and the server can say “third in line” instead of spinning.</p>
   </article>
 
-  <a class="next" href="../beauvocab/"><span>Next chapter</span><strong>7 BeauVocab</strong></a>
+  <a class="next" href="../graph-colouring/"><span>Next chapter</span><strong>10 Online graph colouring</strong></a>
   <footer class="foot"><a href="../../#contents">Contents</a><span>Jimil Prajapati</span></footer>
 </main>
 </body>

@@ -11,20 +11,20 @@
 <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../../assets/fonts/source-serif.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/site.css?v=1">
-<script type="module" src="../../assets/notes.js?v=1"></script>
+<link rel="stylesheet" href="../../assets/site.css?v=2">
+<script type="module" src="../../assets/notes.js?v=2"></script>
 </head>
 <body>
 <a class="skip" href="#notes">Skip to the notes</a>
 <header class="running-head scrolled">
   <a class="name" href="../../">Jimil Prajapati</a>
-  <span class="where">Chapter 1, Opal</span>
+  <span class="where">Chapter 3, Opal</span>
 </header>
 
 <main class="notes-page">
   <header class="opener">
-    <p class="chapter-num" aria-hidden="true">1</p>
-    <h1><span class="sr-only">Chapter 1: </span>Opal</h1>
+    <p class="chapter-num" aria-hidden="true">3</p>
+    <h1><span class="sr-only">Chapter 3: </span>Opal</h1>
     <p class="standfirst">How a photo library finds “quiet hope after a long winter” on a laptop, with nothing sent to a server.</p>
     <dl class="facts">
       <dt>Runs on</dt><dd>macOS 13.4+ on Apple silicon, Windows 10 and 11</dd>
@@ -90,23 +90,23 @@
       <li>by SigLIP 2’s text tower, and compared against what each image looks like.</li>
     </ul>
     <p>That gives two ranked lists from two models whose scores mean different things. Calibrating a cosine similarity from one against the other is a losing game, so Opal doesn’t try. It fuses by rank, with Reciprocal Rank Fusion. This is the whole function:</p>
-<pre tabindex="0"><code><span class="c">/// Reciprocal Rank Fusion: `score = Σ weight / (k + rank)`, ranks from 1.</span>
+<pre tabindex="0"><code class="language-rust" data-file="crates/opal-core/src/search/fusion.rs"><span class="c">/// Reciprocal Rank Fusion: `score = Σ weight / (k + rank)`, ranks from 1.</span>
 <span class="c">/// Best first; ties keep first-seen order.</span>
-pub fn rrf&lt;T: Clone + Eq + Hash&gt;(lists: &amp;[(f32, Vec&lt;T&gt;)], k: f32) -&gt; Vec&lt;(T, f32)&gt; {
-    let mut scores: HashMap&lt;T, (f32, usize)&gt; = HashMap::new();
-    let mut order = 0;
-    for (w, list) in lists {
-        for (rank, item) in list.iter().enumerate() {
-            let e = scores.entry(item.clone()).or_insert_with(|| {
-                order += 1;
-                (0.0, order)
+<span class="k">pub</span> <span class="k">fn</span> <span class="f">rrf</span>&lt;<span class="f">T</span><span class="k">:</span> <span class="f">Clone</span> <span class="k">+</span> <span class="f">Eq</span> <span class="k">+</span> <span class="f">Hash</span>&gt;(lists<span class="k">:</span> <span class="k">&amp;</span>[(<span class="f">f32</span>, <span class="f">Vec</span>&lt;<span class="f">T</span>&gt;)], k<span class="k">:</span> <span class="f">f32</span>) <span class="k">-&gt;</span> <span class="f">Vec</span>&lt;(<span class="f">T</span>, <span class="f">f32</span>)&gt; {
+    <span class="k">let</span> <span class="k">mut</span> scores<span class="k">:</span> <span class="f">HashMap</span>&lt;<span class="f">T</span>, (<span class="f">f32</span>, <span class="f">usize</span>)&gt; <span class="k">=</span> <span class="f">HashMap</span><span class="k">::</span><span class="f">new</span>();
+    <span class="k">let</span> <span class="k">mut</span> order <span class="k">=</span> <span class="n">0</span>;
+    <span class="k">for</span> (w, list) <span class="k">in</span> lists {
+        <span class="k">for</span> (rank, item) <span class="k">in</span> list<span class="k">.</span><span class="f">iter</span>()<span class="k">.</span><span class="f">enumerate</span>() {
+            <span class="k">let</span> e <span class="k">=</span> scores<span class="k">.</span><span class="f">entry</span>(item<span class="k">.</span><span class="f">clone</span>())<span class="k">.</span><span class="f">or_insert_with</span>(<span class="k">||</span> {
+                order <span class="k">+=</span> <span class="n">1</span>;
+                (<span class="n">0</span>.<span class="n">0</span>, order)
             });
-            e.0 += w / (k + rank as f32 + 1.0);
+            e<span class="k">.</span><span class="n">0</span> <span class="k">+=</span> w <span class="k">/</span> (k <span class="k">+</span> rank <span class="k">as</span> <span class="f">f32</span> <span class="k">+</span> <span class="n">1</span>.<span class="n">0</span>);
         }
     }
-    let mut out: Vec&lt;_&gt; = scores.into_iter().collect();
-    out.sort_by(|a, b| b.1 .0.total_cmp(&amp;a.1 .0).then(a.1 .1.cmp(&amp;b.1 .1)));
-    out.into_iter().map(|(t, (s, _))| (t, s)).collect()
+    <span class="k">let</span> <span class="k">mut</span> out<span class="k">:</span> <span class="f">Vec</span>&lt;_&gt; <span class="k">=</span> scores<span class="k">.</span><span class="f">into_iter</span>()<span class="k">.</span><span class="f">collect</span>();
+    out<span class="k">.</span><span class="f">sort_by</span>(<span class="k">|</span>a, b<span class="k">|</span> b<span class="k">.</span><span class="n">1</span> <span class="k">.</span><span class="n">0</span>.<span class="f">total_cmp</span>(<span class="k">&amp;</span>a<span class="k">.</span><span class="n">1</span> <span class="k">.</span><span class="n">0</span>)<span class="k">.</span><span class="f">then</span>(a<span class="k">.</span><span class="n">1</span> <span class="k">.</span><span class="n">1</span>.<span class="f">cmp</span>(<span class="k">&amp;</span>b<span class="k">.</span><span class="n">1</span> <span class="k">.</span><span class="n">1</span>)));
+    out<span class="k">.</span><span class="f">into_iter</span>()<span class="k">.</span><span class="f">map</span>(<span class="k">|</span>(t, (s, _))<span class="k">|</span> (t, s))<span class="k">.</span><span class="f">collect</span>()
 }</code></pre>
     <p>A photo near the top of both lists beats one at the very top of only one. With <code>k = 60</code>, the value Opal uses, being first instead of fifth barely matters; being in both lists matters a lot. Try it:</p>
     <figure class="instrument wide" data-rrf aria-labelledby="rrf-title">
@@ -154,11 +154,11 @@ pub fn rrf&lt;T: Clone + Eq + Hash&gt;(lists: &amp;[(f32, Vec&lt;T&gt;)], k: f32
     <h2>A five-times memory spike</h2>
     <p>The first time the models ran inside the engine, peak memory was absurd. EmbeddingGemma, a 1.2 GB model, peaked at 6.6 GB; the SigLIP towers went past 9 GB. On a 16 GB laptop that’s swap, and swap is a frozen machine.</p>
     <p>The cause was a default. The ONNX Runtime bindings choose a device policy that quietly routes sessions to the Neural Engine through Core ML, which costs about five times the model’s size in RAM. Pinning sessions to the CPU brought EmbeddingGemma to 0.58 GB and both SigLIP towers to 3.55 GB at peak:</p>
-<pre tabindex="0"><code><span class="c">// ort defaults to AutoDevicePolicy::MaxEfficiency, which silently routes to the NPU via CoreML and</span>
+<pre tabindex="0"><code class="language-rust" data-file="crates/opal-core/src/embed/onnx.rs"><span class="c">// ort defaults to AutoDevicePolicy::MaxEfficiency, which silently routes to the NPU via CoreML and</span>
 <span class="c">// costs ~5x the model size in RAM (Gemma 1.2GB -&gt; 6.6GB peak). Pin CPU; accelerators are opt-in below.</span>
-let mut builder = Session::builder(environment()?)
-    .map_err(model_err)?
-    .with_auto_device(ort::session::builder::AutoDevicePolicy::PreferCPU)</code></pre>
+<span class="k">let</span> <span class="k">mut</span> builder <span class="k">=</span> <span class="f">Session</span><span class="k">::</span><span class="f">builder</span>(<span class="f">environment</span>()<span class="k">?</span>)
+    <span class="k">.</span><span class="f">map_err</span>(model_err)<span class="k">?</span>
+    <span class="k">.</span><span class="f">with_auto_device</span>(ort<span class="k">::</span>session<span class="k">::</span>builder<span class="k">::</span>AutoDevicePolicy<span class="k">::</span><span class="f">PreferCPU</span>)</code></pre>
     <p>The graphics card is still there for anyone who wants speed: a setting turns on Core ML on macOS or DirectML on Windows. It’s just never the default, because the default has to be safe on an 8 GB machine.</p>
 
     <h2>Numbers</h2>
@@ -174,7 +174,7 @@ let mut builder = Session::builder(environment()?)
     <p>Some queries need knowledge the models don’t have. <em>Doomed tragic love from Greek myth</em> scores 0.21: nothing in the image says “Orpheus”. I tried enriching each image with a small vision-language model (Qwen3-VL 4B). It wrote accurate descriptions and themes, at 11.6 seconds an image, which is sixteen hours for a 5,000-photo library. It needs a smaller input, a shorter output and skipping images without text before it can ship.</p>
   </article>
 
-  <a class="next" href="../folio/"><span>Next chapter</span><strong>2 Folio</strong></a>
+  <a class="next" href="../transdrop/"><span>Next chapter</span><strong>4 TransDrop</strong></a>
   <footer class="foot"><a href="../../#contents">Contents</a><span>Jimil Prajapati</span></footer>
 </main>
 </body>

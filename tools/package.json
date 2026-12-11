@@ -1,0 +1,11 @@
+{
+  "private": true,
+  "type": "module",
+  "description": "Authoring tools for the site. Not served.",
+  "scripts": {
+    "highlight": "node highlight.mjs"
+  },
+  "devDependencies": {
+    "shiki": "^3.23.0"
+  }
+}
