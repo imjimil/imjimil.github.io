@@ -16,12 +16,12 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/source-serif.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/site.css?v=2">
+<link rel="stylesheet" href="assets/site.css?v=3">
 <script>
   // The cover curls only with WebGL and without Reduce Motion; otherwise it is a plain page that scrolls away.
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches && window.WebGLRenderingContext) document.documentElement.classList.add("curl");
 </script>
-<script type="module" src="assets/home.js?v=2"></script>
+<script type="module" src="assets/home.js?v=3"></script>
 </head>
 <body>
 <a class="skip" href="#contents">Skip to contents</a>
@@ -36,9 +36,21 @@
 <section class="cover" aria-label="Cover">
   <div class="cover-sticky">
     <div class="title-page" id="preface">
-      <div>
-        <p class="lede">I’m Jimil Prajapati, a software developer in Toronto. I make careful, private software: a reader for the books you already own, a diary for everything you watch, a photo library you search by feeling.</p>
-        <p class="more">Most of it runs on your device and keeps nothing it doesn’t need. I studied computer science at Concordia University in Montréal (MSc, 2024). This book collects ten projects, each with engineering notes on how it was built.</p>
+      <div class="spread">
+        <div class="recto">
+          <p class="lede">I’m Jimil Prajapati, a software developer in Toronto. I make careful, private software: <a class="xref" href="#folio">a reader for the books you already own<sup>1</sup></a>, <a class="xref" href="#marquee">a diary for everything you watch<sup>2</sup></a>, <a class="xref" href="#opal">a photo library you search by feeling<sup>3</sup></a>.</p>
+          <p class="more">Most of it runs on your device and keeps nothing it doesn’t need. This book collects ten projects, each with notes on how it was built.</p>
+        </div>
+        <aside class="imprint" aria-label="About me, in brief">
+          <dl>
+            <div><dt>Studied</dt><dd>Computer science at Concordia University, Montréal. MSc, 2024</dd></div>
+            <div><dt>Now</dt><dd><a href="#folio">Folio</a> is on the App Store; <a href="#marquee">Marquee</a> is in beta on TestFlight</dd></div>
+            <div><dt>Reading</dt><dd><a href="#reading"><cite>The Lonely City</cite></a>, Olivia Laing</dd></div>
+            <div><dt>Code</dt><dd><a href="https://github.com/imjimil">github.com/imjimil</a></dd></div>
+            <div><dt>Write to</dt><dd><a href="mailto:jprajapati2014@gmail.com">jprajapati2014@gmail.com</a></dd></div>
+          </dl>
+          <p class="edition">Collected work, 2021 to 2026. This edition, December 2026.</p>
+        </aside>
       </div>
     </div>
     <canvas aria-hidden="true"></canvas>
@@ -427,21 +439,40 @@
 
 <section class="section reading" id="reading" data-title="Reading">
   <h2 class="section-title">Reading</h2>
-  <p class="intro">When I’m not writing software I’m reading, mostly novels. Here are a few from my shelf.</p>
-  <ul class="shelf" tabindex="0" aria-label="Books from my shelf">
-    <li style="--p:601;--c:#2F4A3F"><b>East of Eden</b><i>Steinbeck</i></li>
-    <li style="--p:340;--c:#8C3B2E"><b>The God of Small Things</b><i>Roy</i></li>
-    <li style="--p:96;--c:#E2DDCF;--t:#1B1E26"><b>White Nights</b><i>Dostoevsky</i></li>
-    <li style="--p:359;--c:#3E4A5C"><b>The Heart Is a Lonely Hunter</b><i>McCullers</i></li>
-    <li style="--p:192;--c:#C99A3A;--t:#1B1E26"><b>Madonna in a Fur Coat</b><i>Sabahattin Ali</i></li>
-    <li style="--p:246;--c:#1B1E26"><b>The Haunting of Hill House</b><i>Jackson</i></li>
-    <li style="--p:187;--c:#2440C2"><b>South of the Border, West of the Sun</b><i>Murakami</i></li>
-    <li style="--p:107;--c:#55592F"><b>Of Mice and Men</b><i>Steinbeck</i></li>
-    <li style="--p:96;--c:#C9C2B0;--t:#1B1E26"><b>Happening</b><i>Ernaux</i></li>
-    <li style="--p:213;--c:#5A2F45"><b>The Perks of Being a Wallflower</b><i>Chbosky</i></li>
-    <li style="--p:88;--c:#2E5E6E" class="lean"><b>Foster</b><i>Keegan</i></li>
-  </ul>
-  <p class="now">Reading now: <cite>The Lonely City</cite> by Olivia Laing, <cite>Maitreyi</cite> by Mircea Eliade and, slowly, <cite>Circe</cite> by Madeline Miller. The rest of the shelf, about ninety books, is <a href="https://www.goodreads.com/user/show/178677415-jimil">on Goodreads</a>.</p>
+  <p class="intro">When I’m not writing software I’m reading, mostly novels. Here are eleven I keep coming back to, each spine as thick as the book.</p>
+  <div class="library">
+    <figure class="bookcase">
+      <ul class="shelf" aria-label="Eleven books I keep coming back to">
+        <li tabindex="0" style="--p:601;--c:#2F4A3F" data-author="John Steinbeck" data-year="1952"><b>East of Eden</b><i>Steinbeck</i></li>
+        <li tabindex="0" style="--p:340;--c:#8C3B2E" data-author="Arundhati Roy" data-year="1997"><b>The God of Small Things</b><i>Roy</i></li>
+        <li tabindex="0" style="--p:96;--c:#E2DDCF;--t:#1B1E26" data-author="Fyodor Dostoevsky" data-year="1848"><b>White Nights</b><i>Dostoevsky</i></li>
+        <li tabindex="0" style="--p:359;--c:#3E4A5C" data-author="Carson McCullers" data-year="1940"><b>The Heart Is a Lonely Hunter</b><i>McCullers</i></li>
+        <li tabindex="0" style="--p:192;--c:#C99A3A;--t:#1B1E26" data-author="Sabahattin Ali" data-year="1943"><b>Madonna in a Fur Coat</b><i>Sabahattin Ali</i></li>
+        <li tabindex="0" style="--p:246;--c:#1B1E26" data-author="Shirley Jackson" data-year="1959"><b>The Haunting of Hill House</b><i>Jackson</i></li>
+        <li tabindex="0" style="--p:187;--c:#2440C2" data-author="Haruki Murakami" data-year="1992"><b>South of the Border, West of the Sun</b><i>Murakami</i></li>
+        <li tabindex="0" style="--p:107;--c:#55592F" data-author="John Steinbeck" data-year="1937"><b>Of Mice and Men</b><i>Steinbeck</i></li>
+        <li tabindex="0" style="--p:96;--c:#C9C2B0;--t:#1B1E26" data-author="Annie Ernaux" data-year="2000"><b>Happening</b><i>Ernaux</i></li>
+        <li tabindex="0" style="--p:213;--c:#5A2F45" data-author="Stephen Chbosky" data-year="1999"><b>The Perks of Being a Wallflower</b><i>Chbosky</i></li>
+        <li tabindex="0" class="lean" style="--p:88;--c:#2E5E6E" data-author="Claire Keegan" data-year="2010"><b>Foster</b><i>Keegan</i></li>
+        <li class="bookend" aria-hidden="true"></li>
+      </ul>
+      <figcaption class="spine-note" aria-live="polite" data-rest="Eleven books, about 2,500 pages. Hover or tab to a spine.">Eleven books, about 2,500 pages. Hover or tab to a spine.</figcaption>
+    </figure>
+    <aside class="nightstand" aria-labelledby="nightstand-h">
+      <h3 id="nightstand-h">On the nightstand</h3>
+      <ol class="pile">
+        <li style="--c:#31475C;--w:92%"><cite>The Lonely City</cite><span>Olivia Laing</span></li>
+        <li style="--c:#D8CBA6;--t:#1B1E26;--w:78%;--x:14px"><cite>Maitreyi</cite><span>Mircea Eliade</span></li>
+        <li style="--c:#8E3A23;--w:86%;--x:-6px"><cite>Circe</cite><span>Madeline Miller, slowly</span></li>
+      </ol>
+      <dl class="tally">
+        <div><dt>read so far</dt><dd>88</dd></div>
+        <div><dt>waiting their turn</dt><dd>76</dd></div>
+        <div><dt>average of 67 ratings</dt><dd>4.3</dd></div>
+      </dl>
+      <p class="more-books"><a href="https://www.goodreads.com/user/show/178677415-jimil">The whole shelf on Goodreads</a></p>
+    </aside>
+  </div>
 </section>
 
 <section class="section colophon" id="colophon" data-title="How this site is made">

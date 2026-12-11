@@ -133,8 +133,29 @@ code, pre, kbd { font-family: var(--mono); font-size: .86em; }
   max-width: 21em;
   font: 400 clamp(22px, min(3.5vw, 4.4svh), 46px)/1.22 var(--serif); letter-spacing: -.012em;
 }
-.title-page .lede a { color: var(--link); }
 .title-page .more { margin-top: clamp(16px, 3svh, 28px); max-width: var(--measure); color: var(--ink-2); font-size: clamp(16px, min(1.25vw, 2.3svh), 19px); }
+
+/* The spread: the title page's sentence, and opposite it an imprint page in small type. */
+.spread { display: grid; gap: clamp(28px, 5svh, 48px) clamp(40px, 6vw, 112px); align-items: end; max-width: 1280px; }
+@media (min-width: 900px) { .spread { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); } }
+.xref { color: inherit; text-decoration: none; background: linear-gradient(color-mix(in srgb, var(--link) 50%, transparent), color-mix(in srgb, var(--link) 50%, transparent)) 0 100% / 100% 1.5px no-repeat; padding-bottom: .04em; -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: background-size .25s var(--ease); }
+.xref sup { font: 600 .42em/1 var(--sans); color: var(--link); margin-left: .12em; vertical-align: .95em; font-variant-numeric: tabular-nums; }
+.xref:hover, .xref:focus-visible { background-size: 100% 100%; background-image: linear-gradient(color-mix(in srgb, var(--link) 12%, transparent), color-mix(in srgb, var(--link) 12%, transparent)); }
+.imprint { font: 400 clamp(13.5px, min(1.05vw, 1.9svh), 15px)/1.4 var(--sans); color: var(--ink-2); border-top: 1px solid var(--rule); }
+@media (min-width: 900px) { .imprint { border-top: 0; border-left: 1px solid var(--rule); padding-left: clamp(20px, 2.4vw, 36px); } }
+.imprint dl { margin: 0; display: grid; }
+.imprint dl > div { display: grid; grid-template-columns: 6.2em minmax(0, 1fr); gap: 12px; padding: clamp(6px, 1.2svh, 10px) 0; border-bottom: 1px solid var(--rule); }
+.imprint dt { color: var(--ink-2); }
+.imprint dd { margin: 0; color: var(--ink); }
+.imprint a { color: inherit; text-decoration-color: var(--rule); text-underline-offset: 3px; }
+.imprint a:hover { text-decoration-color: var(--link); color: var(--link); }
+.imprint .edition { margin-top: clamp(10px, 2svh, 18px); font: italic 400 1em/1.4 var(--serif); }
+/* Short phones: the spread must fit the one screen under the cover */
+@media (max-width: 899px) and (max-height: 760px) {
+  .title-page { padding-top: 72px; padding-bottom: 28px; }
+  .title-page .more, .imprint .edition { display: none; }
+  .imprint dl > div { padding: 5px 0; }
+}
 
 .curl .cover { height: 240svh; }
 .curl .cover-sticky { position: sticky; top: 0; height: 100svh; overflow: hidden; }
@@ -372,12 +393,15 @@ figcaption b { font-style: normal; font-weight: 600; color: var(--ink); }
 .plate.bleed { padding: 0; overflow: hidden; }
 .plate.bleed img { border-radius: 0; }
 
-/* Reading: a shelf of cloth spines, widths from page counts. */
+/* Reading: a shelf of cloth spines, widths from page counts, and a nightstand. */
 .reading .intro { margin-top: 20px; max-width: var(--measure); font-size: 1.1em; }
+.library { margin-top: 44px; display: grid; gap: 48px clamp(40px, 6vw, 96px); align-items: end; }
+@media (min-width: 1000px) { .library { grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); } }
+.bookcase { margin: 0; min-width: 0; }
 .shelf {
-  list-style: none; margin: 40px 0 0; padding: 0 0 0 2px;
+  list-style: none; margin: 0; padding: 30px 6px 0 2px;
   display: flex; align-items: flex-end; gap: 3px; overflow-x: auto; overscroll-behavior-x: contain;
-  border-bottom: 10px solid var(--paper-2); box-shadow: 0 1px 0 var(--rule);
+  border-bottom: 12px solid var(--paper-2); box-shadow: 0 1px 0 var(--rule), 0 14px 18px -14px rgb(0 0 0 / .25);
   scrollbar-width: thin;
 }
 .shelf li {
@@ -387,14 +411,44 @@ figcaption b { font-style: normal; font-weight: 600; color: var(--ink); }
   height: calc(300px + mod(var(--p), 7) * 8px);
   padding: 14px 0 12px; border-radius: 2px 2px 0 0;
   background: var(--c); color: var(--t);
-  box-shadow: inset 3px 0 0 rgb(255 255 255 / .08), inset -3px 0 0 rgb(0 0 0 / .14);
+  background-image: linear-gradient(90deg, rgb(255 255 255 / .10), transparent 18% 82%, rgb(0 0 0 / .18)),
+    linear-gradient(transparent 7%, rgb(0 0 0 / .14) 7% calc(7% + 2px), transparent 0 91%, rgb(0 0 0 / .14) 91% calc(91% + 2px), transparent 0);
   writing-mode: vertical-rl;
   font: 600 15px/1.05 var(--sans); font-stretch: 66%; letter-spacing: .01em;
+  cursor: default; outline-offset: 3px;
+  transition: transform .35s var(--ease), box-shadow .35s var(--ease);
 }
-.shelf li::before, .shelf li::after { content: ""; display: none; }
+.shelf li:hover, .shelf li:focus-visible { transform: translateY(-22px); box-shadow: 0 16px 18px -10px rgb(0 0 0 / .3); }
 .shelf b { font-weight: 650; white-space: nowrap; }
 .shelf i { font: italic 400 12.5px/1 var(--serif); font-stretch: normal; opacity: .82; white-space: nowrap; }
-.shelf .lean { transform-origin: bottom left; transform: translateX(14px) rotate(9deg); margin-right: 40px; }
-.reading .now { margin-top: 28px; max-width: var(--measure); color: var(--ink-2); }
-.reading .now cite { color: var(--ink); }
+.shelf .lean { transform-origin: bottom left; transform: rotate(9deg); margin-right: 24px; position: relative; z-index: 1; }
+.shelf .lean:hover, .shelf .lean:focus-visible { transform: rotate(9deg) translateY(-22px); }
+/* An L of folded steel for the last book to lean on */
+.shelf .bookend { width: 58px; height: 172px; padding: 0; background: none; border-left: 9px solid var(--ink-2); border-bottom: 9px solid var(--ink-2); border-radius: 0 0 0 3px; margin-left: 0; box-shadow: none; }
+.shelf .bookend:hover { transform: none; box-shadow: none; }
+.spine-note { margin-top: 16px; min-height: 1.5em; font: italic 400 17px/1.4 var(--serif); color: var(--ink-2); }
+.spine-note b { font: normal 600 1em var(--serif); color: var(--ink); }
+
+.nightstand h3 { font: 600 15px/1.2 var(--sans); color: var(--ink-2); }
+.pile { list-style: none; margin: 18px 0 0; padding: 0 0 0 4px; display: grid; gap: 2px; border-bottom: 1px solid var(--rule); }
+.pile li {
+  --t: #E9ECF2;
+  width: var(--w); translate: var(--x, 0) 0; height: 44px; padding: 0 14px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: var(--c); color: var(--t); border-radius: 2px;
+  background-image: linear-gradient(transparent, rgb(255 255 255 / .08) 45%, rgb(0 0 0 / .16));
+  font: 600 15px/1 var(--sans); font-stretch: 80%;
+}
+.pile cite { font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pile span { font: italic 400 13px/1 var(--serif); opacity: .85; white-space: nowrap; }
+.tally { margin: 26px 0 0; display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 0 28px; }
+.tally div { display: grid; grid-template-areas: "n" "l"; align-content: start; }
+.tally dd { grid-area: n; }
+.tally dt { grid-area: l; }
+.tally dd { margin: 0; font: 200 clamp(40px, 4vw, 54px)/1 var(--sans); letter-spacing: -.03em; color: var(--cobalt); font-variant-numeric: tabular-nums; }
+@media (prefers-color-scheme: dark) { .tally dd { color: var(--link); } }
+.tally dt { margin-top: 6px; font: 400 13px/1.3 var(--sans); color: var(--ink-2); max-width: 7.5em; }
+.more-books { margin-top: 22px; }
+.more-books a { font: 500 16px/1.3 var(--sans); color: var(--link); text-underline-offset: 3px; }
 @media (max-width: 720px) { .shelf li { height: calc(270px + mod(var(--p), 7) * 6px); font-size: 14px; } }
+@media (prefers-reduced-motion: reduce) { .shelf li { transition: none; } }

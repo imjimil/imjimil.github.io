@@ -40,3 +40,18 @@ if (video) {
     }, { threshold: 0.35 }).observe(video);
   }
 }
+
+// Reading: a spine you point at or tab to names itself under the shelf.
+const shelf = document.querySelector(".shelf"), note = document.querySelector(".spine-note");
+if (shelf && note) {
+  const say = (li) => {
+    if (!li?.dataset.author) { note.textContent = note.dataset.rest; return; }
+    const pages = Math.round(parseInt(getComputedStyle(li).getPropertyValue("--p"), 10) / 10) * 10;
+    note.replaceChildren(Object.assign(document.createElement("b"), { textContent: li.querySelector("b").textContent }),
+      `, ${li.dataset.author}, ${li.dataset.year}. About ${pages} pages.`);
+  };
+  shelf.addEventListener("pointerover", (e) => say(e.target.closest("li")));
+  shelf.addEventListener("pointerleave", () => say(null));
+  shelf.addEventListener("focusin", (e) => say(e.target.closest("li")));
+  shelf.addEventListener("focusout", () => say(null));
+}
