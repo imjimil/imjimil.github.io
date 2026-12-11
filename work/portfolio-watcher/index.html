@@ -11,20 +11,20 @@
 <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../../assets/fonts/source-serif.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/site.css?v=1">
-<script type="module" src="../../assets/notes.js?v=1"></script>
+<link rel="stylesheet" href="../../assets/site.css?v=2">
+<script type="module" src="../../assets/notes.js?v=2"></script>
 </head>
 <body>
 <a class="skip" href="#notes">Skip to the notes</a>
 <header class="running-head scrolled">
   <a class="name" href="../../">Jimil Prajapati</a>
-  <span class="where">Chapter 5, Portfolio Watcher</span>
+  <span class="where">Chapter 6, Portfolio Watcher</span>
 </header>
 
 <main class="notes-page">
   <header class="opener">
-    <p class="chapter-num" aria-hidden="true">5</p>
-    <h1><span class="sr-only">Chapter 5: </span>Portfolio Watcher</h1>
+    <p class="chapter-num" aria-hidden="true">6</p>
+    <h1><span class="sr-only">Chapter 6: </span>Portfolio Watcher</h1>
     <p class="standfirst">A portfolio is a story told by its trades. Store the trades, and every number on the screen can be told again from the start.</p>
     <dl class="facts">
       <dt>Runs on</dt><dd>The web; installs on iPhone and Android</dd>
@@ -61,58 +61,58 @@
 
     <h2>Replaying the ledger</h2>
     <p>Each trade is applied in order with the average-cost method. A buy adds shares and cost. A sell takes shares out at the average cost so far and books the difference as a realised gain. A dividend adds income. Order matters, and dates alone don’t fix it: a buy and a sell on the same day must apply buy first, or a same-day round trip tries to sell shares that aren’t there yet.</p>
-<pre tabindex="0"><code>const SAME_DAY_ORDER = { buy: 0, dividend: 1, sell: 2 } as const;
+<pre tabindex="0"><code class="language-ts" data-file="lib/calc/ledger.ts"><span class="k">const</span> <span class="n">SAME_DAY_ORDER</span> <span class="k">=</span> { buy<span class="k">:</span> <span class="n">0</span>, dividend<span class="k">:</span> <span class="n">1</span>, sell<span class="k">:</span> <span class="n">2</span> } <span class="k">as</span> <span class="k">const</span>;
 
 <span class="c">/** Chronological; on the same date buys come before sells so a same-day round trip never sells from zero. */</span>
-export function sortTransactions(txs: Transaction[]): Transaction[] {
-  return txs
-    .map((t, i) =&gt; ({ t, i }))
-    .sort(
-      (a, b) =&gt;
-        parseLocalDate(a.t.date).getTime() - parseLocalDate(b.t.date).getTime() ||
-        SAME_DAY_ORDER[a.t.type] - SAME_DAY_ORDER[b.t.type] ||
-        a.i - b.i,
+<span class="k">export</span> <span class="k">function</span> <span class="f">sortTransactions</span>(txs<span class="k">:</span> <span class="f">Transaction</span>[])<span class="k">:</span> <span class="f">Transaction</span>[] {
+  <span class="k">return</span> txs
+    <span class="f">.map</span>((t, i) <span class="k">=&gt;</span> ({ t, i }))
+    <span class="f">.sort</span>(
+      (a, b) <span class="k">=&gt;</span>
+        <span class="f">parseLocalDate</span>(<span class="n">a</span>.<span class="n">t</span>.date)<span class="f">.getTime</span>() <span class="k">-</span> <span class="f">parseLocalDate</span>(<span class="n">b</span>.<span class="n">t</span>.date)<span class="f">.getTime</span>() <span class="k">||</span>
+        <span class="n">SAME_DAY_ORDER</span>[<span class="n">a</span>.<span class="n">t</span>.type] <span class="k">-</span> <span class="n">SAME_DAY_ORDER</span>[<span class="n">b</span>.<span class="n">t</span>.type] <span class="k">||</span>
+        <span class="n">a</span>.i <span class="k">-</span> <span class="n">b</span>.i,
     )
-    .map((x) =&gt; x.t);
+    <span class="f">.map</span>((x) <span class="k">=&gt;</span> <span class="n">x</span>.t);
 }</code></pre>
     <aside class="note"><b>Stable on purpose.</b> The original index is the last tie-breaker, so two buys on the same day always replay in the order they were entered, whatever the browser’s sort does.</aside>
     <p>Dates are parsed as local calendar days, never as UTC midnight. A trade on 3 March is a trade on 3 March in Toronto, not on the evening of 2 March.</p>
 
     <h2>Catching a sell that can’t have happened</h2>
     <p>Because the ledger is the truth, it has to stay possible. Add a sell dated before you owned the shares, or edit an old buy down so a later sell no longer fits, and the history no longer makes sense. Before saving, the form replays that symbol’s whole history with the draft in it:</p>
-<pre tabindex="0"><code><span class="c">/**
- * Replays one symbol's history with a draft added (or replacing `editingId`) and reports the first sell that would
- * need more shares than are held at that point. Catches backdated sells and edits that undercut later sales.
- */</span>
-export function wouldGoNegative(txs, draft, editingId?): { date: string; available: number } | null</code></pre>
+<pre tabindex="0"><code class="language-ts" data-file="lib/calc/ledger.ts"><span class="c">/**</span>
+<span class="c"> * Replays one symbol's history with a draft added (or replacing `editingId`) and reports the first sell that would</span>
+<span class="c"> * need more shares than are held at that point. Catches backdated sells and edits that undercut later sales.</span>
+<span class="c"> */</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">wouldGoNegative</span>(txs, draft, editingId<span class="k">?</span>)<span class="k">:</span> { date<span class="k">:</span> <span class="n">string</span>; available<span class="k">:</span> <span class="n">number</span> } <span class="k">|</span> <span class="n">null</span></code></pre>
     <p>It returns the date of the first impossible sell and how many shares were actually held then, so the form can say exactly that instead of “invalid quantity”.</p>
 
     <h2>Currencies, at the rate on the day</h2>
     <p>Canadian investors hold US listings, and the base currency is a setting. Every trade converts at the exchange rate on its own trade date, not today’s, or your cost basis would drift every time the dollar moved. Rates come as a daily series, and the lookup is a binary search for the last rate on or before the date:</p>
-<pre tabindex="0"><code><span class="c">/** Last point at or before `t` (points sorted ascending). */</span>
-export function valueAt(points: PricePoint[] | undefined, t: number): number | undefined {
-  if (!points || points.length === 0) return undefined;
-  let lo = 0;
-  let hi = points.length - 1;
-  if (points[0].t &gt; t) return undefined;
-  while (lo &lt; hi) {
-    const mid = (lo + hi + 1) &gt;&gt; 1;
-    if (points[mid].t &lt;= t) lo = mid;
-    else hi = mid - 1;
+<pre tabindex="0"><code class="language-ts" data-file="lib/calc/fx.ts"><span class="c">/** Last point at or before `t` (points sorted ascending). */</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">valueAt</span>(points<span class="k">:</span> <span class="f">PricePoint</span>[] <span class="k">|</span> <span class="n">undefined</span>, t<span class="k">:</span> <span class="n">number</span>)<span class="k">:</span> <span class="n">number</span> <span class="k">|</span> <span class="n">undefined</span> {
+  <span class="k">if</span> (<span class="k">!</span>points <span class="k">||</span> <span class="n">points</span>.<span class="n">length</span> <span class="k">===</span> <span class="n">0</span>) <span class="k">return</span> <span class="n">undefined</span>;
+  <span class="k">let</span> lo <span class="k">=</span> <span class="n">0</span>;
+  <span class="k">let</span> hi <span class="k">=</span> <span class="n">points</span>.<span class="n">length</span> <span class="k">-</span> <span class="n">1</span>;
+  <span class="k">if</span> (points[<span class="n">0</span>].t <span class="k">&gt;</span> t) <span class="k">return</span> <span class="n">undefined</span>;
+  <span class="k">while</span> (lo <span class="k">&lt;</span> hi) {
+    <span class="k">const</span> <span class="n">mid</span> <span class="k">=</span> (lo <span class="k">+</span> hi <span class="k">+</span> <span class="n">1</span>) <span class="k">&gt;&gt;</span> <span class="n">1</span>;
+    <span class="k">if</span> (points[mid].t <span class="k">&lt;=</span> t) lo <span class="k">=</span> mid;
+    <span class="k">else</span> hi <span class="k">=</span> mid <span class="k">-</span> <span class="n">1</span>;
   }
-  return points[lo].v;
+  <span class="k">return</span> points[lo].v;
 }</code></pre>
     <p>Weekends and holidays fall back to the previous trading day for free. A trade older than the rate history uses the earliest known rate and marks the position as approximate. A position with no rate at all is marked as missing, and the screen says so instead of quietly counting it as zero. The same rule holds for prices: a holding with no current price is left out of the totals and called out.</p>
 
     <h2>One sentence about your day</h2>
     <p>Home opens with a sentence, not a dashboard. It comes from fixed rules, first match wins, so the same numbers always give the same words and every rule has a unit test:</p>
-<pre tabindex="0"><code>if (quiet) return 'A quiet day. Your portfolio moved less than 0.1%.';
-const money = formatMoney(Math.abs(dayChange), base);
-const Dir = dir === 'up' ? 'Up' : 'Down';
-const total = holdings.reduce((s, h) =&gt; s + Math.abs(h.dayChange), 0);
-const leader = [...holdings].sort((a, b) =&gt; Math.abs(b.dayChange) - Math.abs(a.dayChange))[0];
-if (leader &amp;&amp; total &gt; 0 &amp;&amp; Math.abs(leader.dayChange) / total &gt;= 0.5 &amp;&amp; Math.sign(leader.dayChange) === Math.sign(dayChange)) {
-  return `${Dir} ${money} today. ${shortName(leader.name)} did most of the work.`;
+<pre tabindex="0"><code class="language-ts" data-file="lib/summary.ts"><span class="k">if</span> (quiet) <span class="k">return</span> <span class="s">'A quiet day. Your portfolio moved less than 0.1%.'</span>;
+<span class="k">const</span> <span class="n">money</span> <span class="k">=</span> <span class="f">formatMoney</span>(<span class="n">Math</span><span class="f">.abs</span>(dayChange), base);
+<span class="k">const</span> <span class="n">Dir</span> <span class="k">=</span> dir <span class="k">===</span> <span class="s">'up'</span> <span class="k">?</span> <span class="s">'Up'</span> <span class="k">:</span> <span class="s">'Down'</span>;
+<span class="k">const</span> <span class="n">total</span> <span class="k">=</span> <span class="n">holdings</span><span class="f">.reduce</span>((s, h) <span class="k">=&gt;</span> s <span class="k">+</span> <span class="n">Math</span><span class="f">.abs</span>(<span class="n">h</span>.dayChange), <span class="n">0</span>);
+<span class="k">const</span> <span class="n">leader</span> <span class="k">=</span> [<span class="k">...</span>holdings]<span class="f">.sort</span>((a, b) <span class="k">=&gt;</span> <span class="n">Math</span><span class="f">.abs</span>(<span class="n">b</span>.dayChange) <span class="k">-</span> <span class="n">Math</span><span class="f">.abs</span>(<span class="n">a</span>.dayChange))[<span class="n">0</span>];
+<span class="k">if</span> (leader <span class="k">&amp;&amp;</span> total <span class="k">&gt;</span> <span class="n">0</span> <span class="k">&amp;&amp;</span> <span class="n">Math</span><span class="f">.abs</span>(<span class="n">leader</span>.dayChange) <span class="k">/</span> total <span class="k">&gt;=</span> <span class="n">0.5</span> <span class="k">&amp;&amp;</span> <span class="n">Math</span><span class="f">.sign</span>(<span class="n">leader</span>.dayChange) <span class="k">===</span> <span class="n">Math</span><span class="f">.sign</span>(dayChange)) {
+  <span class="k">return</span> <span class="s">`</span><span class="k">${</span>Dir<span class="k">}</span><span class="s"> </span><span class="k">${</span>money<span class="k">}</span><span class="s"> today. </span><span class="k">${</span><span class="f">shortName</span>(<span class="n">leader</span>.name)<span class="k">}</span><span class="s"> did most of the work.`</span>;
 }</code></pre>
     <p>“Did most of the work” only fires when one holding accounts for at least half of all movement and moved the same way as the portfolio. <code>shortName</code> turns “Hammond Power Solutions Inc.” into “Hammond Power” so the sentence reads like speech.</p>
     <p>Drag across the chart and the sentence, the balance and the change are rewritten for that moment; let go and they return to now. The scrub writes to the DOM directly, one to one with your finger, with no easing, because a chart that lags behind your finger feels like it’s guessing.</p>
@@ -131,7 +131,7 @@ if (leader &amp;&amp; total &gt; 0 &amp;&amp; Math.abs(leader.dayChange) / total
     <p>Average cost is what Canadian tax rules use for most investors, so it was the right default, but it’s the only method. US investors usually want specific lots, and adding that means the replay has to carry lots instead of one running average. The ledger already stores everything needed; only the engine would change.</p>
   </article>
 
-  <a class="next" href="../mypdftools/"><span>Next chapter</span><strong>6 Mypdftools</strong></a>
+  <a class="next" href="../statsify/"><span>Next chapter</span><strong>7 Statsify</strong></a>
   <footer class="foot"><a href="../../#contents">Contents</a><span>Jimil Prajapati</span></footer>
 </main>
 </body>

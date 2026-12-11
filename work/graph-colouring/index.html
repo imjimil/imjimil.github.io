@@ -3,62 +3,81 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Graph colouring, engineering notes: Jimil Prajapati</title>
-<meta name="description" content="Online graph colouring explained with a live demo: competitive ratio, how the crown graph forces FirstFit to use n/2 colours, and how CBIP uses what it has seen to stay near log n.">
+<title>Online graph colouring, research notes: Jimil Prajapati</title>
+<meta name="description" content="Research notes on online graph colouring: FirstFit and CBIP, the crown graph, an adaptive adversary that forces log n colours on a tree, measured results on random graphs, and an exact solver against DSatur, RLF, smallest-last and Welsh–Powell.">
 <meta name="theme-color" content="#2440C2">
-<meta property="og:title" content="Graph colouring, engineering notes">
+<meta property="og:title" content="Online graph colouring, research notes">
 <meta property="og:image" content="https://imjimil.github.io/og.jpg">
 <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../../assets/fonts/source-serif.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/site.css?v=1">
-<script type="module" src="../../assets/notes.js?v=1"></script>
+<link rel="stylesheet" href="../../assets/site.css?v=2">
+<script type="module" src="../../assets/notes.js?v=2"></script>
 </head>
 <body>
 <a class="skip" href="#notes">Skip to the notes</a>
 <header class="running-head scrolled">
   <a class="name" href="../../">Jimil Prajapati</a>
-  <span class="where">Chapter 9, Graph colouring</span>
+  <span class="where">Chapter 10, Online graph colouring</span>
 </header>
 
 <main class="notes-page">
   <header class="opener">
-    <p class="chapter-num" aria-hidden="true">9</p>
-    <h1><span class="sr-only">Chapter 9: </span>Graph colouring</h1>
-    <p class="standfirst">Colouring a graph one vertex at a time, without seeing the rest of it, and measuring how much that costs.</p>
+    <p class="chapter-num" aria-hidden="true">10</p>
+    <h1><span class="sr-only">Chapter 10: </span>Online graph colouring</h1>
+    <p class="standfirst">Colouring a graph one vertex at a time, without seeing the rest of it. How much does that cost, can an adversary make it cost more, and what is hindsight worth? Seven algorithms, one adversary, an exact solver, and experiments you can rerun.</p>
     <dl class="facts">
-      <dt>Built with</dt><dd>React 18, D3.js</dd>
-      <dt>Year</dt><dd>2023</dd>
+      <dt>Built with</dt><dd>JavaScript and SVG, no dependencies; tests with <code>node --test</code></dd>
+      <dt>Years</dt><dd>2023, rebuilt 2026</dd>
     </dl>
-    <p class="chapter-links"><a href="https://graphvisual-ashy.vercel.app">Open the visualiser</a><a href="https://github.com/imjimil/graphvisual">Source</a></p>
+    <p class="chapter-links"><a href="https://graphvisual-ashy.vercel.app">Open the laboratory</a><a href="https://github.com/imjimil/graphvisual">Source</a></p>
   </header>
 
   <article class="prose" id="notes">
     <h2>The problem</h2>
     <p>Colouring a graph means giving every vertex a colour so that no edge joins two of the same. Exam timetables, register allocation and radio frequencies are all graph colouring in disguise. The fewest colours a graph needs is its chromatic number, χ.</p>
-    <p>The <em>online</em> version is harder in an interesting way. Vertices arrive one at a time, each with its edges to the vertices already seen, and each must be coloured the moment it arrives, for good. You can’t see the rest of the graph and you can’t change your mind. This visualiser was built alongside a report on how badly that hurts, and which strategies hurt least.</p>
+    <p>The <em>online</em> version is harder in an interesting way. Vertices arrive one at a time, each with its edges to the vertices already seen, and each must be coloured the moment it arrives, for good. You can’t see the rest of the graph and you can’t change your mind. This project began in 2023 alongside a course report on how badly that hurts. In 2026 I rebuilt it as a small laboratory, and found that the first version had answered some of its own questions wrongly.</p>
 
     <h2>Measuring regret</h2>
-    <p>An online algorithm is judged against a perfect one that saw the whole graph in advance. Its competitive ratio on a graph is the colours it used divided by the colours that were actually needed:</p>
+    <p>An online algorithm is judged against one that saw the whole graph in advance. Its competitive ratio on a graph is the colours it used divided by the colours actually needed:</p>
     <p class="formula">ρ(A, G) = colours used by A ÷ χ(G)</p>
-    <p>A ratio of 1 means hindsight wouldn’t have helped. The interesting question is how large the ratio can be forced to grow, by an adversary choosing the order in which vertices arrive.</p>
+    <p>A ratio of 1 means hindsight wouldn’t have helped. There are two questions here, and they have different answers. How large can an adversary, choosing the graph and the order, force the ratio to grow? And how large is it on a typical graph in a typical order?</p>
 
     <h2>FirstFit, and how to fool it</h2>
-    <p>FirstFit is the obvious strategy: give each new vertex the smallest colour its neighbours aren’t using. It’s fast and often fine. On a graph with two sides, which only ever needs two colours, it can be made to use far more, just by choosing the order.</p>
-    <p>The worst case is the crown graph: two rows of vertices, where each vertex is joined to every vertex in the other row except its own partner. Reveal them in partner pairs and every pair is forced onto a colour no earlier pair used. A crown with <em>n</em> vertices still only needs two colours, but FirstFit uses <em>n</em>/2. On a hundred vertices, that’s fifty colours where two would do.</p>
-    <p>I ran this page’s implementations on a 20-vertex crown revealed in partner pairs: FirstFit used 10 colours, CBIP used 4.</p>
+    <p>FirstFit is the obvious strategy: give each new vertex the smallest colour its neighbours aren’t using.</p>
+<pre tabindex="0"><code class="language-js" data-file="site/src/colour.js"><span class="c">/** FirstFit: the smallest colour none of v's revealed neighbours has. */</span>
+<span class="k">export</span> <span class="k">const</span> <span class="f">firstFitNext</span> <span class="k">=</span> (adj, colour, v) <span class="k">=&gt;</span> <span class="f">smallestFree</span>(<span class="f">neighbourColours</span>(adj, colour, v));</code></pre>
+    <p>On a graph with two sides, which only ever needs two colours, it can be made to use far more just by choosing the order. The worst case is the crown graph: two rows of vertices, each joined to every vertex in the other row except its own partner. Reveal them in partner pairs and every pair is forced onto a colour no earlier pair used. A crown with <em>n</em> vertices needs two colours; FirstFit uses <em>n</em>/2. Measured in the laboratory: 4, 8, 16, 32 and 64 colours on crowns of 8 to 128 vertices.</p>
 
     <h2>CBIP: use the structure you’ve seen</h2>
-    <p>CBIP is built for graphs with two sides. When a vertex arrives, it looks at the part of the graph it has joined so far, splits that part into its two sides, and gives the vertex the smallest colour not used on the <em>other</em> side:</p>
-<pre tabindex="0"><code><span class="c">/**
- * For each vertex v:
- *   1. Find the connected component H where v belongs in the current partial graph
- *   2. Partition H into two independent sets H_a and H_b (bipartition)
- *   3. v belongs to H_a
- *   4. Color v with the smallest number not used in H_b
- */</span></code></pre>
-    <p>The difference is what each looks at. FirstFit only avoids the colours of a vertex’s direct neighbours. CBIP avoids every colour on the opposite side of its component, including vertices it isn’t joined to yet but will be. That foresight is what stops the crown graph from running away: on graphs with two sides, CBIP never needs more than about 2·log₂ <em>n</em> colours, however the vertices arrive.</p>
-    <p>Watch both on the same graph, revealed in the same order:</p>
+    <p>CBIP, from Lovász, Saks and Trotter (1989), is built for graphs with two sides. When a vertex arrives, it takes the component the vertex has joined so far, splits it into its two sides with the new vertex on side A, and gives it the smallest colour not used anywhere on side B:</p>
+<pre tabindex="0"><code class="language-js" data-file="site/src/colour.js"><span class="k">export</span> <span class="k">function</span> <span class="f">cbipNext</span>(adj, colour, v) {
+  <span class="k">const</span> <span class="n">side</span> <span class="k">=</span> <span class="k">new</span> <span class="f">Map</span>([[v, <span class="n">0</span>]]), <span class="n">queue</span> <span class="k">=</span> [v], <span class="n">other</span> <span class="k">=</span> <span class="k">new</span> <span class="f">Set</span>();
+  <span class="k">while</span> (<span class="n">queue</span>.<span class="n">length</span>) {
+    <span class="k">const</span> <span class="n">x</span> <span class="k">=</span> <span class="n">queue</span><span class="f">.shift</span>();
+    <span class="k">for</span> (<span class="k">const</span> <span class="n">y</span> <span class="k">of</span> adj[x]) {
+      <span class="k">if</span> (<span class="k">!</span><span class="n">side</span><span class="f">.has</span>(y)) {
+        <span class="n">side</span><span class="f">.set</span>(y, <span class="n">1</span> <span class="k">-</span> <span class="n">side</span><span class="f">.get</span>(x));
+        <span class="k">if</span> (<span class="n">side</span><span class="f">.get</span>(y) <span class="k">===</span> <span class="n">1</span>) <span class="n">other</span><span class="f">.add</span>(colour[y]);
+        <span class="n">queue</span><span class="f">.push</span>(y);
+      } <span class="k">else</span> <span class="k">if</span> (<span class="n">side</span><span class="f">.get</span>(y) <span class="k">===</span> <span class="n">side</span><span class="f">.get</span>(x)) <span class="k">return</span> <span class="n">0</span>;
+    }
+  }
+  <span class="k">return</span> <span class="f">smallestFree</span>(other);
+}
+
+<span class="c">/** Runs an online player over g in arrival order. Each vertex sees only its edges to vertices before it. */</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">runOnline</span>(next, g, order) {
+  <span class="k">const</span> <span class="n">adj</span> <span class="k">=</span> <span class="f">range</span>(<span class="n">g</span>.n)<span class="f">.map</span>(() <span class="k">=&gt;</span> <span class="k">new</span> <span class="f">Set</span>()), <span class="n">colour</span> <span class="k">=</span> <span class="k">new</span> <span class="f">Array</span>(<span class="n">g</span>.n)<span class="f">.fill</span>(<span class="n">0</span>);
+  <span class="k">for</span> (<span class="k">const</span> <span class="n">v</span> <span class="k">of</span> order) {
+    <span class="k">for</span> (<span class="k">const</span> <span class="n">u</span> <span class="k">of</span> <span class="n">g</span>.adj[v]) <span class="k">if</span> (colour[u]) { adj[v]<span class="f">.add</span>(u); adj[u]<span class="f">.add</span>(v); }
+    colour[v] <span class="k">=</span> <span class="f">next</span>(adj, colour, v);
+    <span class="k">if</span> (<span class="k">!</span>colour[v]) <span class="k">return</span> <span class="n">null</span>; <span class="c">// the player is not defined on this graph</span>
+  }
+  <span class="k">return</span> colour;
+}</code></pre>
+    <p>FirstFit only avoids its direct neighbours’ colours. CBIP avoids every colour on the opposite side of its component, including vertices it isn’t joined to, because any of them might be joined to it later. That is what stops the crown from running away: on the same crowns, CBIP used 4 colours every time. On any graph with two sides and any order, it never needs more than 2·log₂ <em>n</em>.</p>
+    <p>The runner is the important part. An online algorithm is written as a <em>player</em> that is handed only the graph revealed so far. It cannot see ahead, because nothing ahead has been given to it.</p>
     <figure class="instrument wide" data-graph="trap" aria-labelledby="graph-title">
       <h3 id="graph-title">The same graph, two strategies</h3>
       <p>This graph has two sides and only needs two colours. Reveal it in this order and watch what FirstFit does.</p>
@@ -68,18 +87,112 @@
         <button class="btn" data-reset>Start again</button>
       </div>
     </figure>
-    <p>Neither is perfect here: CBIP uses three colours, not two, because early on it can’t yet tell which side some vertices will end up on. No online algorithm can avoid that entirely. What it avoids is the steady climb.</p>
+    <p>Neither is perfect here: CBIP uses three colours, not two, because early on it can’t yet tell which side some vertices will end up on. What it avoids is the steady climb.</p>
 
-    <h2>The visualiser</h2>
-    <p>The app is React 18 with D3’s force-directed layout. You pick a graph (from five vertices up to the 16-vertex Clebsch graph) or build your own, pick an order, and step through it. FirstFit, CBIP, a greedy colouring by degree and Welsh–Powell run side by side on the same instance, with colour counts and conflicts updated at every step. Greedy and Welsh–Powell aren’t online, since they sort all the vertices first; they’re there as a baseline for what seeing the whole graph buys you.</p>
-    <p>On the project’s set of graphs with two sides, CBIP’s competitive ratio averaged about 0.84 of FirstFit’s.</p>
-    <aside class="note"><b>On this site.</b> The instrument above is a fresh implementation of both algorithms for this page, in <code>assets/lib.js</code>, with tests in <code>tests/lib.test.js</code> that check every colouring is valid and that FirstFit falls into the trap.</aside>
+    <h2>No algorithm escapes log n</h2>
+    <p>CBIP’s log <em>n</em> is not a weakness of CBIP. Gyárfás and Lehel (1988) showed that an adversary who watches each answer can force <em>any</em> deterministic online algorithm to use <em>k</em> colours on a tree, which needs only two, with 2<sup><i>k</i>−1</sup> vertices. The construction is a recursion. To force <em>j</em> colours, force 1, 2, …, <em>j</em>−1 colours on separate trees. From each tree pick one vertex whose colour differs from those already picked; there always is one, because tree <em>i</em> used <em>i</em> colours. Then reveal a new vertex joined to all the picked ones. It must avoid <em>j</em>−1 different colours, so it brings a <em>j</em>-th.</p>
+<pre tabindex="0"><code class="language-js" data-file="site/src/colour.js"><span class="k">export</span> <span class="k">function</span> <span class="f">adversary</span>(next, k) {
+  <span class="k">const</span> <span class="n">adj</span> <span class="k">=</span> [], <span class="n">colour</span> <span class="k">=</span> [], <span class="n">order</span> <span class="k">=</span> [];
+  <span class="k">const</span> <span class="f">reveal</span> <span class="k">=</span> (nbrs) <span class="k">=&gt;</span> {
+    <span class="k">const</span> <span class="n">v</span> <span class="k">=</span> <span class="n">adj</span>.<span class="n">length</span>;
+    <span class="n">adj</span><span class="f">.push</span>(<span class="k">new</span> <span class="f">Set</span>(nbrs));
+    <span class="k">for</span> (<span class="k">const</span> <span class="n">u</span> <span class="k">of</span> nbrs) adj[u]<span class="f">.add</span>(v);
+    <span class="n">colour</span><span class="f">.push</span>(<span class="n">0</span>);
+    colour[v] <span class="k">=</span> <span class="f">next</span>(adj, colour, v);
+    <span class="n">order</span><span class="f">.push</span>(v);
+    <span class="k">return</span> v;
+  };
+  <span class="k">const</span> <span class="f">force</span> <span class="k">=</span> (j) <span class="k">=&gt;</span> {
+    <span class="k">if</span> (j <span class="k">===</span> <span class="n">1</span>) <span class="k">return</span> [<span class="f">reveal</span>([])];
+    <span class="k">const</span> <span class="n">tree</span> <span class="k">=</span> [], <span class="n">picked</span> <span class="k">=</span> [];
+    <span class="k">for</span> (<span class="k">let</span> i <span class="k">=</span> <span class="n">1</span>; i <span class="k">&lt;</span> j; i<span class="k">++</span>) {
+      <span class="k">const</span> <span class="n">part</span> <span class="k">=</span> <span class="f">force</span>(i), <span class="n">taken</span> <span class="k">=</span> <span class="k">new</span> <span class="f">Set</span>(<span class="n">picked</span><span class="f">.map</span>((x) <span class="k">=&gt;</span> colour[x]));
+      <span class="n">picked</span><span class="f">.push</span>(<span class="n">part</span><span class="f">.find</span>((x) <span class="k">=&gt;</span> <span class="k">!</span><span class="n">taken</span><span class="f">.has</span>(colour[x])));
+      <span class="n">tree</span><span class="f">.push</span>(<span class="k">...</span>part);
+    }
+    <span class="k">return</span> [<span class="k">...</span>tree, <span class="f">reveal</span>(picked)];
+  };
+  <span class="f">force</span>(k);
+  <span class="k">return</span> { adj, colour, order, root<span class="k">:</span> <span class="n">adj</span>.<span class="n">length</span> <span class="k">-</span> <span class="n">1</span> };
+}</code></pre>
+    <p>The adversary takes the player as an argument and plays it live, so the same function defeats FirstFit, CBIP, or anything else you write. Against both it forces exactly <em>k</em> colours, for every <em>k</em> from 1 to 10. Ten colours on 512 vertices, on a tree. The tests check that what it builds is a tree, has 2<sup><i>k</i>−1</sup> vertices, and forces <em>k</em>.</p>
+    <aside class="note"><b>Why it’s a tree.</b> Each new vertex joins picked vertices from different subtrees, which share nothing, so no cycle can form. That’s what makes the result sharp: two colours always suffice, yet log₂ <em>n</em> + 1 can be forced.</aside>
 
-    <h2>What I’d change</h2>
-    <p>This is the oldest code here, and it shows. To find a vertex’s component, CBIP walks the entire edge list for every vertex it visits, and checks membership with an array search. For each arriving vertex that’s roughly <em>V</em> × <em>E</em> × <em>V</em> work, which is invisible on 16 vertices and painful on 1,600. An adjacency list and a set make it linear in the size of the component, and keeping the two sides up to date as vertices arrive would remove the search almost entirely. I’d also generate crown graphs on demand, because they make the point faster than any explanation.</p>
+    <h2>When nobody is trying to fool you</h2>
+    <p>Worst cases are only half the story. On random two-sided graphs, revealed in random order, the ranking flips:</p>
+    <figure class="diagram wide">
+      <svg viewBox="0 0 760 290" role="img" aria-label="Mean colours used on random two-sided graphs with average degree 3, in random order, 200 graphs per size. At 16 vertices FirstFit 2.97, CBIP 3.07; at 64, 3.96 and 4.13; at 256, 4.47 and 5.10; at 512, 4.79 and 5.62. CBIP is above FirstFit at every size and the gap widens.">
+        <g fill="none" stroke="currentColor" stroke-width="1"><path d="M70 230H630" stroke-opacity=".15"/><path d="M70 178H630" stroke-opacity=".15"/><path d="M70 126H630" stroke-opacity=".15"/><path d="M70 74H630" stroke-opacity=".15"/><path d="M70 22H630" stroke-opacity=".15"/></g>
+        <g fill="currentColor" font-size="13" fill-opacity=".7"><text x="58" y="234" text-anchor="end">2</text><text x="58" y="182" text-anchor="end">3</text><text x="58" y="130" text-anchor="end">4</text><text x="58" y="78" text-anchor="end">5</text><text x="58" y="26" text-anchor="end">6</text><text x="70" y="254" text-anchor="middle">16</text><text x="182" y="254" text-anchor="middle">32</text><text x="294" y="254" text-anchor="middle">64</text><text x="406" y="254" text-anchor="middle">128</text><text x="518" y="254" text-anchor="middle">256</text><text x="630" y="254" text-anchor="middle">512</text><text x="350" y="280" text-anchor="middle">vertices, log scale</text><text x="72" y="12">mean colours</text></g>
+        <polyline points="70,179.6 182,147.8 294,128.1 406,114.6 518,101.6 630,84.9" fill="none" stroke="currentColor" stroke-width="2"/>
+        <polyline points="70,174.4 182,141.1 294,119.2 406,97.9 518,68.8 630,41.8" fill="none" style="stroke: var(--cobalt)" stroke-width="2"/>
+        <g fill="currentColor"><circle cx="70" cy="179.6" r="3.5"/><circle cx="182" cy="147.8" r="3.5"/><circle cx="294" cy="128.1" r="3.5"/><circle cx="406" cy="114.6" r="3.5"/><circle cx="518" cy="101.6" r="3.5"/><circle cx="630" cy="84.9" r="3.5"/></g><g style="fill: var(--cobalt)"><circle cx="70" cy="174.4" r="3.5"/><circle cx="182" cy="141.1" r="3.5"/><circle cx="294" cy="119.2" r="3.5"/><circle cx="406" cy="97.9" r="3.5"/><circle cx="518" cy="68.8" r="3.5"/><circle cx="630" cy="41.8" r="3.5"/></g>
+        <text x="642" y="90" font-size="14" font-weight="600" fill="currentColor">FirstFit</text>
+        <text x="642" y="47" font-size="14" font-weight="600" style="fill: var(--cobalt)">CBIP</text>
+      </svg>
+      <figcaption>Random two-sided graphs, average degree 3, vertices in random order, 200 graphs a point, seed 2026. The laboratory reruns this in your browser.</figcaption>
+    </figure>
+    <p>FirstFit wins at every size, and the gap grows with the graph. CBIP pays for its caution: it avoids colours on the far side of its component even where no edge will ever come. So the choice is a trade. FirstFit is better on average and catastrophic in the worst case; CBIP is a little worse on average and can never be pushed past 2·log₂ <em>n</em>. The 2023 README said the opposite: that CBIP used about 0.84 times FirstFit’s colours. That number came from a handful of hand-picked graphs, and from a CBIP that could see ahead (more on that below).</p>
+
+    <h2>What hindsight is worth</h2>
+    <p>To measure online algorithms properly you need the true χ, and to put that in context you need the offline heuristics people actually use. The laboratory has four: Welsh–Powell (largest degree first), smallest-last (Matula and Beck), DSatur (Brélaz: most distinctly coloured neighbours first) and RLF (Leighton: one maximal colour class at a time). The true answer comes from a branch and bound over DSatur’s choices, with a greedy clique as the lower bound:</p>
+<pre tabindex="0"><code class="language-js" data-file="site/src/colour.js"><span class="k">const</span> <span class="f">search</span> <span class="k">=</span> (coloured, used) <span class="k">=&gt;</span> {
+  <span class="k">if</span> (<span class="k">++</span>nodes <span class="k">&gt;</span> budget) { gaveUp <span class="k">=</span> <span class="n">true</span>; <span class="k">return</span>; }
+  <span class="k">if</span> (coloured <span class="k">===</span> <span class="n">g</span>.n) { upper <span class="k">=</span> used; bestColour <span class="k">=</span> [<span class="k">...</span>colour]; <span class="k">return</span>; }
+  <span class="k">let</span> v <span class="k">=</span> <span class="k">-</span><span class="n">1</span>, vs <span class="k">=</span> <span class="k">-</span><span class="n">1</span>;
+  <span class="k">for</span> (<span class="k">let</span> u <span class="k">=</span> <span class="n">0</span>; u <span class="k">&lt;</span> <span class="n">g</span>.n; u<span class="k">++</span>) {
+    <span class="k">if</span> (colour[u]) <span class="k">continue</span>;
+    <span class="k">const</span> <span class="n">s</span> <span class="k">=</span> <span class="f">neighbourColours</span>(<span class="n">g</span>.adj, colour, u).size;
+    <span class="k">if</span> (s <span class="k">&gt;</span> vs <span class="k">||</span> (s <span class="k">===</span> vs <span class="k">&amp;&amp;</span> <span class="n">g</span>.adj[u].size <span class="k">&gt;</span> <span class="n">g</span>.adj[v].size)) { v <span class="k">=</span> u; vs <span class="k">=</span> s; }
+  }
+  <span class="k">const</span> <span class="n">taken</span> <span class="k">=</span> <span class="f">neighbourColours</span>(<span class="n">g</span>.adj, colour, v);
+  <span class="c">// Trying a brand new colour only makes sense once, and only while it beats the best found so far.</span>
+  <span class="k">for</span> (<span class="k">let</span> c <span class="k">=</span> <span class="n">1</span>; c <span class="k">&lt;=</span> <span class="n">Math</span><span class="f">.min</span>(used <span class="k">+</span> <span class="n">1</span>, upper <span class="k">-</span> <span class="n">1</span>); c<span class="k">++</span>) {
+    <span class="k">if</span> (<span class="n">taken</span><span class="f">.has</span>(c)) <span class="k">continue</span>;
+    colour[v] <span class="k">=</span> c;
+    <span class="f">search</span>(coloured <span class="k">+</span> <span class="n">1</span>, <span class="n">Math</span><span class="f">.max</span>(used, c));
+    colour[v] <span class="k">=</span> <span class="n">0</span>;
+    <span class="k">if</span> (gaveUp <span class="k">||</span> upper <span class="k">===</span> lower) <span class="k">return</span>;
+  }
+};</code></pre>
+    <p>Two things keep it small. A vertex is only ever offered colours up to one past the most used so far, so colourings that differ by renaming are never explored twice. And it stops as soon as it matches the clique bound. On random graphs of 30 vertices the median search visited 73 nodes. If it ever runs out of budget it reports the bounds it proved, not a guess.</p>
+    <div class="table-wrap wide">
+      <table>
+        <thead><tr><th class="num">Vertices</th><th class="num">DSatur</th><th class="num">RLF</th><th class="num">Smallest-last</th><th class="num">Welsh–Powell</th><th class="num">FirstFit, online</th></tr></thead>
+        <tbody>
+          <tr><td class="num">10</td><td class="num">0.00</td><td class="num">0.02</td><td class="num">0.04</td><td class="num">0.06</td><td class="num">0.46</td></tr>
+          <tr><td class="num">14</td><td class="num">0.04</td><td class="num">0.14</td><td class="num">0.22</td><td class="num">0.26</td><td class="num">0.84</td></tr>
+          <tr><td class="num">18</td><td class="num">0.18</td><td class="num">0.20</td><td class="num">0.72</td><td class="num">0.54</td><td class="num">1.02</td></tr>
+          <tr><td class="num">22</td><td class="num">0.38</td><td class="num">0.28</td><td class="num">0.74</td><td class="num">0.88</td><td class="num">1.34</td></tr>
+          <tr><td class="num">26</td><td class="num">0.32</td><td class="num">0.36</td><td class="num">0.96</td><td class="num">0.84</td><td class="num">1.76</td></tr>
+          <tr class="best"><td class="num">30</td><td class="num">0.70</td><td class="num">0.68</td><td class="num">1.26</td><td class="num">1.30</td><td class="num">2.22</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Mean colours above χ on random graphs G(<em>n</em>, ½), 50 graphs a row, seed 2026. Seeing the whole graph buys about one and a half colours at 30 vertices, and the online penalty grows faster than any offline heuristic’s. DSatur and RLF are close throughout. Welsh–Powell, the one most textbooks teach first, is closer to FirstFit than to them. Its weakness is easy to show: on the crown graph every vertex has the same degree, so it falls back to index order and uses 6 colours on 12 vertices, while DSatur uses 2.</p>
+
+    <h2>What the 2023 version got wrong</h2>
+    <p>Rebuilding meant rereading, and the first version didn’t survive it:</p>
+    <ul>
+      <li><b>CBIP could see ahead.</b> To find a vertex’s component it searched every vertex revealed by the end of the current step, not just those before it, so it sometimes knew about edges that hadn’t arrived. For an online algorithm that is the one thing that can’t happen. Writing players that are handed only the revealed graph makes it impossible by construction.</li>
+      <li><b>It ran out of colours.</b> The palette had ten entries, and a vertex that needed an eleventh got none, which on a large crown is most of them.</li>
+      <li><b>The headline number was wrong.</b> “CBIP ≈ 0.84 × FirstFit” came from that leaky CBIP on a few chosen graphs. Measured properly, CBIP is worse on average and better in the worst case.</li>
+      <li><b>It was slow where it didn’t need to be.</b> The component search walked the whole edge list for every vertex visited, with array lookups: roughly <em>V</em>·<em>E</em>·<em>V</em> work per arrival. Adjacency sets make it linear in the component.</li>
+    </ul>
+
+    <h2>The laboratory</h2>
+    <p>The rebuild is plain JavaScript and SVG with no dependencies and no build step. The workbench has crowns, random two-sided graphs, G(<em>n</em>, <em>p</em>), cycles, grids, the Petersen graph and Mycielski graphs (triangle-free, yet needing 3, 4, 5 colours). You choose the arrival order (designed, random, breadth-first or by degree), step through it, and all seven algorithms are scored against χ as you go. The adversary builds its tree live against the player you pick. The experiments above rerun in the browser from a seed, so anyone can check them.</p>
+    <p>Seven tests run with <code>node --test</code>: every algorithm gives a proper colouring on every family; FirstFit falls into the crown and CBIP doesn’t; an online player’s colours depend only on the prefix it was shown; the adversary forces <em>k</em> on 2<sup><i>k</i>−1</sup> vertices for <em>k</em> up to 8; the solver finds the known χ of the Petersen graph, odd and even cycles, Mycielski graphs and K₅; and it agrees with brute force on 40 random graphs.</p>
+
+    <h2>What I’d try next</h2>
+    <ul>
+      <li><b>Randomised players.</b> The adversary above relies on seeing each answer before choosing the next vertex. Against a randomised algorithm it can’t, and the guarantees change. A player that flips coins, and an adversary that has to commit in advance, would be the natural next experiment.</li>
+      <li><b>Larger exact answers.</b> Branch and bound is comfortable at 30 random vertices and hopeless at 300. A SAT encoding, or DSatur-based solvers with better bounds, would let the offline comparison go further.</li>
+      <li><b>Arrival orders between random and adversarial.</b> Real schedules aren’t random, and they aren’t malicious either. Breadth-first and degree orders are a start; orders from real timetables would be better.</li>
+    </ul>
   </article>
 
-  <a class="next" href="../showtracker/"><span>Next chapter</span><strong>10 ShowTracker</strong></a>
+  <a class="next" href="../../#reading"><span>That’s the last chapter</span><strong>Back to the book</strong></a>
   <footer class="foot"><a href="../../#contents">Contents</a><span>Jimil Prajapati</span></footer>
 </main>
 </body>

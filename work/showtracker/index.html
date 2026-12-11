@@ -2,98 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ShowTracker, engineering notes: Jimil Prajapati</title>
-<meta name="description" content="A reread of my 2021 final-year MERN project: what holds up, and what I&#x27;d tell myself about trusting tokens over request bodies, year-long JWTs, duplicated models and unawaited writes.">
-<meta name="theme-color" content="#2440C2">
-<meta property="og:title" content="ShowTracker, engineering notes">
-<meta property="og:image" content="https://imjimil.github.io/og.jpg">
+<title>ShowTracker is now Marquee: Jimil Prajapati</title>
 <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
-<link rel="preload" href="../../assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="../../assets/fonts/source-serif.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/site.css?v=1">
-<script type="module" src="../../assets/notes.js?v=1"></script>
+<link rel="canonical" href="https://imjimil.github.io/work/marquee/">
+<meta http-equiv="refresh" content="0; url=../marquee/">
 </head>
 <body>
-<a class="skip" href="#notes">Skip to the notes</a>
-<header class="running-head scrolled">
-  <a class="name" href="../../">Jimil Prajapati</a>
-  <span class="where">Chapter 10, ShowTracker</span>
-</header>
-
-<main class="notes-page">
-  <header class="opener">
-    <p class="chapter-num" aria-hidden="true">10</p>
-    <h1><span class="sr-only">Chapter 10: </span>ShowTracker</h1>
-    <p class="standfirst">My first full-stack app, reread five years later: what holds up, and what I’d tell the person who wrote it.</p>
-    <dl class="facts">
-      <dt>Built with</dt><dd>MongoDB, Mongoose, Express, React, Node, Passport, JWT, the TMDB API</dd>
-      <dt>Team</dt><dd>Three classmates; I made 218 of 227 commits</dd>
-      <dt>Year</dt><dd>2021</dd>
-    </dl>
-    <p class="chapter-links"><a href="https://github.com/imjimil/ShowTracker">Source</a></p>
-  </header>
-
-  <article class="prose" id="notes">
-    <h2>Why it’s here</h2>
-    <p>ShowTracker was my final-year project in 2021, built with two classmates to learn the MERN stack: MongoDB, Express, React and Node. You search films and shows from TMDB, mark what you’ve watched, and keep a watchlist and favourites. I made 218 of its 227 commits.</p>
-    <p>It isn’t in this book because it’s impressive. It’s here because it’s where I started, and rereading your own five-year-old code is one of the more useful things an engineer can do. These notes are that reread: what the code does, and what I’d tell the person who wrote it.</p>
-
-    <h2>Shape of the system</h2>
-    <figure class="diagram wide">
-      <svg viewBox="0 0 760 170" role="img" aria-label="A React app calls TMDB directly for film and show data, and calls an Express API for accounts and lists. The API uses Passport with JSON Web Tokens and stores users, watched items, watchlists and favourites in MongoDB through Mongoose.">
-        <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
-        <g fill="none" stroke="currentColor" stroke-width="1.25">
-          <rect x="10" y="50" width="160" height="64" rx="3"/><rect x="290" y="10" width="180" height="56" rx="3"/><rect x="290" y="100" width="180" height="64" rx="3"/><rect x="580" y="100" width="170" height="64" rx="3"/>
-          <path d="M170 72L286 40" marker-end="url(#a)"/><path d="M170 92L286 128" marker-end="url(#a)"/><path d="M470 132H576" marker-end="url(#a)"/>
-        </g>
-        <g fill="currentColor" font-size="14">
-          <text x="24" y="78" font-weight="600">React app</text><text x="24" y="98" font-size="12" fill-opacity=".7">search, lists, details</text>
-          <text x="304" y="36" font-weight="600">TMDB API</text><text x="304" y="54" font-size="12" fill-opacity=".7">films, shows, posters</text>
-          <text x="304" y="128" font-weight="600">Express API</text><text x="304" y="148" font-size="12" fill-opacity=".7">Passport, JWT</text>
-          <text x="594" y="128" font-weight="600">MongoDB</text><text x="594" y="148" font-size="12" fill-opacity=".7">Mongoose models</text>
-        </g>
-      </svg>
-    </figure>
-    <p>Film and show data comes straight from TMDB; ShowTracker only stores what’s yours. Accounts use Passport’s local strategy with hashed passwords, and a login returns a JSON Web Token the app sends on later requests. Lists are four Mongoose models: watched items, a film watchlist, and favourites for films and for TV.</p>
-
-    <h2>What holds up</h2>
-    <ul>
-      <li><b>Not storing what you don’t own.</b> Titles, posters and descriptions stay at TMDB, and the database only holds ids. That was the right instinct: TMDB’s data changes and mine would have gone stale.</li>
-      <li><b>Small, readable routes.</b> Each list has a handful of endpoints that do one thing. Five years later I could follow every one of them without running it.</li>
-      <li><b>A rule in the right place.</b> Marking a film as watched removes it from the watchlist on the server, so no client can leave a film in both lists.</li>
-    </ul>
-
-    <h2>What I’d tell myself</h2>
-    <h3>Trust the token, not the request</h3>
-    <p>This is the one that matters. The list routes take the user from the request body:</p>
-<pre tabindex="0"><code>router.post('/getWatchMovie', (req, res) =&gt; {
-    Watch.find({'userFrom': req.body.userFrom})
-    .exec((err, watch) =&gt; {
-        if(err) return res.status(400).send(err);
-        return res.status(200).json({ success: true, watch });
-    })
-});</code></pre>
-    <p>The JWT middleware exists (<code>verifyUser</code>) but these routes don’t use it, and even if they did, they’d still read <code>userFrom</code> from the body. Anyone who knows or guesses another user’s id can read or change that person’s lists. The fix is two lines per route: require the token, and take the user from it, <code>req.user._id</code>, never from anything the client sends. It’s the most common security bug in web APIs, and I wrote it in my first one.</p>
-
-    <h3>Tokens that last a year</h3>
-<pre tabindex="0"><code>exports.getToken = function(user) {
-    return jwt.sign(user, config.secret, {expiresIn: '365d'});
-};</code></pre>
-    <p>A token can’t be revoked before it expires, so a leaked one is good for a year. Today I’d issue a short-lived access token with a refresh token that the server can cancel. The strategy also logs every decoded token payload to the console, which is fine on a laptop and a leak on a server.</p>
-
-    <h3>One list, not four</h3>
-    <p>Watched, watchlist, favourite films and favourite shows are four models and four sets of nearly identical routes. One collection with a <code>list</code> field and a <code>mediaType</code> field would remove three quarters of the code, and a unique index on user, item and list would stop a double tap from saving the same film twice, which nothing prevents now.</p>
-
-    <h3>Wait for the write</h3>
-    <p>Moving a film from the watchlist to watched starts the delete and the save at the same moment, without waiting for the delete. If the delete fails, the error is logged and the request still reports success. Both writes belong in one awaited sequence, ideally in a transaction.</p>
-
-    <h2>What changed since</h2>
-    <p>Every later project in this book is, in some way, a reaction to this one. TransDrop treats the other device as a stranger and checks every byte. Darkroom and Portfolio Watcher store only facts and derive everything else. Most of them have no accounts at all, because the safest user data is the data you never hold.</p>
-  </article>
-
-  <a class="next" href="../../#contents"><span>That’s the last chapter</span><strong>Back to the contents</strong></a>
-  <footer class="foot"><a href="../../#contents">Contents</a><span>Jimil Prajapati</span></footer>
-</main>
+<p>ShowTracker grew up into Marquee. <a href="../marquee/">Read its engineering notes</a>.</p>
 </body>
 </html>

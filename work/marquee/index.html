@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Marquee, engineering notes: Jimil Prajapati</title>
+<meta name="description" content="How a 2021 final-year project became a native iPhone watch diary in 2026: watches as dated events, stats cached and rebuilt behind the reader, one TMDB call however many ask, and the security bugs of the first version, fixed.">
+<meta name="theme-color" content="#2440C2">
+<meta property="og:title" content="Marquee, engineering notes">
+<meta property="og:image" content="https://imjimil.github.io/og.jpg">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/source-serif.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/site.css?v=2">
+<script type="module" src="../../assets/notes.js?v=2"></script>
+</head>
+<body>
+<a class="skip" href="#notes">Skip to the notes</a>
+<header class="running-head scrolled">
+  <a class="name" href="../../">Jimil Prajapati</a>
+  <span class="where">Chapter 2, Marquee</span>
+</header>
+
+<main class="notes-page">
+  <header class="opener">
+    <p class="chapter-num" aria-hidden="true">2</p>
+    <h1><span class="sr-only">Chapter 2: </span>Marquee</h1>
+    <p class="standfirst">How my final-year project became an iPhone app five years later, and what it took to make a diary trustworthy: watches as events, stats that answer at once, and the security bugs I wrote in 2021, fixed.</p>
+    <dl class="facts">
+      <dt>Runs on</dt><dd>iPhone, iOS 26, in public beta on TestFlight; a React web app on the same API</dd>
+      <dt>Built with</dt><dd>Swift, SwiftUI, WidgetKit, XcodeGen; Node, Express, Mongoose, MongoDB; TMDB and OMDb</dd>
+      <dt>Size</dt><dd>22,400 lines of Swift in 148 files, 28 test files; 33 API test scripts</dd>
+      <dt>Years</dt><dd>2021, as ShowTracker; 2026, as Marquee</dd>
+    </dl>
+    <p class="chapter-links"><a href="https://testflight.apple.com/join/eKePPdYw">Join the beta</a><a href="https://github.com/MoviesAndTvShowsTracker/ShowTracker">Source</a></p>
+  </header>
+
+  <article class="prose" id="notes">
+    <figure class="wide">
+      <div class="plate bleed">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="../../assets/img/marquee-hero-dark.webp">
+          <img src="../../assets/img/marquee-hero-light.webp" width="1600" height="733" alt="Marquee on five iPhones: a film page, Home, a show page, Stats and the You tab">
+        </picture>
+      </div>
+      <figcaption>The TestFlight build, signed in as a demo account. Screenshots follow your light or dark setting.</figcaption>
+    </figure>
+
+    <h2>The problem</h2>
+    <p>Most trackers are a checklist: a show is watched or it isn’t. But the useful questions are about time. When did I last see this? How much TV did I watch in March? Is this my third time through <em>The Bear</em>? A checkbox can’t answer any of them, and a rewatch overwrites the first watch.</p>
+    <p>Marquee is a diary instead. Every watch is dated, and can carry a half-star rating and a line of text. Stats, streaks and “up next” are all derived from that record, in your own time zone. The rest of these notes are about keeping that record correct and fast, on a small server, for an app that people open many times a day.</p>
+
+    <h2>Where it came from</h2>
+    <p>ShowTracker was my final-year project in 2021, built with two classmates to learn the MERN stack: React, Express, MongoDB. You could search TMDB, mark things watched and keep a watchlist. In 2026 I reread it, wrote down what I’d tell the person who wrote it, and then did those things. The repository keeps both histories: 79 commits from 2020 and 2021, and 148 from this year.</p>
+    <aside class="note"><b>Same repository.</b> The 2021 React client still lives in <code>main-folder/</code> and runs against the new API; the iPhone app in <code>ios/</code> is new.</aside>
+
+    <h2>Shape of the system</h2>
+    <figure class="diagram wide">
+      <svg viewBox="0 0 760 260" role="img" aria-label="The iPhone app with its widgets and the React web app both call the Express API with a JWT over HTTPS. The API stores diaries in MongoDB and is the only thing that talks to TMDB and OMDb, through a shared client with a cache.">
+        <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+        <g fill="none" stroke="currentColor" stroke-width="1.25">
+          <rect x="10" y="14" width="200" height="64" rx="3"/>
+          <rect x="10" y="104" width="200" height="56" rx="3"/>
+          <rect x="290" y="40" width="230" height="150" rx="3"/>
+          <rect x="590" y="40" width="160" height="56" rx="3"/>
+          <rect x="590" y="134" width="160" height="56" rx="3"/>
+          <path d="M210 46H286" marker-end="url(#a)"/>
+          <path d="M210 132H286" marker-end="url(#a)"/>
+          <path d="M520 68H586" marker-end="url(#a)"/>
+          <path d="M520 162H586" marker-end="url(#a)"/>
+          <path d="M110 160V230H405V194" stroke-dasharray="3 4" marker-end="url(#a)" opacity=".5"/>
+        </g>
+        <g font-size="14" fill="currentColor">
+          <text x="24" y="40" font-weight="600">iPhone app</text><text x="24" y="60" font-size="12" fill-opacity=".7">SwiftUI, widgets via App Group</text>
+          <text x="24" y="128" font-weight="600">Web app</text><text x="24" y="146" font-size="12" fill-opacity=".7">React 18, the 2021 client</text>
+          <text x="304" y="66" font-weight="600">Express API</text>
+          <g font-size="12.5" fill-opacity=".8">
+            <text x="304" y="92">diary, stats, import</text>
+            <text x="304" y="112">rate limits, operator guard</text>
+            <text x="304" y="132">stats cache, ETags</text>
+            <text x="304" y="152">one TMDB client:</text>
+            <text x="304" y="170">cache, single flight, cap of 8</text>
+          </g>
+          <text x="604" y="64" font-weight="600">TMDB, OMDb</text><text x="604" y="82" font-size="12" fill-opacity=".7">server side only</text>
+          <text x="604" y="158" font-weight="600">MongoDB</text><text x="604" y="176" font-size="12" fill-opacity=".7">diary, caches</text>
+          <text x="128" y="250" font-size="12" fill-opacity=".6">JWT over HTTPS, X-Timezone on every request</text>
+        </g>
+      </svg>
+    </figure>
+    <p>Two clients share one API, which runs on Render. No client holds a TMDB key: they call <code>/api/tmdb/*</code>, an allow-listed proxy, and everything else they need about a film arrives from the API already joined to your diary. Every request carries the phone’s time zone in an <code>X-Timezone</code> header, because “this week” is a different set of hours in Toronto and in Kolkata.</p>
+
+    <h2>A watch is an event, not a flag</h2>
+    <p>In ShowTracker, watching a film set a row. In Marquee, it adds a <em>play</em>: a dated record with an optional rating and note. Watch <em>Anora</em> again next year and that’s a second play, and the first is still there. Plays can be logged on a past date, so the order you enter them in isn’t the order they happened in. Which one counts as the rewatch is decided by the dates, every time something changes:</p>
+<pre tabindex="0"><code class="language-js" data-file="backend-server/services/filmWatchService.js"><span class="c">/** First watch = the earliest date, whatever order the plays were logged in. */</span>
+<span class="k">function</span> <span class="f">rewatchFlags</span>(plays) {
+  <span class="k">return</span> [<span class="k">...</span>plays]
+    <span class="f">.sort</span>((a, b) <span class="k">=&gt;</span> <span class="k">new</span> <span class="f">Date</span>(<span class="n">a</span>.watchedAt <span class="k">||</span> <span class="n">0</span>) <span class="k">-</span> <span class="k">new</span> <span class="f">Date</span>(<span class="n">b</span>.watchedAt <span class="k">||</span> <span class="n">0</span>) <span class="k">||</span> <span class="f">String</span>(<span class="n">a</span>._id)<span class="f">.localeCompare</span>(<span class="f">String</span>(<span class="n">b</span>._id)))
+    <span class="f">.map</span>((p, i) <span class="k">=&gt;</span> ({ id<span class="k">:</span> <span class="f">String</span>(<span class="n">p</span>._id), isRewatch<span class="k">:</span> i <span class="k">&gt;</span> <span class="n">0</span> }));
+}</code></pre>
+    <p>The tie-break on <code>_id</code> matters more than it looks. Two plays on the same day would otherwise swap places between requests, and the film page would flicker between “first watch” and “rewatch”. Only flags that actually changed are written back, in one <code>bulkWrite</code>.</p>
+    <p>TV is harder, because a rewatch is a run through many episodes over weeks. The first time through a show stays in the episode-watch collection; a rewatch is a separate <em>session</em> with its own episode marks. A show counts as finished again only when a session covers every aired episode, so dipping back into a favourite episode doesn’t count as rewatching the series.</p>
+    <aside class="note"><b>Specials.</b> “Mark watched up to here” fills in every aired, unwatched episode before the one you pressed. Season 0 specials only count when you pressed a special, otherwise one tap would mark twenty behind-the-scenes clips watched.</aside>
+
+    <h2>Stats that answer at once</h2>
+    <p>The Stats screen is the most expensive thing the API computes: screen time split between films and TV, weekly and monthly totals, streaks, badges and a “you watch like…” persona, all over a user’s entire history, joined to runtimes from TMDB. It can’t be computed on every open, and it can’t be cached naively either, because the moment you log an episode it’s wrong.</p>
+    <p>So the result is cached per user in MongoDB, and every route that changes a diary marks that cache stale rather than deleting it. A stale cache is still served at once, and a rebuild starts behind it, at most once a minute:</p>
+<pre tabindex="0"><code class="language-js" data-file="backend-server/services/statsCache.js"><span class="c">/**</span>
+<span class="c"> * 'serve' (fresh) · 'serve-and-rebuild' (stale: answer now, rebuild behind, at most once a minute)</span>
+<span class="c"> * · 'serve-stale' (stale, a rebuild started under a minute ago: answer now, flagged stale)</span>
+<span class="c"> * · 'build' (missing, other timezone or payload version, or a forced refresh).</span>
+<span class="c"> */</span>
+<span class="k">function</span> <span class="f">statsCacheDecision</span>({ cached, timeZone, schemaVersion, forceRefresh, now <span class="k">=</span> <span class="k">new</span> <span class="f">Date</span>(), lastRebuildAt <span class="k">=</span> <span class="n">null</span> }) {
+  <span class="k">if</span> (forceRefresh) <span class="k">return</span> <span class="s">'build'</span>;
+  <span class="k">if</span> (<span class="k">!</span><span class="n">cached</span>?.stats) <span class="k">return</span> <span class="s">'build'</span>;
+  <span class="k">if</span> (<span class="n">cached</span>.<span class="n">stats</span>.timeZone <span class="k">!==</span> timeZone <span class="k">||</span> <span class="n">cached</span>.<span class="n">stats</span>.schemaVersion <span class="k">!==</span> schemaVersion) <span class="k">return</span> <span class="s">'build'</span>;
+  <span class="k">if</span> (<span class="k">!</span><span class="f">isStale</span>(cached)) <span class="k">return</span> <span class="s">'serve'</span>;
+  <span class="k">if</span> (lastRebuildAt <span class="k">&amp;&amp;</span> now <span class="k">-</span> lastRebuildAt <span class="k">&lt;</span> <span class="n">REBUILD_EVERY_MS</span>) <span class="k">return</span> <span class="s">'serve-stale'</span>;
+  <span class="k">return</span> <span class="s">'serve-and-rebuild'</span>;
+}</code></pre>
+    <p>One detail makes this correct rather than merely fast. A cache records <code>builtAt</code> as the moment its build <em>started</em>, not finished. If you log an episode while a rebuild is running, the write’s <code>staleAt</code> is later than <code>builtAt</code>, so the fresh-looking result is still stale and the next request rebuilds it. Record the finish time instead and that episode would silently go missing from your stats until the next write.</p>
+    <p>The cache is also keyed by time zone. Fly from Toronto to London and your week starts five hours earlier, so a cache built for the old zone is rebuilt rather than served.</p>
+
+    <h3>Midnight, somewhere else</h3>
+    <p>Weeks, months and streaks are calendar ideas, and they only exist in a place. The server works in date keys (<code>2026-11-29</code>) in the user’s zone, and needs the instant that zone’s midnight began to query the database. JavaScript can format a date in any zone but can’t construct one, so the code guesses noon UTC and corrects by the offset it measures, three times:</p>
+<pre tabindex="0"><code class="language-js" data-file="backend-server/services/statsCalendar.js"><span class="c">/** UTC instant for local midnight of YYYY-MM-DD in timezone. */</span>
+<span class="k">function</span> <span class="f">zonedMidnightUtc</span>(dateKey, timeZone) {
+  <span class="k">const</span> [<span class="n">y</span>, <span class="n">m</span>, <span class="n">d</span>] <span class="k">=</span> <span class="n">dateKey</span><span class="f">.split</span>(<span class="s">'-'</span>)<span class="f">.map</span>(Number);
+  <span class="c">// Guess noon UTC then correct by measured offset</span>
+  <span class="k">let</span> guess <span class="k">=</span> <span class="n">Date</span><span class="f">.UTC</span>(y, m <span class="k">-</span> <span class="n">1</span>, d, <span class="n">12</span>, <span class="n">0</span>, <span class="n">0</span>);
+  <span class="k">for</span> (<span class="k">let</span> i <span class="k">=</span> <span class="n">0</span>; i <span class="k">&lt;</span> <span class="n">3</span>; i <span class="k">+=</span> <span class="n">1</span>) {
+    <span class="k">const</span> <span class="n">p</span> <span class="k">=</span> <span class="f">zonedParts</span>(<span class="k">new</span> <span class="f">Date</span>(guess), timeZone);
+    <span class="k">const</span> <span class="n">asUtc</span> <span class="k">=</span> <span class="n">Date</span><span class="f">.UTC</span>(<span class="n">p</span>.year, <span class="n">p</span>.month <span class="k">-</span> <span class="n">1</span>, <span class="n">p</span>.day, <span class="n">p</span>.hour, <span class="n">p</span>.minute, <span class="n">p</span>.second);
+    <span class="k">const</span> <span class="n">desired</span> <span class="k">=</span> <span class="n">Date</span><span class="f">.UTC</span>(y, m <span class="k">-</span> <span class="n">1</span>, d, <span class="n">0</span>, <span class="n">0</span>, <span class="n">0</span>);
+    guess <span class="k">+=</span> desired <span class="k">-</span> asUtc;
+  }
+  <span class="k">return</span> <span class="k">new</span> <span class="f">Date</span>(guess);
+}</code></pre>
+    <p>One correction is enough on most days. The second and third exist for the days clocks change, when the offset at the guess and the offset at midnight differ by an hour. A streak counts back from today, or from yesterday if you haven’t watched anything yet today, so an evening viewer’s streak doesn’t break every morning.</p>
+
+    <h2>One call to TMDB, however many ask</h2>
+    <p>Every film, show and person page needs TMDB, and TMDB rate-limits. When a popular show’s new season lands, many people open the same page in the same minute. All TMDB traffic goes through one client on the server, which does four things:</p>
+    <ul>
+      <li>It caches responses in memory, capped at 32 MB by their size in bytes, each with its own lifetime: a day for a film, six hours for seasons, whose air dates change.</li>
+      <li>It shares one request per URL: ten people opening the same page while it loads cost one upstream call.</li>
+      <li>It allows at most eight requests to TMDB at once, and queues the rest.</li>
+      <li>It times out after eight seconds, and on a 429 waits for TMDB’s <code>Retry-After</code>, up to five seconds, and tries once more.</li>
+    </ul>
+<pre tabindex="0"><code class="language-js" data-file="backend-server/lib/tmdbClient.js"><span class="k">if</span> (<span class="k">!</span><span class="n">inFlight</span><span class="f">.has</span>(cacheKey)) {
+  <span class="k">const</span> <span class="n">promise</span> <span class="k">=</span> <span class="f">load</span>(url)
+    <span class="f">.then</span>((res) <span class="k">=&gt;</span> {
+      <span class="k">const</span> <span class="n">value</span> <span class="k">=</span> { status<span class="k">:</span> <span class="n">res</span>.status, body<span class="k">:</span> <span class="n">res</span>.body, contentType<span class="k">:</span> <span class="n">res</span>.contentType };
+      <span class="k">if</span> (<span class="n">res</span>.ok) <span class="f">write</span>(cacheKey, value, ttlSeconds);
+      <span class="k">return</span> value;
+    })
+    <span class="f">.finally</span>(() <span class="k">=&gt;</span> <span class="n">inFlight</span><span class="f">.delete</span>(cacheKey));
+  <span class="n">inFlight</span><span class="f">.set</span>(cacheKey, promise);
+}
+<span class="k">const</span> <span class="n">value</span> <span class="k">=</span> <span class="k">await</span> <span class="n">inFlight</span><span class="f">.get</span>(cacheKey);</code></pre>
+    <p>The cache key includes the lifetime as well as the path, so a 24-hour lookup can’t pin data that a 6-hour lookup needs fresh. Metadata that stats need (runtime, genres, year) is also kept in MongoDB, so a restart doesn’t send a thousand requests to TMDB to rebuild one user’s screen time.</p>
+
+    <h3>The same idea on the phone</h3>
+    <p>SwiftUI happily asks for the same data from three views at once. The app’s API client is a Swift actor, and identical GETs in flight share one task. The key includes the authorization header, so a request made just before sign-out can never answer one made just after:</p>
+<pre tabindex="0"><code class="language-swift" data-file="ios/Marquee/Core/APIClient.swift"><span class="k">private</span> <span class="k">func</span> <span class="f">sharedGet</span>(<span class="f">path</span>: <span class="n">String</span>, <span class="f">query</span>: [URLQueryItem], <span class="f">auth</span>: <span class="n">Bool</span>) <span class="k">async</span> <span class="k">throws</span> <span class="k">-&gt;</span> Raw {
+    <span class="k">let</span> request <span class="k">=</span> <span class="k">try</span> <span class="f">makeURLRequest</span>(<span class="f">path</span>:<span class="f"> path, method</span>:<span class="f"> </span><span class="s">"GET"</span><span class="f">, query</span>:<span class="f"> query, auth</span>:<span class="f"> auth</span>)
+    <span class="k">let</span> key <span class="k">=</span> (request.<span class="n">url</span><span class="k">?</span>.absoluteString <span class="k">??</span> path) <span class="k">+</span> <span class="s">"|"</span> <span class="k">+</span> (request.<span class="n">value</span>(<span class="f">forHTTPHeaderField</span>:<span class="f"> </span><span class="s">"Authorization"</span>) <span class="k">??</span> <span class="s">""</span>)
+    <span class="k">if</span> <span class="k">let</span> running <span class="k">=</span> inFlight[key] { <span class="k">return</span> <span class="k">try</span> <span class="k">await</span> running.<span class="n">value</span> }
+    <span class="k">let</span> task <span class="k">=</span> <span class="f">Task</span> { <span class="k">try</span> <span class="k">await</span> self.<span class="f">performWithRetry</span>(<span class="f">request</span>) }
+    inFlight[key] <span class="k">=</span> task
+    <span class="k">defer</span> { inFlight[key] <span class="k">=</span> <span class="n">nil</span> }
+    <span class="k">return</span> <span class="k">try</span> <span class="k">await</span> task.<span class="n">value</span>
+}</code></pre>
+    <p>GETs retry twice, after 0.4 and 1.2 seconds, on a dropped connection or a 502, 503 or 504, which is what a Render instance waking up looks like. Writes never retry by themselves; logging an episode twice is worse than showing an error.</p>
+    <p>Diary endpoints send a weak ETag, a hash of the JSON body. The phone’s <code>URLCache</code> sends it back, and when nothing has changed the server answers with an empty 304. Refreshing your diary for the fifth time today costs a few hundred bytes.</p>
+
+    <h2>What I got wrong in 2021, and fixed</h2>
+    <p>Rereading ShowTracker, the worst line was this one, repeated across every list route:</p>
+<pre tabindex="0"><code class="language-js" data-file="backend-server/routes/watch.js, 2021"><span class="n">router</span><span class="f">.post</span>(<span class="s">'/getWatchMovie'</span>, (req, res) <span class="k">=&gt;</span> {
+    <span class="n">Watch</span><span class="f">.find</span>({<span class="s">'userFrom'</span><span class="k">:</span> <span class="n">req</span>.<span class="n">body</span>.userFrom})</code></pre>
+    <p>The user came from the request body. Anyone who knew another user’s id could read or change their lists. Today no route reads <code>userFrom</code> from the client, and 103 places take the user from the verified token, <code>req.user._id</code>. The rest of the hardening came from asking, for each route, what a hostile client could send:</p>
+    <ul>
+      <li><b>Operators in input.</b> MongoDB treats a key like <code>$gt</code> as a query, so a password field sent as <code>{"$gt": ""}</code> can match anything. One middleware refuses any body or query string with a <code>$</code>-prefixed key at any depth, and refuses absurdly deep input outright rather than waving it through.</li>
+      <li><b>Tokens that outlive a password.</b> A JWT can’t be revoked, so the server stores when the password last changed, a reset or an account claim included, and refuses any token issued before it.</li>
+      <li><b>Accounts that two sign-ins could claim.</b> Apple and Google sign-ins link to an existing account only through a verified email, and emails are unique regardless of case.</li>
+      <li><b>A zip from the internet.</b> The TV Time importer reads a GDPR export. It writes only the four CSV files it needs, by base name, refuses symbolic links, never overwrites, and stops at 2,000 entries, 100 MB a file and 300 MB in all, so a crafted zip can’t escape its folder or fill the disk.</li>
+      <li><b>Everything else.</b> Rate limits per route (20 account requests per 15 minutes from one address, and 10 sign-in attempts per account), security headers with HSTS, a refusal to start in production without a JWT secret, the same answer to “forgot password” for every address, and an account deletion that finds every per-user collection from the models, so a new collection can’t be forgotten.</li>
+    </ul>
+<pre tabindex="0"><code class="language-js" data-file="backend-server/lib/rejectOperators.js"><span class="c">/** True when any key, at any depth, starts with "$" (a MongoDB query operator). */</span>
+<span class="k">function</span> <span class="f">hasOperatorKey</span>(value, depth <span class="k">=</span> <span class="n">0</span>) {
+  <span class="k">if</span> (<span class="k">!</span>value <span class="k">||</span> <span class="k">typeof</span> value <span class="k">!==</span> <span class="s">'object'</span>) <span class="k">return</span> <span class="n">false</span>;
+  <span class="k">if</span> (depth <span class="k">&gt;</span> <span class="n">20</span>) <span class="k">return</span> <span class="n">true</span>; <span class="c">// implausibly deep input is refused, not waved through</span>
+  <span class="k">if</span> (<span class="n">Array</span><span class="f">.isArray</span>(value)) <span class="k">return</span> <span class="n">value</span><span class="f">.some</span>((v) <span class="k">=&gt;</span> <span class="f">hasOperatorKey</span>(v, depth <span class="k">+</span> <span class="n">1</span>));
+  <span class="k">return</span> <span class="n">Object</span><span class="f">.keys</span>(value)<span class="f">.some</span>((k) <span class="k">=&gt;</span> <span class="n">k</span><span class="f">.startsWith</span>(<span class="s">'$'</span>) <span class="k">||</span> <span class="f">hasOperatorKey</span>(value[k], depth <span class="k">+</span> <span class="n">1</span>));
+}</code></pre>
+    <p>On the phone, the session token lives in the Keychain, readable after first unlock and on this device only, so it doesn’t travel in backups to another phone.</p>
+
+    <h2>The iPhone app</h2>
+    <p>The app is SwiftUI for iOS 26, with <code>@Observable</code> models, async/await throughout, and the Xcode project generated from a <code>project.yml</code> by XcodeGen, so there is no hand-edited project file to conflict. Its design system, <em>Lobby Light</em>, is a cinema lobby: warm grey walls, olive velvet, and one hibiscus pink reserved for the thing you should tap. Your own numbers sit on olive panels; the catalogue sits on grey. Liquid Glass is used only on chrome (the tab bar, toolbars, sheets), never on posters.</p>
+    <figure class="wide">
+      <div class="plate row">
+        <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/img/marquee-home-dark.webp"><img class="phone" src="../../assets/img/marquee-home-light.webp" width="540" height="1174" loading="lazy" alt="Home: up next for Severance, The Bear and The Last of Us, each with a pink check button and progress"></picture>
+        <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/img/marquee-show-dark.webp"><img class="phone" src="../../assets/img/marquee-show-light.webp" width="540" height="1174" loading="lazy" alt="Severance's show page: up next is season 2, episode 5, with a Continue button and the season's episodes below"></picture>
+        <picture><source media="(prefers-color-scheme: dark)" srcset="../../assets/img/marquee-stats-dark.webp"><img class="phone" src="../../assets/img/marquee-stats-light.webp" width="540" height="1174" loading="lazy" alt="Stats: six days and eleven hours of screen time since December 2025, split between TV and films"></picture>
+      </div>
+      <figcaption>Home shows the next episode of everything you’re watching; one tap marks it. A show page has one next action. Stats is the olive panel.</figcaption>
+    </figure>
+    <p>Two widgets, <em>Up Next</em> and <em>This Week</em>, can’t call the API whenever they like. The app writes a small snapshot (the episode you’re on, this week’s films, episodes, minutes and streak) into an App Group that the widget extension reads, and asks WidgetKit to reload whenever it changes.</p>
+    <p>The tests that matter most are on the server, as plain Node scripts with <code>assert</code> and no database: the stats calendar across time zones, rewatch flags, film plays, ETags, the zip reader, token revocation, operator refusal and 26 more. The iOS project has unit and UI tests, with fixtures so a UI test runs without a server.</p>
+
+    <h2>What I’d change</h2>
+    <ul>
+      <li><b>Downsample posters.</b> The image cache decodes each poster at full size and charges the cache its compressed size. A 342-pixel poster is about 30 KB as a JPEG and 700 KB as a bitmap, so the memory cap undercounts by twenty times. Decoding straight to the size on screen with <code>CGImageSourceCreateThumbnailAtIndex</code>, and charging the decoded size, fixes both.</li>
+      <li><b>Shorter tokens.</b> Revocation on a password change covers the common case, but a stolen token still works for a year. A short-lived access token with a refresh token the server can cancel would close that.</li>
+      <li><b>State that outlives one process.</b> The rate limiter, the TMDB cache and the single-flight map live in memory. That’s right for one instance on Render, and wrong the day there are two: limits would double and the cache would split. Redis would be the first dependency I’d add.</li>
+    </ul>
+  </article>
+
+  <a class="next" href="../opal/"><span>Next chapter</span><strong>3 Opal</strong></a>
+  <footer class="foot"><a href="../../#contents">Contents</a><span>Jimil Prajapati</span></footer>
+</main>
+</body>
+</html>

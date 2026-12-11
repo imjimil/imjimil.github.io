@@ -11,20 +11,20 @@
 <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../../assets/fonts/source-serif.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/site.css?v=1">
-<script type="module" src="../../assets/notes.js?v=1"></script>
+<link rel="stylesheet" href="../../assets/site.css?v=2">
+<script type="module" src="../../assets/notes.js?v=2"></script>
 </head>
 <body>
 <a class="skip" href="#notes">Skip to the notes</a>
 <header class="running-head scrolled">
   <a class="name" href="../../">Jimil Prajapati</a>
-  <span class="where">Chapter 3, TransDrop</span>
+  <span class="where">Chapter 4, TransDrop</span>
 </header>
 
 <main class="notes-page">
   <header class="opener">
-    <p class="chapter-num" aria-hidden="true">3</p>
-    <h1><span class="sr-only">Chapter 3: </span>TransDrop</h1>
+    <p class="chapter-num" aria-hidden="true">4</p>
+    <h1><span class="sr-only">Chapter 4: </span>TransDrop</h1>
     <p class="standfirst">A file from your phone to your laptop, across any two systems, without uploading it anywhere and without paying for a server.</p>
     <dl class="facts">
       <dt>Runs on</dt><dd>Any modern browser; installs as an app</dd>
@@ -63,18 +63,18 @@
     </figure>
     <p>The frontend is a static React app on Vercel. The backend is one Cloudflare Worker with one Durable Object class. Each room is a Durable Object holding at most two WebSockets. A room’s name says what it is: <code>c:</code> and six digits is a short-lived pairing code, <code>p:</code> and 32 hex characters is the secret room of two devices that have already paired.</p>
     <p>The Worker is suspicious by default. It checks the request’s origin, validates every parameter against a strict pattern, rate-limits by IP, refuses a third device or the same device twice, relays messages only between members of the same room, and drops anything over 64 KB.</p>
-<pre tabindex="0"><code>let error: string | undefined
-if (mode === 'host' &amp;&amp; others.length &gt; 0) error = 'taken'
-else if (mode === 'join' &amp;&amp; others.length === 0) error = 'not-found'
-else if (others.length &gt;= 2) error = 'full'
-else if (others.some(m =&gt; m.device === me.device)) error = 'same-device'
+<pre tabindex="0"><code class="language-ts" data-file="backend/src/index.ts"><span class="k">let</span> error<span class="k">:</span> <span class="n">string</span> <span class="k">|</span> <span class="n">undefined</span>
+<span class="k">if</span> (mode <span class="k">===</span> <span class="s">'host'</span> <span class="k">&amp;&amp;</span> <span class="n">others</span>.<span class="n">length</span> <span class="k">&gt;</span> <span class="n">0</span>) error <span class="k">=</span> <span class="s">'taken'</span>
+<span class="k">else</span> <span class="k">if</span> (mode <span class="k">===</span> <span class="s">'join'</span> <span class="k">&amp;&amp;</span> <span class="n">others</span>.<span class="n">length</span> <span class="k">===</span> <span class="n">0</span>) error <span class="k">=</span> <span class="s">'not-found'</span>
+<span class="k">else</span> <span class="k">if</span> (<span class="n">others</span>.<span class="n">length</span> <span class="k">&gt;=</span> <span class="n">2</span>) error <span class="k">=</span> <span class="s">'full'</span>
+<span class="k">else</span> <span class="k">if</span> (<span class="n">others</span><span class="f">.some</span>(m <span class="k">=&gt;</span> <span class="n">m</span>.device <span class="k">===</span> <span class="n">me</span>.device)) error <span class="k">=</span> <span class="s">'same-device'</span>
 
-const [client, server] = Object.values(new WebSocketPair())
-if (error) {
+<span class="k">const</span> [<span class="n">client</span>, <span class="n">server</span>] <span class="k">=</span> <span class="n">Object</span><span class="f">.values</span>(<span class="k">new</span> <span class="f">WebSocketPair</span>())
+<span class="k">if</span> (error) {
   <span class="c">// Accept just long enough to tell the browser why; it can't read HTTP error codes on a WebSocket.</span>
-  server.accept()
-  server.send(JSON.stringify({ t: 'error', error }))
-  server.close(1008, error)
+  <span class="n">server</span><span class="f">.accept</span>()
+  <span class="n">server</span><span class="f">.send</span>(<span class="n">JSON</span><span class="f">.stringify</span>({ t<span class="k">:</span> <span class="s">'error'</span>, error }))
+  <span class="n">server</span><span class="f">.close</span>(<span class="n">1008</span>, error)
 }</code></pre>
     <aside class="note"><b>A small lesson.</b> A browser can’t see the status code of a refused WebSocket upgrade, so “that code is already taken” and “the server is down” look identical. Accepting the socket just long enough to say why fixes the error message.</aside>
 
@@ -86,17 +86,17 @@ if (error) {
     <h2>Sending a big file without running out of memory</h2>
     <p>Files and control messages share one ordered, reliable data channel. Control messages are small JSON (<code>offer</code>, <code>accept</code>, <code>file</code>, <code>done</code>, <code>received</code>, <code>cancel</code>); file contents travel as raw binary chunks of 64 KB.</p>
     <p>The naive sender reads the file and calls <code>send()</code> in a loop. That works until the file is bigger than the network is fast, and then the browser buffers everything you’ve sent but it hasn’t, and the tab runs out of memory. TransDrop reads each slice only when the channel has room:</p>
-<pre tabindex="0"><code>for (let offset = 0; offset &lt; files[i].size; offset += CHUNK) {
-  await p.drain()
-  const chunk = await files[i].slice(offset, offset + CHUNK).arrayBuffer() <span class="c">// read lazily, never the whole file</span>
-  if (t.status !== 'active') return
-  p.send(chunk)
+<pre tabindex="0"><code class="language-ts" data-file="frontend/src/net/network.ts"><span class="k">for</span> (<span class="k">let</span> offset <span class="k">=</span> <span class="n">0</span>; offset <span class="k">&lt;</span> files[i].size; offset <span class="k">+=</span> <span class="n">CHUNK</span>) {
+  <span class="k">await</span> <span class="n">p</span><span class="f">.drain</span>()
+  <span class="k">const</span> <span class="n">chunk</span> <span class="k">=</span> <span class="k">await</span> files[i]<span class="f">.slice</span>(offset, offset <span class="k">+</span> <span class="n">CHUNK</span>)<span class="f">.arrayBuffer</span>() <span class="c">// read lazily, never the whole file</span>
+  <span class="k">if</span> (<span class="n">t</span>.status <span class="k">!==</span> <span class="s">'active'</span>) <span class="k">return</span>
+  <span class="n">p</span><span class="f">.send</span>(chunk)
 }</code></pre>
-<pre tabindex="0"><code><span class="c">/** Waits until the channel has room, so a big file never piles up in memory. */</span>
-async drain() {
-  const ch = this.channel
-  while (ch &amp;&amp; ch.readyState === 'open' &amp;&amp; ch.bufferedAmount &gt; HIGH_WATER) {  <span class="c">// 8 MB</span>
-    await new Promise(resolve =&gt; { ch.addEventListener('bufferedamountlow', resolve, …) })  <span class="c">// fires at 1 MB</span>
+<pre tabindex="0"><code class="language-ts" data-file="frontend/src/net/peer.ts"><span class="c">/** Waits until the channel has room, so a big file never piles up in memory. */</span>
+async <span class="f">drain</span>() {
+  <span class="k">const</span> <span class="n">ch</span> <span class="k">=</span> <span class="n">this</span>.channel
+  <span class="k">while</span> (ch <span class="k">&amp;&amp;</span> <span class="n">ch</span>.readyState <span class="k">===</span> <span class="s">'open'</span> <span class="k">&amp;&amp;</span> <span class="n">ch</span>.bufferedAmount <span class="k">&gt;</span> <span class="n">HIGH_WATER</span>) {  <span class="c">// 8 MB</span>
+    <span class="k">await</span> <span class="k">new</span> <span class="n">Promise</span>(resolve <span class="k">=&gt;</span> { <span class="n">ch</span><span class="f">.addEventListener</span>(<span class="s">'bufferedamountlow'</span>, resolve, …) })  <span class="c">// fires at 1 MB</span>
   }
 }</code></pre>
     <p>Drop a file below to watch it happen. The slicing is real; the network is simulated, and nothing leaves this page. Pick something over 8 MB to see the sender pause while the buffer drains, and notice that the amount waiting in memory never grows with the file.</p>
@@ -113,9 +113,9 @@ async drain() {
 
     <h2>The other device is a stranger</h2>
     <p>A paired device is probably yours, but the receiver is written as if it might not be. The reassembler expects files strictly in order over an ordered channel and throws on anything else:</p>
-<pre tabindex="0"><code>chunk(data: ArrayBuffer) {
-  const file = this.files[this.index]
-  if (!file || this.got + data.byteLength &gt; file.size) throw new Error('Received more data than announced')
+<pre tabindex="0"><code class="language-ts" data-file="frontend/src/net/receiver.ts"><span class="f">chunk</span>(data: ArrayBuffer) {
+  <span class="k">const</span> <span class="n">file</span> <span class="k">=</span> <span class="n">this</span>.files[<span class="n">this</span>.index]
+  <span class="k">if</span> (<span class="k">!</span>file <span class="k">||</span> <span class="n">this</span>.got <span class="k">+</span> <span class="n">data</span>.byteLength <span class="k">&gt;</span> <span class="n">file</span>.size) <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">'Received more data than announced'</span>)
   …
 }</code></pre>
     <ul>
@@ -139,7 +139,7 @@ async drain() {
     </ul>
   </article>
 
-  <a class="next" href="../darkroom/"><span>Next chapter</span><strong>4 Darkroom</strong></a>
+  <a class="next" href="../darkroom/"><span>Next chapter</span><strong>5 Darkroom</strong></a>
   <footer class="foot"><a href="../../#contents">Contents</a><span>Jimil Prajapati</span></footer>
 </main>
 </body>

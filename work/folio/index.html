@@ -11,20 +11,20 @@
 <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../../assets/fonts/source-serif.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/site.css?v=1">
-<script type="module" src="../../assets/notes.js?v=1"></script>
+<link rel="stylesheet" href="../../assets/site.css?v=2">
+<script type="module" src="../../assets/notes.js?v=2"></script>
 </head>
 <body>
 <a class="skip" href="#notes">Skip to the notes</a>
 <header class="running-head scrolled">
   <a class="name" href="../../">Jimil Prajapati</a>
-  <span class="where">Chapter 2, Folio</span>
+  <span class="where">Chapter 1, Folio</span>
 </header>
 
 <main class="notes-page">
   <header class="opener">
-    <p class="chapter-num" aria-hidden="true">2</p>
-    <h1><span class="sr-only">Chapter 2: </span>Folio</h1>
+    <p class="chapter-num" aria-hidden="true">1</p>
+    <h1><span class="sr-only">Chapter 1: </span>Folio</h1>
     <p class="standfirst">A page that curls under your finger, on top of an EPUB engine that renders in a web view and was never built to curl.</p>
     <dl class="facts">
       <dt>Runs on</dt><dd>iPhone and iPad, iOS 26</dd>
@@ -48,10 +48,10 @@
       <li>Tell Readium to jump to the next page with no animation, underneath.</li>
       <li>Curl the snapshot away, revealing the real, live next page.</li>
     </ol>
-<pre tabindex="0"><code><span class="c">// Moving without animation under a snapshot overlay</span>
-let snapshot = host.snapshotPage()
-overlay.show(snapshot)
-await navigator.goForward(options: .none)</code></pre>
+<pre tabindex="0"><code class="language-swift" data-file="The idea, simplified from Folio/Engine/PageTurn/PageTurnEngine.swift"><span class="c">// Moving without animation under a snapshot overlay</span>
+<span class="k">let</span> snapshot <span class="k">=</span> host.<span class="f">snapshotPage</span>()
+overlay.<span class="f">show</span>(<span class="f">snapshot</span>)
+<span class="k">await</span> navigator.<span class="f">goForward</span>(<span class="f">options</span>:<span class="f"> .</span><span class="n">none</span>)</code></pre>
     <figure class="diagram">
       <svg viewBox="0 0 640 250" role="img" aria-label="Three layers. At the bottom, Readium's web view jumps straight to the next page. Above it, a snapshot of the old page curls away in a Metal shader. On top, gesture recognisers drive the curl.">
         <g fill="none" stroke="currentColor" stroke-width="1.25">
@@ -72,17 +72,17 @@ await navigator.goForward(options: .none)</code></pre>
 
     <h2>The curl</h2>
     <p>The page rolls around a cylinder. A SwiftUI <code>layerEffect</code> runs a Metal shader over the snapshot, and for every pixel it asks one question: where on the flat page did this pixel come from? With <code>d</code> as the pixel’s signed distance from the cylinder’s axis and <code>r</code> its radius:</p>
-<pre tabindex="0"><code><span class="c">// Back of the page, rolled over the top: nearest to the eye, so it wins.</span>
-if (d &lt; radius) {
-    float s = d &gt;= 0.0 ? radius * (pi - asin(d / radius)) : pi * radius - d;
-    float2 source = position + n * (s - d);
-    if (insidePage(source, size)) { <span class="c">/* paper colour, lit by the roll */</span> }
+<pre tabindex="0"><code class="language-cpp" data-file="Folio/Engine/PageTurn/PageCurl.metal"><span class="c">// Back of the page, rolled over the top: nearest to the eye, so it wins.</span>
+<span class="k">if</span> (d <span class="k">&lt;</span> radius) {
+    <span class="k">float</span> s <span class="k">=</span> d <span class="k">&gt;=</span> <span class="n">0.0</span> <span class="k">?</span> radius <span class="k">*</span> (pi <span class="k">-</span> <span class="f">asin</span>(d <span class="k">/</span> radius)) <span class="k">:</span> pi <span class="k">*</span> radius <span class="k">-</span> d;
+    float2 source <span class="k">=</span> position <span class="k">+</span> n <span class="k">*</span> (s <span class="k">-</span> d);
+    <span class="k">if</span> (<span class="f">insidePage</span>(source, size)) {<span class="c"> /* paper colour, lit by the roll */</span> }
 }
 <span class="c">// Front of the page on the near half of the roll, darkening as it turns away from the light.</span>
-if (d &gt;= 0.0 &amp;&amp; d &lt;= radius) {
-    float s = radius * asin(d / radius);
-    float2 source = position + n * (s - d);
-    <span class="c">/* sample the page at source, shaded */</span>
+<span class="k">if</span> (d <span class="k">&gt;=</span> <span class="n">0.0</span> <span class="k">&amp;&amp;</span> d <span class="k">&lt;=</span> radius) {
+    <span class="k">float</span> s <span class="k">=</span> radius <span class="k">*</span> <span class="f">asin</span>(d <span class="k">/</span> radius);
+    float2 source <span class="k">=</span> position <span class="k">+</span> n <span class="k">*</span> (s <span class="k">-</span> d);
+<span class="c">    /* sample the page at source, shaded */</span>
 }</code></pre>
     <p><code>asin</code> unrolls the arc: a point on the cylinder at height <code>d</code> has travelled <code>r·asin(d/r)</code> along the paper. Past the top of the roll, the paper comes back over, face down, which is the first branch. Everything beyond that is the next page, darkened by a soft shadow the roll casts on it.</p>
     <p>The harder part is where the cylinder goes. Paper folds along the perpendicular bisector between the point you grabbed and where your finger is now, so a corner pulled down and across folds diagonally. Three details make it feel like paper:</p>
@@ -91,13 +91,13 @@ if (d &gt;= 0.0 &amp;&amp; d &lt;= radius) {
       <li>The axis shifts by π·r/2, so the grabbed corner, once rolled over, lands exactly under your finger.</li>
       <li>The page is held at the spine. The lifted point can’t get further from the spine than the page is wide, until the very end of the turn, when that reach grows with the fourth power of progress and the page swings clear.</li>
     </ul>
-<pre tabindex="0"><code>let spine = CGPoint(x: 0, y: grab.y)
-let reach = width * (1 + 0.6 * pow(progress, 4))
+<pre tabindex="0"><code class="language-swift" data-file="Folio/Engine/PageTurn/CurlEffect.swift"><span class="k">let</span> spine <span class="k">=</span> <span class="f">CGPoint</span>(<span class="f">x</span>:<span class="f"> </span><span class="n">0</span><span class="f">, y</span>:<span class="f"> grab.y</span>)
+<span class="k">let</span> reach <span class="k">=</span> width <span class="k">*</span> (<span class="n">1</span> <span class="k">+</span> <span class="n">0.6</span> <span class="k">*</span> <span class="f">pow</span>(<span class="f">progress, </span><span class="n">4</span>))
 <span class="c">// … clamp the lifted point to `reach` from the spine …</span>
-let normal = CGPoint(x: delta.x / distance, y: delta.y / distance)
-let radius = min(max(24, width * 0.09), max(1, distance / .pi))
-let shift = .pi * radius / 2
-let origin = CGPoint(x: middle.x - normal.x * shift, y: middle.y - normal.y * shift)</code></pre>
+<span class="k">let</span> normal <span class="k">=</span> <span class="f">CGPoint</span>(<span class="f">x</span>:<span class="f"> delta.x </span><span class="k">/</span><span class="f"> distance, y</span>:<span class="f"> delta.y </span><span class="k">/</span><span class="f"> distance</span>)
+<span class="k">let</span> radius <span class="k">=</span> <span class="f">min</span>(<span class="f">max</span>(<span class="n">24</span><span class="f">, width </span><span class="k">*</span><span class="f"> </span><span class="n">0.09</span>)<span class="f">, max</span>(<span class="n">1</span><span class="f">, distance </span><span class="k">/</span><span class="f"> .</span><span class="n">pi</span>))
+<span class="k">let</span> shift <span class="k">=</span> .<span class="n">pi</span> <span class="k">*</span> radius <span class="k">/</span> <span class="n">2</span>
+<span class="k">let</span> origin <span class="k">=</span> <span class="f">CGPoint</span>(<span class="f">x</span>:<span class="f"> middle.x </span><span class="k">-</span><span class="f"> normal.x </span><span class="k">*</span><span class="f"> shift, y</span>:<span class="f"> middle.y </span><span class="k">-</span><span class="f"> normal.y </span><span class="k">*</span><span class="f"> shift</span>)</code></pre>
     <aside class="note"><b>On this site.</b> The <a href="../../">cover</a> is this shader and this geometry ported to WebGL, with a marbled endpaper on its back instead of plain paper. <code>tests/lib.test.js</code> checks that the grabbed corner lands under the pointer.</aside>
     <p>Metal compiles a shader the first time it’s used, which would stall the first turn of every session. Folio compiles it while the book opens. In debug builds, a display-link monitor logs every turn’s frame count, its longest gap and how many frames took over 25 ms, so a hitch shows up as a number rather than a feeling.</p>
 
@@ -108,7 +108,7 @@ let origin = CGPoint(x: middle.x - normal.x * shift, y: middle.y - normal.y * sh
     <p>CBZ files open through Readium’s comic support. CBR and CB7 can’t, so Folio repacks them into CBZ at import using the libarchive that ships inside the iOS SDK. The SDK has no header for it, so Folio declares the few functions it needs in its own module map.</p>
     <p>Pages decode off the main thread in an actor with a 160 MB cache. There are three layouts (single page, two-page spreads on iPad and in landscape, and one long scroll for webtoons) and two directions, so manga reads right to left. Both are saved per series.</p>
     <p>Double-tap zooms to the panel you tapped, with no machine learning involved:</p>
-<pre tabindex="0"><code><span class="c">/// Finds the panel around a point on a comic page, for double-tap zoom. Panels are islands of art in a sea of</span>
+<pre tabindex="0"><code class="language-swift" data-file="Folio/Core/Comics/PanelFinder.swift"><span class="c">/// Finds the panel around a point on a comic page, for double-tap zoom. Panels are islands of art in a sea of</span>
 <span class="c">/// gutter, the page's own background colour: flood the art from the tap and take its bounds. Returns nil when</span>
 <span class="c">/// the tap lands in a gutter or the island is implausible as a panel, so the caller zooms on the point instead.</span></code></pre>
     <p>The page is sampled down to 256 pixels on a side. The background is the median colour of its border. From the tap, a flood fill collects every connected pixel that isn’t background, and the bounds of that island are the panel. If the tap lands in a speech balloon, which is background-coloured but enclosed by art, it steps out to the art around it. Anything smaller than 8% or larger than 85% of the page isn’t believed.</p>
@@ -117,28 +117,28 @@ let origin = CGPoint(x: middle.x - normal.x * shift, y: middle.y - normal.y * sh
     <p>Folio has no backend. The library database (reading positions, highlights, bookmarks, saved words, reading sessions and shelves) is SwiftData mirrored to the reader’s private CloudKit database. The books themselves travel separately, as files in iCloud Drive › Folio, so you can see them in the Files app. Two channels that arrive at different times, on devices that were offline while you read, make three problems.</p>
     <h3>The same book, imported twice</h3>
     <p>Import a book on your phone and your iPad before they’ve synced, and both databases now hold a record for it. When they meet, each device has to delete one copy, and if they pick different ones, each deletes the other’s and you lose both. The deduplicator makes every device pick the same survivor:</p>
-<pre tabindex="0"><code><span class="c">/// Merges records that arrive twice through sync: the same book imported on two devices before their</span>
+<pre tabindex="0"><code class="language-swift" data-file="Folio/Core/Sync/LibraryDeduplicator.swift"><span class="c">/// Merges records that arrive twice through sync: the same book imported on two devices before their</span>
 <span class="c">/// databases met, or a tag created on both. Every device picks the same survivor (earliest added, then id),</span>
 <span class="c">/// so they converge instead of deleting each other's copy.</span>
-struct LibraryDeduplicator {</code></pre>
+<span class="k">struct</span> <span class="f">LibraryDeduplicator</span> {</code></pre>
     <p>Before the duplicate is deleted, everything hanging off it moves to the survivor: highlights, bookmarks, reading sessions and saved words are combined, shelves and tags are unioned, and the reading position follows the most recent change on either device:</p>
-<pre tabindex="0"><code><span class="c">// The latest change wins: a page turned, or a book marked finished or unread, on either device.</span>
-if duplicate.readingStateDate &gt; keeper.readingStateDate {
-    keeper.progression = duplicate.progression
-    keeper.lastLocatorJSON = duplicate.lastLocatorJSON
-    …
+<pre tabindex="0"><code class="language-swift" data-file="Folio/Core/Sync/LibraryDeduplicator.swift"><span class="c">// The latest change wins: a page turned, or a book marked finished or unread, on either device.</span>
+<span class="k">if</span> duplicate.readingStateDate <span class="k">&gt;</span> keeper.readingStateDate {
+    keeper.progression <span class="k">=</span> duplicate.progression
+    keeper.lastLocatorJSON <span class="k">=</span> duplicate.lastLocatorJSON
+    <span class="k">…</span>
 }</code></pre>
     <p> Checking for duplicates reads the whole library, so it runs on its own context off the main thread, and the merge only runs when there’s something to merge.</p>
     <h3>Files that arrive before their records</h3>
     <p>On a fresh install, iCloud Drive can deliver a book file minutes before CloudKit delivers the record that describes it. Importing that file as new would create a second copy, which the deduplicator would then have to clean up. So the transfer planner holds stray files until the library has heard from iCloud at least once this launch:</p>
-<pre tabindex="0"><code><span class="c">/// The library hasn't heard from iCloud yet this launch. A book file with no record may only be waiting</span>
+<pre tabindex="0"><code class="language-swift" data-file="Folio/Core/Sync/CloudTransferPlanner.swift"><span class="c">/// The library hasn't heard from iCloud yet this launch. A book file with no record may only be waiting</span>
 <span class="c">/// for its record, and importing it now would make a second copy, so it waits too.</span>
-var holdsStrays = false</code></pre>
+<span class="k">var</span> holdsStrays <span class="k">=</span> <span class="n">false</span></code></pre>
     <h3>Remembering nothing</h3>
     <p>The planner decides what to upload and download by comparing what the library has with what iCloud holds, each time, from scratch:</p>
-<pre tabindex="0"><code><span class="c">/// Decides what moves between this device and iCloud, from what the library has and what iCloud holds. Nothing is</span>
+<pre tabindex="0"><code class="language-swift" data-file="Folio/Core/Sync/CloudTransferPlanner.swift"><span class="c">/// Decides what moves between this device and iCloud, from what the library has and what iCloud holds. Nothing is</span>
 <span class="c">/// remembered between passes, so a file deleted from iCloud goes back up and an interrupted download resumes.</span>
-nonisolated enum CloudTransferPlanner {</code></pre>
+<span class="k">nonisolated</span> <span class="k">enum</span> <span class="f">CloudTransferPlanner</span> {</code></pre>
     <p>No queue to corrupt, no “already uploaded” flag to go stale. A pure function from two snapshots to a plan is also easy to test, which matters for the part of an app that can lose someone’s library. It carries a policy, and the policy is where the judgement lives: books being read on any device download everywhere without asking; a book whose download you removed by hand stays in iCloud; comics stay off iCloud unless you turn on Upload Comics, because a few of them would fill a 5 GB plan, after which books would stop syncing too.</p>
     <aside class="note"><b>Fallback.</b> If the CloudKit store won’t open at launch, the library opens on the device instead of not opening, and the reason goes to a sync log you can read in Settings.</aside>
 
@@ -157,7 +157,7 @@ nonisolated enum CloudTransferPlanner {</code></pre>
     </ul>
   </article>
 
-  <a class="next" href="../transdrop/"><span>Next chapter</span><strong>3 TransDrop</strong></a>
+  <a class="next" href="../marquee/"><span>Next chapter</span><strong>2 Marquee</strong></a>
   <footer class="foot"><a href="../../#contents">Contents</a><span>Jimil Prajapati</span></footer>
 </main>
 </body>

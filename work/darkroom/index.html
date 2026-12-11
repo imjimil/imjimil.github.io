@@ -11,20 +11,20 @@
 <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../../assets/fonts/source-serif.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/site.css?v=1">
-<script type="module" src="../../assets/notes.js?v=1"></script>
+<link rel="stylesheet" href="../../assets/site.css?v=2">
+<script type="module" src="../../assets/notes.js?v=2"></script>
 </head>
 <body>
 <a class="skip" href="#notes">Skip to the notes</a>
 <header class="running-head scrolled">
   <a class="name" href="../../">Jimil Prajapati</a>
-  <span class="where">Chapter 4, Darkroom</span>
+  <span class="where">Chapter 5, Darkroom</span>
 </header>
 
 <main class="notes-page">
   <header class="opener">
-    <p class="chapter-num" aria-hidden="true">4</p>
-    <h1><span class="sr-only">Chapter 4: </span>Darkroom</h1>
+    <p class="chapter-num" aria-hidden="true">5</p>
+    <h1><span class="sr-only">Chapter 5: </span>Darkroom</h1>
     <p class="standfirst">Two thousand bookmarked slideshows, saved at full resolution, in a browser tab you can close at any moment without losing your place.</p>
     <dl class="facts">
       <dt>Runs on</dt><dd>Desktop and phone browsers</dd>
@@ -41,18 +41,18 @@
 
     <h2>One question, one place</h2>
     <p>Everything rests on a ledger: a record per post, kept in IndexedDB, saying whether it was saved, turned out to be a video, or failed. The ledger’s module is pure functions, with no network, no storage and no React, and its header says what it’s for:</p>
-<pre tabindex="0"><code><span class="c">// The ledger is the one place that answers "is this post already handled?".</span>
+<pre tabindex="0"><code class="language-ts" data-file="client/src/services/ledger.ts"><span class="c">// The ledger is the one place that answers "is this post already handled?".</span>
 <span class="c">// Everything the UI shows — what's new, what's saved, what failed — is</span>
 <span class="c">// derived from (loaded links) × (ledger). No snapshots, no cursors.</span></code></pre>
     <p>The queue isn’t stored anywhere. It’s computed: the posts you picked, minus the ones that are settled.</p>
-<pre tabindex="0"><code><span class="c">/** Done and video posts never need another request. Failed ones do. */</span>
-export function isSettled(record: PostRecord | undefined): boolean {
-  return record?.status === 'done' || record?.status === 'video';
+<pre tabindex="0"><code class="language-ts" data-file="client/src/services/ledger.ts"><span class="c">/** Done and video posts never need another request. Failed ones do. */</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">isSettled</span>(record<span class="k">:</span> <span class="f">PostRecord</span> <span class="k">|</span> <span class="n">undefined</span>)<span class="k">:</span> <span class="n">boolean</span> {
+  <span class="k">return</span> <span class="n">record</span>?.status <span class="k">===</span> <span class="s">'done'</span> <span class="k">||</span> <span class="n">record</span>?.status <span class="k">===</span> <span class="s">'video'</span>;
 }
 
 <span class="c">/** The queue: picked posts that aren't settled, minus any to skip this run. */</span>
-export function pendingLinks(links: ParsedLink[], ledger: Ledger, skip?: ReadonlySet&lt;string&gt;): ParsedLink[] {
-  return links.filter((l) =&gt; !isSettled(ledger[l.id]) &amp;&amp; !skip?.has(l.id));
+<span class="k">export</span> <span class="k">function</span> <span class="f">pendingLinks</span>(links<span class="k">:</span> <span class="f">ParsedLink</span>[], ledger<span class="k">:</span> <span class="f">Ledger</span>, skip<span class="k">?:</span> <span class="f">ReadonlySet</span>&lt;<span class="n">string</span>&gt;)<span class="k">:</span> <span class="f">ParsedLink</span>[] {
+  <span class="k">return</span> <span class="n">links</span><span class="f">.filter</span>((l) <span class="k">=&gt;</span> <span class="k">!</span><span class="f">isSettled</span>(ledger[<span class="n">l</span>.id]) <span class="k">&amp;&amp;</span> <span class="k">!</span><span class="n">skip</span><span class="f">?.has</span>(<span class="n">l</span>.id));
 }</code></pre>
     <p>Because nothing else is stored, there’s nothing to get out of step. Change a filter halfway through (add your likes, narrow it to the last 90 days) and the next post the downloader takes already reflects it.</p>
 
@@ -76,42 +76,42 @@ export function pendingLinks(links: ParsedLink[], ledger: Ledger, skip?: Readonl
         </g>
       </svg>
     </figure>
-<pre tabindex="0"><code><span class="c">// Three posts at a time, each start to finish:</span>
+<pre tabindex="0"><code class="language-ts" data-file="client/src/services/downloader.ts"><span class="c">// Three posts at a time, each start to finish:</span>
 <span class="c">//   look up → download every image → save → record in ledger.</span>
 <span class="c">// A post is recorded only when its outcome is final, so pausing, closing the</span>
 <span class="c">// tab or a crash leaves it pending and it is simply picked up next time.</span></code></pre>
     <p>That one rule is the whole resume story. There’s no “in progress” state that could be left behind by a crash, so there’s no recovery code. A half-saved post is just a pending post, and the next run saves it again.</p>
     <p>Three workers pulling from one computed queue could take the same post. They can’t, because claiming happens without an <code>await</code> in it, and JavaScript runs one piece of synchronous code at a time:</p>
-<pre tabindex="0"><code><span class="c">// Claiming is synchronous, so two workers can never take the same post.</span>
-const claim = (): ParsedLink | null =&gt; {
-  const next = pendingLinks(opts.getLinks(), opts.getLedger(), claimed)[0] ?? null;
-  if (next) claimed.add(next.id);
-  return next;
+<pre tabindex="0"><code class="language-ts" data-file="client/src/services/downloader.ts"><span class="c">// Claiming is synchronous, so two workers can never take the same post.</span>
+<span class="k">const</span> <span class="f">claim</span> <span class="k">=</span> ()<span class="k">:</span> <span class="f">ParsedLink</span> <span class="k">|</span> <span class="n">null</span> <span class="k">=&gt;</span> {
+  <span class="k">const</span> <span class="n">next</span> <span class="k">=</span> <span class="f">pendingLinks</span>(<span class="n">opts</span><span class="f">.getLinks</span>(), <span class="n">opts</span><span class="f">.getLedger</span>(), claimed)[<span class="n">0</span>] <span class="k">??</span> <span class="n">null</span>;
+  <span class="k">if</span> (next) <span class="n">claimed</span><span class="f">.add</span>(<span class="n">next</span>.id);
+  <span class="k">return</span> next;
 };</code></pre>
     <aside class="note"><b>No lock.</b> A mutex in single-threaded JavaScript is usually a sign that an <code>await</code> crept in between reading and writing. Keeping the claim synchronous is the lock.</aside>
 
     <h2>Six months later</h2>
     <p>Drop a new export next to the old one and Darkroom compares them, so you only download what’s new. The obvious version (new minus old) has a quiet bug: a post that failed last time is in both exports, so it would be skipped forever. The ledger is the safety net:</p>
-<pre tabindex="0"><code><span class="c">/**
- * Drop posts the older export already had. Safety net: a post this device
- * knows failed before is kept, so a failed download can't hide behind the
- * baseline forever.
- */</span>
-export function excludeBaseline(links: ParsedLink[], ids: Set&lt;string&gt; | null, ledger: Ledger): ParsedLink[] {
-  if (!ids) return links;
-  return links.filter((l) =&gt; !ids.has(l.id) || ledger[l.id]?.status === 'failed');
+<pre tabindex="0"><code class="language-ts" data-file="client/src/services/ledger.ts"><span class="c">/**</span>
+<span class="c"> * Drop posts the older export already had. Safety net: a post this device</span>
+<span class="c"> * knows failed before is kept, so a failed download can't hide behind the</span>
+<span class="c"> * baseline forever.</span>
+<span class="c"> */</span>
+<span class="k">export</span> <span class="k">function</span> <span class="f">excludeBaseline</span>(links<span class="k">:</span> <span class="f">ParsedLink</span>[], ids<span class="k">:</span> <span class="f">Set</span>&lt;<span class="n">string</span>&gt; <span class="k">|</span> <span class="n">null</span>, ledger<span class="k">:</span> <span class="f">Ledger</span>)<span class="k">:</span> <span class="f">ParsedLink</span>[] {
+  <span class="k">if</span> (<span class="k">!</span>ids) <span class="k">return</span> links;
+  <span class="k">return</span> <span class="n">links</span><span class="f">.filter</span>((l) <span class="k">=&gt;</span> <span class="k">!</span><span class="n">ids</span><span class="f">.has</span>(<span class="n">l</span>.id) <span class="k">||</span> ledger[<span class="n">l</span>.id]?.status <span class="k">===</span> <span class="s">'failed'</span>);
 }</code></pre>
     <p>Bookmarks and likes are compared separately, too. A post you only liked last time but have bookmarked now counts as new, because you chose not to download your likes back then.</p>
 
     <h2>Two ways to save</h2>
     <p>On desktop Chrome and Edge, Darkroom asks for a folder and writes each photo straight into it. Every ten posts, and whenever the run stops, it also writes <code>manifest.json</code>, a copy of the ledger, into that folder. A new browser, or a cleared IndexedDB, can pick the same folder and carry on without downloading anything twice.</p>
     <p>Everywhere else, including phones, photos collect in a ZIP in memory, saved as numbered parts. A part closes at about 80 MB, which keeps a phone inside its memory budget. Pausing, finishing or an error all save whatever is staged:</p>
-<pre tabindex="0"><code>} finally {
+<pre tabindex="0"><code class="language-ts" data-file="client/src/services/downloader.ts">} <span class="k">finally</span> {
   <span class="c">// Pause, finish or error: anything staged in the ZIP gets saved now.</span>
-  if (zip &amp;&amp; zip.stagedCount &gt; 0) {
-    await opts.commit(await zip.save(opts.nextZipPart()));
+  <span class="k">if</span> (zip <span class="k">&amp;&amp;</span> <span class="n">zip</span>.stagedCount <span class="k">&gt;</span> <span class="n">0</span>) {
+    <span class="k">await</span> <span class="n">opts</span><span class="f">.commit</span>(<span class="k">await</span> <span class="n">zip</span><span class="f">.save</span>(<span class="n">opts</span><span class="f">.nextZipPart</span>()));
   }
-  if (folder) await folder.writeManifest(opts.getLedger());
+  <span class="k">if</span> (folder) <span class="k">await</span> <span class="n">folder</span><span class="f">.writeManifest</span>(<span class="n">opts</span><span class="f">.getLedger</span>());
 }</code></pre>
     <p>Posts in a ZIP part are recorded only once that part is saved. Otherwise a crash between “recorded” and “saved” would mark photos as kept that never reached the disk.</p>
 
@@ -134,7 +134,7 @@ export function excludeBaseline(links: ParsedLink[], ids: Set&lt;string&gt; | nu
     <p>The lookup depends on a third-party service, which is the one part I don’t control. If TikWM went away, Darkroom would stop working the same day. The ledger, the downloader and both ways of saving don’t care where links come from, so a replacement only touches one module, but it’s still a dependency I’d rather not have.</p>
   </article>
 
-  <a class="next" href="../portfolio-watcher/"><span>Next chapter</span><strong>5 Portfolio Watcher</strong></a>
+  <a class="next" href="../portfolio-watcher/"><span>Next chapter</span><strong>6 Portfolio Watcher</strong></a>
   <footer class="foot"><a href="../../#contents">Contents</a><span>Jimil Prajapati</span></footer>
 </main>
 </body>
