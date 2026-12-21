@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FluxMetric: a budget with a friend in it</title>
+<meta name="description" content="FluxMetric is a budgeting app for iPhone with a friend in it. Flux shows what you have left for today, answers questions about your money in plain words, and asks before he changes anything.">
+<meta name="theme-color" content="#F3F7EE" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141614" media="(prefers-color-scheme: dark)">
+<meta property="og:title" content="FluxMetric: a budget with a friend in it">
+<meta property="og:description" content="Flux shows what you have left for today, answers questions about your money, and asks before he changes anything.">
+<meta property="og:image" content="https://imjimil.github.io/fluxmetric/img/og.jpg">
+<meta property="og:url" content="https://imjimil.github.io/fluxmetric/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preload" href="fonts/ArchivoExpanded-ExtraBold.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="landing.css">
+<script>document.documentElement.classList.add("js")</script>
+<script src="landing.js" defer></script>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="apple" viewBox="0 0 24 24"><path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></symbol>
+</svg>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav-wrap">
+  <nav class="nav" aria-label="Main">
+    <a class="brand" href="./"><img src="icon.png" alt="" width="30" height="30">FluxMetric</a>
+    <div class="links">
+      <a href="#ask">Ask Flux</a>
+      <a href="#tour">Features</a>
+      <a href="#privacy">Privacy</a>
+      <a href="support/">Support</a>
+    </div>
+    <a class="button small" href="https://testflight.apple.com/join/Fx61C9zB">Join the beta</a>
+  </nav>
+</header>
+
+<main id="main">
+
+<section class="hero">
+  <div class="hero-copy">
+    <p class="say">Hi, I’m Flux.</p>
+    <h1>A budget with a friend in&nbsp;it.</h1>
+    <p class="lede">FluxMetric shows what you have left for today, answers questions about your money in plain words, and never changes a thing without asking you first.</p>
+    <div class="get">
+      <a class="button" href="https://testflight.apple.com/join/Fx61C9zB"><svg aria-hidden="true"><use href="#apple"/></svg>Try it on TestFlight</a>
+      <small>Coming soon to the App Store. For iPhone.</small>
+    </div>
+  </div>
+
+  <figure class="hero-device">
+    <button class="flux-live perch" type="button" data-mood="pleased" aria-label="Flux. Tap to say hi."></button>
+    <div class="phone"><div class="screen"><img src="img/today.jpg" width="690" height="1500" alt="Today in FluxMetric: $2,633 spent in December of $3,340, about $29 a day for the 12 days left, with Flux pointing out that bills are 63% of spending."></div></div>
+  </figure>
+</section>
+
+<section class="ask" id="ask">
+  <div class="ask-inner">
+    <div class="intro">
+      <h2>Ask him anything about your money.</h2>
+      <p>Flux answers from your own numbers, and shows you the transactions behind every answer. Try one.</p>
+      <div class="questions" role="group" aria-label="Questions to ask Flux">
+        <button class="question on" data-q="0">How much did I spend on dining?</button>
+        <button class="question" data-q="1">How much can I spend today?</button>
+        <button class="question" data-q="2">Where can I cut back?</button>
+        <button class="question" data-q="3">Can you set a dining budget for me?</button>
+      </div>
+    </div>
+    <div class="chat" aria-live="polite">
+      <p class="me" id="asked">How much did I spend on dining this month?</p>
+      <div class="reply">
+        <span class="flux-live small" data-mood="curious" aria-hidden="true"></span>
+        <div class="bubble" id="answer">You’ve spent $140.52 on dining this month, $13.81 more than by this point last month.</div>
+      </div>
+      <div class="confirm" id="confirm" hidden>
+        <p>Set the Dining budget to $130.00 a month (now $250.00).</p>
+        <div><button class="button tiny" data-act="yes">Confirm</button><button class="button tiny quiet" data-act="no">Not now</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="tour" id="tour" aria-label="Features">
+  <div class="tour-inner">
+    <ol class="steps">
+      <li class="step on">
+        <h2>Know what’s left, every day.</h2>
+        <p>Today leads with what you’ve spent this month and what that leaves you per day, with bills and goals already counted. One clear figure, no maths.</p>
+        <img class="inline" src="img/today.jpg" width="690" height="1500" alt="Today, with spending for the month and a daily figure." loading="lazy">
+      </li>
+      <li class="step">
+        <h2>See where it all goes.</h2>
+        <p>Insights compares this month with the last, shows your pace, your habits and your biggest expenses, and switches to the whole year in a tap.</p>
+        <img class="inline" src="img/stats0.jpg" width="690" height="1500" alt="Insights: $2,633 spent so far, $1,728 more than the same days of November, with Flux explaining that most of it was rent." loading="lazy">
+      </li>
+      <li class="step">
+        <h2>Plan without the maths.</h2>
+        <p>Set a monthly budget and limits for the categories you care about. Bills and repeat payments are counted for you, so nothing catches you off guard.</p>
+        <img class="inline" src="img/plan.jpg" width="690" height="1500" alt="Plan: $307.32 left to spend, about $29 a day for the 12 days left." loading="lazy">
+      </li>
+      <li class="step">
+        <h2>Save for the things you want.</h2>
+        <p>Make a goal, move money towards it, or let auto-save do it each month. Flux tells you how much a month gets you there on time.</p>
+        <img class="inline" src="img/goals.jpg" width="690" height="1500" alt="Goals: $11,950 saved across a Japan trip, an emergency fund and a new laptop." loading="lazy">
+      </li>
+      <li class="step">
+        <h2>Every payment, sorted.</h2>
+        <p>Search any payee, category or amount. Import an export from your bank, and Flux sorts what it left unlabelled, the way you sorted it before.</p>
+        <img class="inline" src="img/activity.jpg" width="690" height="1500" alt="Activity: payments by week, with Flux offering to sort four general payments." loading="lazy">
+      </li>
+      <li class="step">
+        <h2>All your accounts in one place.</h2>
+        <p>Chequing, savings and credit cards, with your net worth on top and transfers between them.</p>
+        <img class="inline" src="img/accounts.jpg" width="690" height="1500" alt="Accounts: a net worth of $27,396 with cash, savings and a credit card." loading="lazy">
+      </li>
+    </ol>
+    <div class="stage" aria-hidden="true">
+      <div class="phone"><div class="screen deck">
+        <img class="on" src="img/today.jpg" width="690" height="1500" alt="">
+        <img src="img/stats0.jpg" width="690" height="1500" alt="" loading="lazy">
+        <img src="img/plan.jpg" width="690" height="1500" alt="" loading="lazy">
+        <img src="img/goals.jpg" width="690" height="1500" alt="" loading="lazy">
+        <img src="img/activity.jpg" width="690" height="1500" alt="" loading="lazy">
+        <img src="img/accounts.jpg" width="690" height="1500" alt="" loading="lazy">
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<section class="asks">
+  <div class="phone"><div class="screen"><img src="img/flux.jpg" width="690" height="1500" alt="Flux suggesting a dining budget of $130 a month, with Confirm and Not now buttons." loading="lazy"></div></div>
+  <div class="asks-copy">
+    <h2>He asks before he changes a&nbsp;thing.</h2>
+    <p>Flux can set a limit, create a goal or sort your payments. Each time, he shows you exactly what will change and waits for your tap.</p>
+    <p class="toast" aria-hidden="true">Dining budget set to $130 <span>Undo</span></p>
+    <p>And if you change your mind, every change has an Undo.</p>
+  </div>
+</section>
+
+<section class="night">
+  <div class="intro">
+    <h2>Just as good after dark.</h2>
+    <p>A dark mode designed on its own, in soft graphite rather than black. Drag to compare.</p>
+  </div>
+  <figure class="compare">
+    <div class="phone"><div class="screen compare-frame" style="--split: 50%">
+      <img src="img/today.jpg" width="690" height="1500" alt="Today in light mode" loading="lazy">
+      <img class="dark" src="img/today_dark.jpg" width="690" height="1500" alt="Today in dark mode" loading="lazy">
+      <span class="handle" aria-hidden="true"></span>
+      <input type="range" min="0" max="100" value="50" aria-label="Compare light and dark mode">
+    </div></div>
+  </figure>
+</section>
+
+<section class="privacy" id="privacy">
+  <div class="intro">
+    <h2>Your money is your business.</h2>
+    <p>Flux uses Apple Intelligence on your iPhone whenever it can. FluxMetric has no ads and no tracking, and your budget never changes without your tap. <a href="privacy/">Read the privacy policy</a>.</p>
+  </div>
+  <dl class="promises">
+    <div><dt>No ads, no tracking</dt><dd>No advertising, analytics or tracking code. Nothing about you is sold or shared.</dd></div>
+    <div><dt>You stay in charge</dt><dd>Flux shows every change before he makes it, and every change can be undone.</dd></div>
+    <div><dt>Delete it all, any time</dt><dd>Delete your account in Profile, and your data and login are removed.</dd></div>
+  </dl>
+</section>
+
+<section class="details">
+  <h2>And the little things.</h2>
+  <dl>
+    <div><dt>Scan a receipt</dt><dd>Point the camera at a receipt, and the amount, place and date fill themselves in.</dd></div>
+    <div><dt>Bring your history</dt><dd>Import a CSV export from your bank, and pick up where you left off.</dd></div>
+    <div><dt>Bills, remembered</dt><dd>Repeat payments are spotted for you, with a gentle reminder before one is due.</dd></div>
+    <div><dt>On your Home Screen</dt><dd>Widgets show what’s left for today without opening the app.</dd></div>
+    <div><dt>Face ID lock</dt><dd>Keep your numbers to yourself, even when someone borrows your phone.</dd></div>
+    <div><dt>Sign in your way</dt><dd>Sign in with Apple, Google or email.</dd></div>
+  </dl>
+</section>
+
+<section class="closing" id="get">
+  <img src="icon.png" alt="" width="112" height="112">
+  <h2>Say hi to Flux.</h2>
+  <p>A budget with a friend in it, for iPhone.</p>
+  <a class="button" href="https://testflight.apple.com/join/Fx61C9zB"><svg aria-hidden="true"><use href="#apple"/></svg>Try it on TestFlight</a>
+  <small>Coming soon to the App Store.</small>
+</section>
+
+</main>
+
+<footer class="site">
+  <span>FluxMetric</span>
+  <p>Figures shown are sample data.</p>
+  <a href="support/">Support</a>
+  <a href="privacy/">Privacy Policy</a>
+  <a href="terms/">Terms of Use</a>
+  <a href="../">Made by Jimil Prajapati</a>
+</footer>
+
+</body>
+</html>
