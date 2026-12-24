@@ -1,11 +1,10 @@
 // The map: puts geo.js on screen. The list of links in the HTML is the map without JavaScript.
 import * as G from "./geo.js";
-import { IDS, LAYOUTS } from "./atlas.js";
+import { IDS, INKS as NAMES, LAYOUTS, PREFERRED } from "./atlas.js";
 
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 const SVG = "http://www.w3.org/2000/svg";
 const WIDTHS = [75, 85, 95, 105, 115, 125];
-const NAMES = ["pink", "marigold", "green", "blue"];
 const store = {
   get: (k) => { try { return JSON.parse(sessionStorage.getItem(k)); } catch { return null; } },
   set: (k, v) => { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode: nothing to remember */ } },
@@ -250,7 +249,7 @@ export async function startMap(map) {
   const seen = store.get("inks");
   const known = seen && IDS.map((id) => NAMES.indexOf(seen[id]));
   if (known || still.matches || document.hidden) {
-    colour = known && known.every((c) => c >= 0) ? known : G.solve(adj, 4).colour;
+    colour = known && known.every((c) => c >= 0) ? known : G.solve(adj, 4, PREFERRED[layout]).colour;
     paint(colour); resolve(); rest(); remember();
   } else {
     // An order in which colouring on arrival, for good, runs out of four colours.
@@ -268,7 +267,7 @@ export async function startMap(map) {
       say(`Coloured one at a time, on arrival, this map needed ${used === 5 ? "five" : used}. With hindsight, four.`);
       await new Promise((r) => setTimeout(r, 750));
     } else rest();
-    paint(G.solve(adj, 4, online.map((c) => (c > 3 ? -1 : c))).colour);
+    paint(G.solve(adj, 4, PREFERRED[layout]).colour);
     remember();
   }
   map.classList.add("ready");

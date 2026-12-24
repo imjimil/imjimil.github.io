@@ -1,0 +1,66 @@
+<!--{
+"name": "Graph colouring",
+"title": "Colouring a map you cannot see yet",
+"description": "Two online graph colouring algorithms, the ten-territory strip that beats one of them, and a claim of mine that only held for sparse graphs.",
+"standfirst": "Territories arrive one at a time. Each must be coloured the moment it appears, for good. How much does that cost, compared with waiting to see the whole map?",
+"facts": "Research I started at Concordia in 2023 and rebuilt from scratch in 2026, in JavaScript with no dependencies. <a href=\"https://graphvisual-ashy.vercel.app\">Open the laboratory</a> or <a href=\"https://github.com/imjimil/graphvisual\">read the source</a>."
+}-->
+<p>Take a strip of ten territories in a row, each touching only the one before and the one after. Two colours are plenty: alternate them. Now reveal the ten in an order I choose, and make an algorithm commit to a colour each time. I can force a good algorithm to use five.</p>
+
+<figure class="land blue" id="strip">
+  <div class="panel">
+    <div class="controls"><button type="button" data-next>Reveal the next territory</button><button type="button" data-reset>Start again</button></div>
+    <svg data-strips role="img" aria-labelledby="strip-said"></svg>
+    <p data-said id="strip-said" aria-live="polite"></p>
+  </div>
+  <figcaption><p>Reveal all ten. CBIP ends on a fifth colour, drawn here in black because this site only owns four. FirstFit, the simpler rule, needs three on the same strip.</p></figcaption>
+</figure>
+
+<p>This is online graph colouring. A territory is a vertex, a shared border is an edge, and neighbours must differ. When the whole graph is known in advance, a two-sided graph like this strip is trivial. When it arrives piece by piece, every choice is made in ignorance and none can be taken back. Registers in a compiler and time slots on a shared machine get handed out under the same rule.</p>
+
+<h2>Two ways to guess</h2>
+<p>FirstFit gives each arrival the smallest colour that none of its visible neighbours has. It looks one step away and no further.</p>
+<p>CBIP, from Lovász, Saks and Trotter in 1989, looks as far as it can. It finds everything the new vertex is connected to so far, splits that component into its two sides, and picks the smallest colour that never appears on the opposite side. It is only defined on graphs that have two sides.</p>
+<p>The extra looking buys a guarantee. On <em>n</em> vertices CBIP never uses more than 2 log₂ <em>n</em> colours. FirstFit has no such promise: on a crown graph of 128 vertices, revealed partner by partner, it uses 64 colours where CBIP uses four. Reveal the same crown in random order and FirstFit averages 2.01 over 200 runs. The graph was never the difficulty. The order was.</p>
+
+<h2>My first version could see the future</h2>
+<p>The version I published in November 2025 had a bug that made CBIP look wonderful. At each step it worked out components from every vertex revealed by that step, and then recoloured from vertex one. Old vertices could change colour as new ones arrived, which is the one thing an online algorithm may not do.</p>
+<p>I rebuilt that version later to see how much it had been cheating. On 93 connected random graphs it used exactly two colours, 93 times out of 93. The honest version averages 3.46 on the same graphs. In 87 of those runs the old one went back and changed a decision.</p>
+<p>The rewrite makes that mistake impossible to write. An algorithm is now a function that receives only the edges revealed so far. There is no whole graph in scope to peek at.</p>
+<pre data-from="The runner, from <a href='https://github.com/imjimil/graphvisual/blob/master/site/src/colour.js'>site/src/colour.js</a>. The line to look at is the inner loop: an edge is added only once both of its ends have arrived.">
+export function runOnline(next, g, order) {
+  const adj = range(g.n).map(() => new Set()), colour = new Array(g.n).fill(0);
+  for (const v of order) {
+    for (const u of g.adj[v]) if (colour[u]) { adj[v].add(u); adj[u].add(v); }
+    colour[v] = next(adj, colour, v);
+    if (!colour[v]) return null; // the player is not defined on this graph
+  }
+  return colour;
+}
+</pre>
+<p>Passing the algorithm in as a function had a second use. An adversary can take it as an argument, watch each answer, and choose the next vertex to hurt it. That is how a lower bound is proved on paper, and here it runs. It forces any deterministic player to <em>k</em> colours with a tree of 2<sup><em>k</em>−1</sup> vertices.</p>
+<p>That adversary is general, so it is wasteful against any particular opponent. A search over the states CBIP can reach finds much smaller traps: ten vertices for five colours, where the general adversary needs sixteen, and 126 for twelve, where it needs 2,048. The strip at the top of this page is one of them.</p>
+
+<h2>“Better on average” depends on whose average</h2>
+<p>With the cheating gone, I ran both players on random two-sided graphs and wrote that FirstFit beats CBIP on typical graphs. That sentence was in the README and on this site. It is wrong.</p>
+<p>My experiment changed the number of vertices and held the average degree at three. Change the degree instead and the result turns over.</p>
+
+<figure class="land pink" id="density">
+  <div class="panel side">
+    <canvas data-chart role="img" aria-label="Mean colours used by FirstFit and CBIP against average degree. The lines cross between degree 3 and 4."></canvas>
+    <div class="panel">
+      <p class="big" data-lead></p>
+      <p data-said></p>
+      <label class="controls" style="display:grid;font-weight:600">Average degree <span data-degree></span><input type="range" min="0" max="9" step="1" value="3" data-slide></label>
+    </div>
+  </div>
+  <figcaption><p>Drag the density. FirstFit leads on sparse graphs, CBIP on dense ones, and they change places between degree 3 and 4. Random two-sided graphs on 128 vertices, 200 per point, seeds fixed.</p></figcaption>
+</figure>
+
+<p>I think the reason is what each one can learn. CBIP makes its mistakes when two separate components, coloured with their sides the wrong way round, are later joined. A dense graph becomes one component early, and from then on CBIP always knows which side it is on. FirstFit never learns about sides at all, however much it sees. I have not measured that explanation, only the curves.</p>
+<p>The crossover moves a little with size. From 32 to 256 vertices the lead changes between degree three and four, and at 512 between four and five. At degree eight on 512 vertices it is not close: 6.87 colours for FirstFit, 4.71 for CBIP.</p>
+
+<h2>Knowing the true answer</h2>
+<p>To say an algorithm wastes a colour you need to know the fewest that would do. The laboratory works that out exactly. DSatur, a good heuristic, gives an upper bound. A clique gives a lower one, since vertices that all touch must all differ. If the two meet, there is nothing to search. If not, it branches on the most constrained vertex and tries at most one colour that has not been used yet, because swapping the names of two unused colours changes nothing.</p>
+<p>For random graphs of 30 vertices the middle run takes 68 steps. The clique is the weak part. Mycielski graphs have no triangles, so their clique bound stays at two while the real answer climbs. The one with 47 vertices ran for 52 seconds, hit the limit of 300,000 steps, and could only say “between two and six”.</p>
+<p>The same search, cut down to four colours, paints the map on the front page of this site. Every time you arrive, FirstFit goes first, and you can watch it run out.</p>

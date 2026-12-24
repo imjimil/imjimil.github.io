@@ -1,16 +1,12 @@
 import assert from "node:assert/strict";
 import * as G from "../assets/geo.js";
-import { IDS, LAYOUTS } from "../assets/atlas.js";
+import { sitesFor } from "../assets/atlas.js";
 
 const frame = (w, h) => [0, 0, w, h];
-const place = (layout, w, h) => {
-  const total = IDS.reduce((s, id) => s + layout[id][2], 0);
-  return IDS.map((id) => ({ x: layout[id][0] * w, y: layout[id][1] * h, w: 0, target: (layout[id][2] / total) * w * h }));
-};
 const proper = (adj, colour) => adj.every((m, i) => [...m.keys()].every((j) => colour[i] !== colour[j]));
 
 for (const [name, w, h] of [["tall", 360, 1200], ["tall", 390, 1200], ["tall", 820, 1180], ["wide", 1180, 820], ["wide", 1440, 900], ["wide", 2560, 1300]]) {
-  const sites = place(LAYOUTS[name], w, h);
+  const sites = sitesFor(name, w, h);
   assert(G.relax(sites, frame(w, h), 500) < 0.01, `${name} ${w}: areas settle`);
   const polys = G.cells(sites, frame(w, h));
   assert(Math.abs(polys.reduce((s, p) => s + G.area(p), 0) - w * h) < 1, "territories cover the frame exactly");
