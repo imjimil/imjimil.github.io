@@ -34,4 +34,33 @@ export function sitesFor(name, w, h) {
 }
 
 /** What two neighbours share. Keys are the two ids in alphabetical order. */
-export const BORDERS = {};
+export const BORDERS = {
+  "folio+marquee": "Both are SwiftUI apps for iOS 26, and both ship widgets.",
+  "beauvocab+folio": "One teaches the words, the other opens the book. Neither has an account.",
+  "folio+opal": "Both keep a library on your own device, one of books and one of photos.",
+  "marquee+statsify": "Both store moments: a film on a date, a song at a time. Both had to get time zones right.",
+  "fluxmetric+marquee": "Both are iPhone apps in beta on TestFlight, with SwiftUI widgets.",
+  "beauvocab+marquee": "BeauVocab learns which French words come first from film subtitles. Marquee remembers the films.",
+  "portfolio-watcher+statsify": "Both start from a raw log, one of trades and one of plays, and work out the rest.",
+  "fluxmetric+statsify": "Both begin with a file that somebody else’s system exported.",
+  "filefolk+opal": "Both walk through folders of your own files, and both expect to be interrupted halfway.",
+  "beauvocab+opal": "Both lean on language data: a dictionary in one, a text model in the other.",
+  "darkroom+opal": "Neither keeps a queue. What is left to do is worked out from what is already done.",
+  "opal+transdrop": "Both had to keep memory steady while something much larger went through.",
+  "filefolk+graph-colouring": "The newest project on the map, beside the research the map runs on.",
+  "filefolk+transdrop": "Both move files in pieces, and both care about what happens when a move stops halfway.",
+  "darkroom+transdrop": "Both write straight to your disk through the File System Access API, in browsers that have it.",
+  "burrow+transdrop": "Both handle files in a browser tab, and no server receives them.",
+  "beauvocab+darkroom": "Both keep your progress in the browser, with no account.",
+  "darkroom+fluxmetric": "Both take an exported file and turn it into something you can use.",
+  "darkroom+many-hands": "Both live in a browser tab and neither asks you to sign in.",
+  "burrow+darkroom": "Both do long jobs in the browser and hand you files at the end.",
+  "burrow+many-hands": "Both ask a browser tab for heavy work: an office suite in one, 3D scenes in the other.",
+  "burrow+raintrain": "Both keep opening without a connection once they have loaded.",
+  "portfolio-watcher+raintrain": "Both turn a feed of numbers into something you take in at a glance: a sentence, or a street.",
+  "many-hands+portfolio-watcher": "Both change all day long, one with the time and one with the market.",
+  "fluxmetric+portfolio-watcher": "Both are about money, and both answer in plain sentences.",
+  "beauvocab+fluxmetric": "Both decide what you should see today: the words that are due, or the money that is left.",
+  "fluxmetric+many-hands": "Both animate soft things: a character called Flux, and cats that tell the time.",
+  "many-hands+raintrain": "Both are three.js toys that run on something real: the time, and the weather.",
+};

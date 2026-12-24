@@ -1,0 +1,118 @@
+<!--{
+"name": "Portfolio Watcher",
+"title": "A portfolio rebuilt from its trades",
+"description": "Portfolio Watcher reads one list of trades and replays it to get every holding, gain and chart. What that repairs, and what a replay can get wrong.",
+"standfirst": "The app never reads back a holding it saved earlier. It takes the list of what you bought and sold, starts from nothing, and adds it all up again.",
+"facts": "An installable web app, begun in November 2025 and redesigned a year later. Next.js, React and Supabase, with prices from Yahoo Finance. <a href=\"https://portfolio-watcher-lemon.vercel.app/demo\">Try the sample portfolio</a>, no account needed, or <a href=\"https://github.com/imjimil/portfolio-watcher\">read the source</a>."
+}-->
+<p>On 5 January you buy ten shares of Maple Foundry for $130 each, and type $150. You notice in July. By then you have bought five more, sold six and been paid a dividend, and each of those took something from the wrong number.</p>
+<p>Correct the first row below. Then move a date, or delete a trade.</p>
+
+<figure class="land blue" id="log">
+  <style>
+    #log .sum { font-size: 1.0625rem; }
+    #log .sum th, #log .sum td { padding: .34em 0 .34em .5em; white-space: nowrap; }
+    #log .sum :first-child { padding-left: 0; }
+    #log .sum tbody th { font-weight: 450; }
+    #log .sum .all { font-weight: 750; }
+    #log .rows { list-style: none; padding: 0; display: grid; gap: .45rem; }
+    #log .rows li { display: grid; grid-template-columns: minmax(0, 1fr) 9.4rem 5.6rem auto; gap: .5rem; align-items: center; line-height: 1.12; }
+    #log .rows b { display: block; font-weight: 700; }
+    #log .rows input { font: 450 1rem/1 Anek, sans-serif; font-variant-numeric: tabular-nums; color: var(--ink); background: var(--paper); border: 0; border-radius: 0; height: 44px; width: 100%; min-width: 0; padding: 0 .5rem; }
+    #log .rows button { width: 44px; padding: 0; }
+    #log [data-said] { min-height: 4.05em; }
+    @media (max-width: 600px) {
+      #log .sum { font-size: .9375rem; }
+      #log .rows li { grid-template-columns: minmax(0, 1fr) 7.9rem 4.2rem 44px; gap: .3rem; }
+      #log .rows input { padding: 0 .3rem; }
+      #log .rows small { font-size: .9375rem; }
+    }
+  </style>
+  <div class="panel">
+    <div class="controls" style="gap:.5rem"><button type="button" data-fix>Correct trade 1 to $130</button><button type="button" data-lose>Delete trade 3</button><button type="button" data-reset>Start again</button></div>
+    <p data-said aria-live="polite"></p>
+  </div>
+  <div class="panel two" style="margin-top:1rem">
+    <div class="panel" style="align-content:start">
+      <canvas data-chart role="img" aria-label="Value of the two holdings from January to July, with their cost drawn as a line over it."></canvas>
+      <table class="sum"><thead><tr><th scope="col">In CAD</th><th scope="col" class="n">MAPL</th><th scope="col" class="n">ACME</th><th scope="col" class="n all">Both</th><th scope="col" class="n">At first</th></tr></thead><tbody data-sum></tbody></table>
+    </div>
+    <div>
+      <p style="font-weight:650;margin-bottom:.7rem">The log, with date and price per share</p>
+      <ol class="rows" data-rows></ol>
+    </div>
+  </div>
+  <figcaption><p>A wrong price moves the cost and the gain. A wrong date or a missing trade moves the value as well. The replay is the app’s own, moved to JavaScript. The companies, prices, trades and exchange rates are invented. ACME trades in US dollars, and every total is in Canadian ones.</p></figcaption>
+</figure>
+
+<h2>One wrong price, two wrong gains</h2>
+<p>Trade 1 is only the start of the damage. Portfolio Watcher uses average cost, so the ten shares and the five bought in February share one pool. Selling six in March takes six average shares out of it. If the pool was too dear, the sale looks worse than it was, and the nine shares left over look too dear as well.</p>
+<p>With the wrong price, the March sale shows a gain of $95.07. With the right one it is $175.07. The other $120 of the error is still sitting in the cost of the nine shares you kept.</p>
+<p>An app that stored holdings would have to find and undo all of that. This one stores the trades and keeps no holdings to fix. One function takes a position and one trade, and changes the position. Run it over the sorted list and you have today. Run it again along a row of dates, stopping to look up prices, and you have the chart.</p>
+<pre data-from="The sale, from <a href='https://github.com/imjimil/portfolio-watcher/blob/main/lib/calc/ledger.ts'>lib/calc/ledger.ts</a>. Read the two averages at the top: they are taken from the pool as it stands, so whatever came earlier in the replay is already in them.">
+if (t.type === 'sell') {
+  const q = Math.min(t.quantity, pos.quantity);
+  if (q <= EPS) return { flow: 0, inflow: 0 };
+  const avgNative = pos.costNative / pos.quantity;
+  const avgBase = pos.costBase / pos.quantity;
+  const proceedsBase = (q * t.price - fees) * fx1;
+  pos.realized += proceedsBase - q * avgBase;
+  pos.costNative -= q * avgNative;
+  pos.costBase -= q * avgBase;
+  pos.quantity -= q;
+  // ...
+  return { flow: -proceedsBase, inflow: 0 };
+}
+</pre>
+<p>The price of this is that nothing is ever finished. Every screen depends on the whole list being there and in the right order. Average cost is also the only method on offer, so you cannot say which of your shares you sold.</p>
+
+<h2>Twenty shares that never existed</h2>
+<p>Look at trades 6 and 7. Both happened on 16 March: a sale of 50 ACME and a purchase of 20. You owned 40 that morning, and you typed the sale first.</p>
+<p>A trade has a date and no time of day. Replayed as typed, the sale asks for 50 shares, finds 40, sells those, and then the purchase adds 20. The app would tell you that you own 20 shares. You own 10.</p>
+<p>So the list is sorted before it is replayed. On any one date, purchases go first, then dividends, then sales.</p>
+<pre data-from="The sort, also from <a href='https://github.com/imjimil/portfolio-watcher/blob/main/lib/calc/ledger.ts'>lib/calc/ledger.ts</a>. The middle comparison is the rule for a shared date. The order you typed them in only breaks a tie.">
+const SAME_DAY_ORDER = { buy: 0, dividend: 1, sell: 2 } as const;
+// ...
+export function sortTransactions(txs: Transaction[]): Transaction[] {
+  return txs
+    .map((t, i) => ({ t, i }))
+    .sort(
+      (a, b) =>
+        parseLocalDate(a.t.date).getTime() - parseLocalDate(b.t.date).getTime() ||
+        SAME_DAY_ORDER[a.t.type] - SAME_DAY_ORDER[b.t.type] ||
+        a.i - b.i,
+    )
+    .map((x) => x.t);
+}
+</pre>
+<p>This is a guess, and it can be the wrong one. If you really did sell everything in the morning and buy some back after lunch, the app replays it as buy, then sell. The share count comes out right and the average cost does not.</p>
+<p>The rule arrived in November 2026, in a review at the end of the redesign, along with a check on edits. When you save a trade, the app replays that company’s history with your change in it and looks for the first sale that no longer has enough shares. In the figure, move trade 1 to April. The March sale would be left short, so the edit is refused, and the message names the sale. The check runs when a trade is saved, and deleting one is not covered. Delete trade 1 and the March sale sells the five shares it can find.</p>
+
+<h2>The dip on Canada Day</h2>
+<p>On 1 July Toronto is closed and New York is open. Two days later it is the other way round. A chart that spans both needs a price for each company on both days, and one of them has none.</p>
+
+<figure class="land green" id="dip">
+  <div class="panel">
+    <div class="controls" style="gap:.5rem" role="group" aria-label="What to do on a closed day"><button type="button" data-carry="1" aria-pressed="false">Carry the last price</button><button type="button" data-carry="" aria-pressed="true">Use only that day’s prices</button></div>
+    <canvas data-bars role="img" aria-label="Portfolio value on five days around 1 July, split between the two companies."></canvas>
+    <p data-said aria-live="polite" style="min-height:2.7em"></p>
+  </div>
+  <figcaption><p>Nothing was sold on either day. The same invented trades as above, valued at the close of each day, with both settings using the same exchange rates.</p></figcaption>
+</figure>
+
+<p>The first version of the app, from 2025, valued each date using only the prices printed for that date. I ran it on these trades later. It shows $2,014 on 30 June, $328 on 1 July and $1,999 on 2 July. A fix in December 2025 carried prices forward, for the one-day chart only. Its comment says it “prevents wild dips when some stocks don’t have data at certain times”. The longer ranges kept their dips until the redesign.</p>
+<p>Now the sweep gathers every date on which anything had a price, and each company is valued at its last known close. The cost is that a stale price looks the same as a fresh one. The chart does not mark which is which.</p>
+<p>That $328 hides a second mistake. It is 20 shares at $16.40, so the shares that never existed are in it, and the $16.40 is in US dollars. The old formatter wrote every amount as US dollars, whatever it was. Canadian and American holdings were added together as if a dollar were a dollar.</p>
+<p>In the present version a purchase is converted at the rate for its own date and stays there, while today’s value uses today’s rate. A dividend paid on a Saturday uses Friday’s. If the history does not reach back far enough, the app takes the earliest rate it knows and marks the figure as approximate.</p>
+
+<h2>What the percentage does not say</h2>
+<p>There is no time-weighted return in Portfolio Watcher, and no money-weighted return. Those are the two standard answers to “how did I do?”, and you will not find either one in the app.</p>
+<p>What it shows is a ratio. For a period, it takes the change in value, removes the money you put in or took out, and divides by the starting value plus everything you bought along the way. A deposit never counts as a gain. But a purchase made yesterday weighs as much as one made in January, so the percentage tends to come out low.</p>
+
+<figure class="land pink">
+  <picture><source media="(max-width: 600px)" srcset="/assets/img/portfolio-watcher/home-phone.webp" width="1170" height="1290"><img src="/assets/img/portfolio-watcher/home.webp" width="1048" height="560" loading="lazy" alt="The home screen of the sample portfolio: a balance of $29,205.70 in Canadian dollars, and below it a fall of $1,716.77, or 5.54 percent, over the past month."></picture>
+  <figcaption><p>The home screen, on the app’s sample portfolio. The 5.54% under the balance is this ratio, for one month.</p></figcaption>
+</figure>
+
+<p>On the trades in the first figure, as typed, the app’s figure for January to July is 18.92%. Worked out separately on the same values, a time-weighted return is 35.46% and a money-weighted one is 36.34%. The lifetime figure has the same habit. Buy $1,000 of something, sell it 10% higher, and do that five times. The app says 10%, because it counts $5,000 as invested.</p>
+<p>The amount in dollars does not have this problem, and the app puts it first. The log already holds the dates and sums that a time-weighted figure would need. Nothing in the app computes it yet.</p>

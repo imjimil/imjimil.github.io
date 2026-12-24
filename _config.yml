@@ -1,1 +1,1 @@
-exclude: [docs, tests, tools]
+exclude: [docs, src, tests, tools]

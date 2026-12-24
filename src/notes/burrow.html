@@ -1,0 +1,100 @@
+<!--{
+"name": "Burrow",
+"title": "Burrow brings LibreOffice to your file",
+"description": "How a file converter lost its server: LibreOffice, pandoc and ImageMagick as WebAssembly in a browser tab, and what a 78 MB engine costs.",
+"standfirst": "Most converters ask for your file. This one sends you the converter: an office suite, a document translator and an image library, running in the tab.",
+"facts": "A web app, first built as Mypdftools in November 2025 and rebuilt without a server in December 2026. React, TypeScript, WebAssembly, GPL-3.0. <a href=\"https://mypdftools-wine.vercel.app\">Open Burrow</a> or <a href=\"https://github.com/imjimil/pdf-saas-portfolio-app\">read the source</a>."
+}-->
+<p>Drop a Markdown file on Burrow and ask for a PDF. No single program in the tab can do that, so two of them do. pandoc turns the Markdown into HTML, and LibreOffice lays the HTML out on pages. Both run on your own machine.</p>
+<p>Every conversion on offer is a crossing on this map. Tap one, or choose the two formats by name.</p>
+
+<figure class="land pink" id="routes">
+  <div class="panel side">
+    <canvas data-map role="img" aria-label="A map of 1,010 conversions. Input formats run across, output formats run down, and colour shows the engine. The two menus beside it choose the same crossings."></canvas>
+    <div class="panel" style="align-content:start">
+      <div class="controls">
+        <label>The file you have<select data-from-format style="font:inherit;color:var(--ink);background:var(--paper);border:0;border-radius:0;padding:.6em .7em;min-height:44px;width:100%"></select></label>
+        <label>The file you want<select data-to-format style="font:inherit;color:var(--ink);background:var(--paper);border:0;border-radius:0;padding:.6em .7em;min-height:44px;width:100%"></select></label>
+      </div>
+      <div data-legs style="display:flex"></div>
+      <p data-said aria-live="polite"></p>
+      <div class="controls" style="gap:.6rem">
+        <button type="button" data-pair="md>pdf">Markdown to PDF</button>
+        <button type="button" data-pair="heic>pdf">HEIC to PDF</button>
+        <button type="button" data-pair="docx>odt">Word to ODT</button>
+        <button type="button" data-pair="json>xlsx">JSON to Excel</button>
+        <button type="button" data-pair="pdf>xlsx">PDF to Excel</button>
+      </div>
+    </div>
+  </div>
+  <figcaption><p>What you have runs across, what you want runs down. A crossing in two colours needs two engines, and most of those are pictures on their way into or out of a PDF. Bare pink means there is no route. The map is built from Burrow’s own rules. It leaves out one detail: an SVG is first drawn by the browser.</p></figcaption>
+</figure>
+
+<h2>The engines that were never there</h2>
+<p>The first version was called Mypdftools, and it had a server. The server was meant to run LibreOffice, Ghostscript, qpdf, Poppler and Tesseract. At start-up it looked for each one. If an engine was missing, the tools that needed it switched to a weaker version written in JavaScript.</p>
+<p>A comment in the file that did the looking says “Production (Docker) has all of them”. The deployment file in the same commit says “Runs as plain Node (no Docker)”, on a free plan. The container with the engines in it was not what that file deployed. The plan for the rebuild records what followed: the native engines never ran in production, and every tool used its approximation.</p>
+<p>Nothing crashed. The server logged one warning about “reduced-fidelity JavaScript fallbacks” and went on answering. A Word file still came back as a PDF, with its text in order and its layout guessed at. I had written the fallback so that development would work on a laptop without the engines. It also hid their absence from me.</p>
+<p>I could have paid for a larger server. I removed the server. The commit that did it deleted 22,810 lines, and accounts, uploads and the database went with it. There is now no machine of mine for a file to arrive at.</p>
+
+<h2>Five engines behind one message</h2>
+<p>The map has 1,010 crossings between 65 formats. ImageMagick owns 540 of them, pandoc 305, a group of table readers led by SheetJS 77, LibreOffice 37, and the PDF libraries five. The other 46 take two steps.</p>
+<p>Each engine declares its own pairs in a small file of plain data. The page reads all of those files without loading any engine. When two engines could do a job, the declaration settles it by what survives. pandoc can read a Word file and write an OpenDocument one, but it flattens the page layout, so LibreOffice owns that pair. SheetJS can turn an Excel file into an ODS one, but LibreOffice keeps the styles, merged cells and charts.</p>
+<p>A two-step pair names the format in the middle. HEIC photos go to PDF by way of JPG, because as PNG ten iPhone photos make a 200 MB PDF. Formats that may have transparent areas go by way of PNG.</p>
+<p>A test drives 866 of the pairs through the real engines in Chromium and checks every output. The 144 it skips are camera RAW files going to less common picture formats.</p>
+
+<h2>Getting an office suite into Safari</h2>
+<p>LibreOffice as WebAssembly is 147 MB of code and 100 MB of data. Compressed, the site sends 78 MB, in parts of at most 40, and the browser keeps them for next time. That is the price of having no server, and the person converting the file pays it. Burrow asks before it starts, unless the browser reports a connection that is not cellular.</p>
+<p>In Chromium it ran. WebKit, the engine inside Safari, stopped it for three separate reasons. LibreOffice writes some of its own code as it runs, and the content policy I had then did not allow that. WebKit could not run LibreOffice’s threads from a worker started by another worker, so the whole engine moved into a hidden frame that speaks the same messages as a worker.</p>
+<p>The third was size. The usual way to hand a worker a large file is to give it a temporary address to fetch. WebKit fetched 40 MB that way and failed at 150. LibreOffice’s package expects addresses and has no setting for bytes. It does assign one global object, <code>Module</code>, right before it starts, and that moment can be caught.</p>
+<pre data-from="From <a href='https://github.com/imjimil/pdf-saas-portfolio-app/blob/main/frontend/scripts/office-worker.js'>scripts/office-worker.js</a>. The setter runs when the package assigns Module, and slips the engine’s bytes in before LibreOffice looks for them.">
+/** The wrapped script assigns self.Module just before loading soffice.js: add the bytes to it. */
+function inject(wasm, data) {
+  let mod;
+  Object.defineProperty(self, 'Module', {
+    configurable: true,
+    get: () => mod,
+    set(v) {
+      if (v && typeof v === 'object' && !v.wasmBinary) {
+        v.wasmBinary = wasm;
+        v.getPreloadedPackage = () => data;
+      }
+      mod = v;
+    },
+  });
+}
+</pre>
+<p>This leans on the inside of somebody else’s package, and I have to check it again at every upgrade. LibreOffice also stalled once while starting, during a full test run, and I never confirmed why. If it has not started in 90 seconds, Burrow now gives up, removes the frame, and lets you try again from clean.</p>
+
+<h2>Memory that only grows</h2>
+<p>A server can be given more memory. A phone cannot, and WebAssembly makes it harder: an engine’s memory can grow and never shrinks. One large document leaves LibreOffice large until it is stopped.</p>
+<p>So engines are stopped. Each one takes a single job at a time, and after its last job it gets 60 seconds of idleness. On a device that reports less than 4 GB it gets none. Convert one Word file, wait, then convert another.</p>
+
+<figure class="land blue" id="idle">
+  <div class="panel">
+    <label class="controls" style="display:grid;font-weight:600;max-width:34rem">Pause before the second file: <span data-gap></span><input type="range" min="5" max="120" step="5" value="40" data-slide></label>
+    <canvas data-chart role="img" aria-label="Two timelines of LibreOffice starting, converting, idling and stopping. The sentence below reports the wait."></canvas>
+    <div aria-live="polite"><p class="big" data-lead></p><p data-said style="max-width:44ch;margin-top:.5rem"></p></div>
+  </div>
+  <figcaption><p>Marigold is LibreOffice starting, black is a file being converted, and white is no engine at all. The rule is Burrow’s. Starting took 4.4 seconds and a one-page Word file 0.4 in my Chromium trial on a computer, and a phone will be slower. The black bars are drawn wider than they lasted. The 78 MB are already on the device.</p></figcaption>
+</figure>
+
+<p>The rule fits in one function. A job waits for the job before it, and the clock starts only when nothing is queued behind.</p>
+<pre data-from="From <a href='https://github.com/imjimil/pdf-saas-portfolio-app/blob/main/frontend/src/convert/runner.ts'>src/convert/runner.ts</a>. The check at the top of settle is what keeps an engine alive while more files are waiting.">
+export function runJob(engine: EngineId, job: Job, onProgress: Progress, signal?: AbortSignal): Promise<OutputFile[]> {
+  clearTimeout(idle.get(engine));
+  const prev = queues.get(engine) ?? Promise.resolve();
+  const run = prev.catch(() => {}).then(() => execute(engine, job, onProgress, signal));
+  queues.set(engine, run);
+  const settle = () => {
+    if (queues.get(engine) !== run) return; // another job is queued behind this one
+    idle.set(engine, setTimeout(() => release(engine), lowMemory() ? 0 : IDLE_MS));
+  };
+  run.then(settle, settle);
+  return run;
+}
+</pre>
+<p>Safari does not report its memory, and the code then assumes 8 GB. An iPhone is therefore treated like a computer and keeps the engine for its 60 seconds. I have not tested LibreOffice on a real phone.</p>
+
+<h2>What still goes missing</h2>
+<p>I wrote one rule down before the rebuild: a conversion that drops something without saying so has failed, even if it produced a file. The approximations on the old server broke it every time.</p>
+<p>Burrow still breaks it in places. If you edit a password-protected PDF, the new file has no password, and nothing tells you. If one file in a batch fails, the finished ones are thrown away with it. PDF to Word does carry its warning: you get the text, headings, lists and images in order, on a simplified layout.</p>

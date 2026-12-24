@@ -1,181 +1,133 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-CA">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Opal, engineering notes: Jimil Prajapati</title>
-<meta name="description" content="How Opal searches a photo library by feeling on a laptop, with no server: two embedding models fused by reciprocal rank, a measured model bake-off, and a 5x memory spike.">
-<meta name="theme-color" content="#2440C2">
-<meta property="og:title" content="Opal, engineering notes">
+<title>Opal lets two models vote on a photo, by Jimil Prajapati</title>
+<meta name="description" content="How a desktop photo library merges two models whose scores cannot be compared, the small exam that chose the weights, and a default that used 6.6 GB.">
+<meta property="og:title" content="Opal lets two models vote on a photo">
+<meta property="og:description" content="How a desktop photo library merges two models whose scores cannot be compared, the small exam that chose the weights, and a default that used 6.6 GB.">
 <meta property="og:image" content="https://imjimil.github.io/og.jpg">
-<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
-<link rel="preload" href="../../assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="../../assets/fonts/source-serif.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/site.css">
-<script type="module" src="../../assets/notes.js"></script>
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://imjimil.github.io/work/opal/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/anek.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/four.css">
+<link rel="stylesheet" href="/assets/edges.css">
+<script>try{var c=JSON.parse(sessionStorage.inks||"{}")["opal"];if(/^(pink|marigold|green|blue)$/.test(c))document.documentElement.dataset.ink=c}catch(e){}</script>
+<script type="module" src="/assets/figures/opal.js"></script>
 </head>
-<body>
-<a class="skip" href="#notes">Skip to the notes</a>
-<header class="running-head scrolled">
-  <a class="name" href="../../">Jimil Prajapati</a>
-  <span class="where">Chapter 3, Opal</span>
+<body class="article" data-own="marigold">
+<a class="skip" href="#text">Skip to the article</a>
+<header class="opening wander-foot">
+  <nav aria-label="Site"><a class="me" href="/">Jimil Prajapati</a><a class="mini" href="/" aria-label="Back to the map"><svg viewBox="0 0 1440 900" aria-hidden="true"><path class="pink" d="M-78 -57L-29 -79L23 -97L81 -84L136 -77L190 -68L242 -58L297 -54L317 -2L344 51L360 99L366 158L384 211L401 259L378 306L364 361L347 422L326 476L307 523L291 558L268 584L214 572L151 558L92 538L36 530L-25 513L-75 503L-73 452L-73 397L-73 339L-81 285L-66 226L-77 173L-77 117L-78 56L-74 -2Z"/><path class="blue" d="M297 -54L359 -58L420 -74L470 -79L518 -78L571 -80L625 -91L675 -86L731 -84L783 -79L779 -18L776 35L773 95L784 146L747 187L704 221L662 262L614 290L401 259L384 211L366 158L360 99L344 51L317 -2Z"/><path class="marigold" d="M783 -79L837 -75L885 -67L943 -66L990 -75L1044 -74L1104 -78L1146 -80L1145 -20L1150 48L1149 105L1155 160L1164 216L1107 223L1053 237L1004 247L963 267L914 279L879 233L832 191L784 146L773 95L776 35L779 -18Z"/><path class="blue" d="M1146 -80L1206 -77L1271 -57L1331 -63L1385 -75L1440 -84L1500 -86L1494 -35L1498 31L1507 86L1511 142L1506 188L1508 237L1183 243L1164 216L1155 160L1149 105L1150 48L1145 -20Z"/><path class="here" d="M291 558L307 523L326 476L347 422L364 361L378 306L401 259L614 290L630 323L651 367L667 416L696 464L680 514L664 561L644 610L635 653L570 684L511 663L449 641L393 608L343 583Z"/><path class="blue" d="M540 969L483 955L425 956L373 969L320 982L260 977L249 916L244 868L245 815L248 767L264 708L269 642L268 584L291 558L343 583L393 608L449 641L511 663L570 684L552 719L547 785L550 835L536 880L531 923Z"/><path class="green" d="M876 984L821 985L768 977L703 972L639 969L584 963L540 969L531 923L536 880L550 835L547 785L552 719L570 684L635 653L684 658L723 676L781 688L835 707L888 726L885 769L885 822L872 872L872 935Z"/><path class="blue" d="M888 726L835 707L781 688L723 676L684 658L635 653L644 610L664 561L680 514L696 464L755 466L800 456L851 484L890 504L930 539L925 590L916 645L902 711Z"/><path class="marigold" d="M1285 952L1234 960L1172 959L1094 959L1045 963L991 971L934 984L876 984L872 935L872 872L885 822L885 769L888 726L902 711L951 716L1009 725L1064 728L1118 725L1178 733L1200 775L1229 834L1248 881L1264 906Z"/><path class="marigold" d="M1508 237L1507 288L1497 349L1506 411L1509 468L1511 528L1456 538L1401 541L1330 544L1267 544L1237 515L1201 482L1199 410L1203 362L1187 299L1183 243Z"/><path class="green" d="M930 539L890 504L851 484L800 456L824 414L850 379L882 329L914 279L963 267L1004 247L1053 237L1107 223L1164 216L1183 243L1187 299L1203 362L1199 410L1201 482L1146 499L1088 522L1036 536L981 540Z"/><path class="green" d="M1511 528L1518 579L1525 644L1518 686L1516 747L1509 807L1508 855L1515 918L1517 978L1458 974L1413 961L1343 954L1285 952L1264 906L1248 881L1229 834L1200 775L1178 733L1192 695L1215 654L1234 598L1267 544L1330 544L1401 541L1456 538Z"/><path class="pink" d="M1178 733L1118 725L1064 728L1009 725L951 716L902 711L916 645L925 590L930 539L981 540L1036 536L1088 522L1146 499L1201 482L1237 515L1267 544L1234 598L1215 654L1192 695Z"/><path class="pink" d="M696 464L667 416L651 367L630 323L614 290L662 262L704 221L747 187L784 146L832 191L879 233L914 279L882 329L850 379L824 414L800 456L755 466Z"/><path class="green" d="M260 977L207 973L153 965L95 959L39 964L-23 966L-76 964L-69 904L-64 849L-65 802L-74 739L-73 676L-79 616L-82 557L-75 503L-25 513L36 530L92 538L151 558L214 572L268 584L269 642L264 708L248 767L245 815L244 868L249 916Z"/></svg></a></nav>
+  <h1>Opal lets two models vote on a photo</h1>
+  <p class="standfirst">One model reads the words in a picture. Another looks at the picture. Their scores are on different scales, so Opal ignores the scores and counts places.</p>
+  <p class="facts">A desktop photo library for Mac and Windows, with an experimental Linux build. Begun in May 2026 in Python, rewritten in Rust from 29 November; version 0.3.3 came out on 16 December. <a href="/opal/">See the app</a> or <a href="https://github.com/imjimil/photo-organizer">read the source</a>.</p>
 </header>
+<main id="text" class="text">
+<p>Type “quiet hope after a long winter” into Opal. A photographed line of Shelley, “If Winter comes, can Spring be far behind?”, is a good answer. So is a sunrise with no words in it at all. One model finds the first by reading, another finds the second by looking, and something has to merge their lists. Move the votes and watch the score.</p>
 
-<main class="notes-page">
-  <header class="opener">
-    <p class="chapter-num" aria-hidden="true">3</p>
-    <h1><span class="sr-only">Chapter 3: </span>Opal</h1>
-    <p class="standfirst">How a photo library finds “quiet hope after a long winter” on a laptop, with nothing sent to a server.</p>
-    <dl class="facts">
-      <dt>Runs on</dt><dd>macOS 13.4+ on Apple silicon, Windows 10 and 11</dd>
-      <dt>Built with</dt><dd>Rust, Tauri 2, React 19, TypeScript, ONNX Runtime, SQLite, FTS5, sqlite-vec</dd>
-      <dt>Models</dt><dd>EmbeddingGemma 300M, SigLIP 2, YuNet and SFace; OS text recognition</dd>
-      <dt>Year</dt><dd>2026</dd>
-    </dl>
-    <p class="chapter-links"><a href="../../opal/">Website</a><a href="https://github.com/imjimil/photo-organizer">Source</a><a href="https://github.com/imjimil/photo-organizer/blob/main/eval/bakeoff-report.md">The bake-off report</a></p>
-  </header>
+<figure class="land green wander-1" id="bench">
+  <div class="panel">
+    <div class="panel two">
+      <div><p class="big" data-score></p><p>nDCG@10, where 1 is a perfect first ten</p></div>
+      <p data-said aria-live="polite"></p>
+    </div>
+    <div data-votes style="display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr))"></div>
+    <div class="controls"><button type="button" data-set="0.5,1,1,5">Give keywords half a vote</button><button type="button" data-set="0,1,1,5">Back to what ships</button></div>
+    <div data-list></div>
+  </div>
+  <figcaption><p>These are made-up rankings: I wrote three short lists and the grades by hand to show the arithmetic. The merging rule and the score are Opal’s own. Each block in a bar is one judge’s contribution, with the place that judge gave the photo. The number at the right is the grade: 2 is a good answer, 1 a fair one, 0 a wrong one.</p></figcaption>
+</figure>
 
-  <article class="prose" id="notes">
-    <h2>The problem</h2>
-    <p>You remember how a photo felt long after you forget its date or its file name. I keep thousands of saved images: quotes, screenshots, book pages, mood pictures. Finding one means remembering a feeling (<em>missing someone</em>), a moment (<em>a dog asleep on the sofa</em>), a line of text, or roughly what it looked like.</p>
-    <p>Cloud photo services can do some of that, but only by taking the photos. Opal’s rule is that nothing leaves the machine. So text recognition, embeddings, face grouping, place names and search all had to run on an ordinary laptop, index a hundred thousand items without making it unusable, and answer as you type.</p>
-
-    <h2>Shape of the system</h2>
-    <p>The engine is a Rust crate with no UI, <code>opal-core</code>. The desktop app is a thin Tauri 2 shell around it with a React interface. Keeping the engine headless means it has its own tests, its own command-line evaluation harness, and no idea which window it’s in.</p>
-    <figure class="diagram wide">
-      <svg viewBox="0 0 760 300" role="img" aria-label="Opal's architecture: the React UI talks to a Tauri shell, which calls opal-core. opal-core contains library, jobs, search, store, faces and geo modules, and runs models on ONNX Runtime and stores everything in one SQLite file.">
-        <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
-        <g fill="none" stroke="currentColor" stroke-width="1.25">
-          <rect x="10" y="20" width="160" height="56" rx="3"/>
-          <rect x="230" y="20" width="230" height="56" rx="3"/>
-          <rect x="10" y="120" width="740" height="92" rx="3"/>
-          <rect x="10" y="240" width="350" height="48" rx="3"/>
-          <rect x="400" y="240" width="350" height="48" rx="3"/>
-          <path d="M170 48H226" marker-end="url(#a)"/>
-          <path d="M345 76V116" marker-end="url(#a)"/>
-          <path d="M185 212V236" marker-end="url(#a)"/>
-          <path d="M575 212V236" marker-end="url(#a)"/>
-        </g>
-        <g font-size="14" fill="currentColor">
-          <text x="24" y="44" font-weight="600">React 19 UI</text><text x="24" y="64" class="soft" fill-opacity=".7" font-size="12">grid, viewer, search field</text>
-          <text x="244" y="44" font-weight="600">Tauri 2 shell</text><text x="244" y="64" fill-opacity=".7" font-size="12">commands, windows, menus, logs</text>
-          <text x="24" y="144" font-weight="600">opal-core, pure Rust</text>
-          <g font-size="12.5" fill-opacity=".85">
-            <text x="24" y="172">library</text><text x="24" y="190" fill-opacity=".7">scan, hash, decode</text>
-            <text x="150" y="172">jobs</text><text x="150" y="190" fill-opacity=".7">OCR, embed, faces</text>
-            <text x="276" y="172">search</text><text x="276" y="190" fill-opacity=".7">parse, recall, fuse</text>
-            <text x="402" y="172">store</text><text x="402" y="190" fill-opacity=".7">SQLite, FTS5, vectors</text>
-            <text x="528" y="172">faces</text><text x="528" y="190" fill-opacity=".7">YuNet, SFace</text>
-            <text x="640" y="172">geo</text><text x="640" y="190" fill-opacity=".7">offline GeoNames</text>
-          </g>
-          <text x="24" y="270" font-weight="600">ONNX Runtime</text><text x="140" y="270" fill-opacity=".7" font-size="12">CPU; Core ML or DirectML opt-in</text>
-          <text x="414" y="270" font-weight="600">One SQLite file</text><text x="536" y="270" fill-opacity=".7" font-size="12">metadata, text, vectors</text>
-        </g>
-      </svg>
-    </figure>
-    <p>Indexing happens in two passes. A scan walks each folder, hashes files with BLAKE3, reads EXIF, GPS and XMP, and writes thumbnails. You can browse as soon as that finishes. Four background stages then fill in what search needs, each with its own status per image, so a restart resumes exactly where it stopped:</p>
-    <ol>
-      <li><b>Text recognition.</b> The operating system’s recogniser (Apple Vision, <code>Windows.Media.Ocr</code>) reads every line with its position, so the viewer can lay selectable text over the photo.</li>
-      <li><b>Text embedding.</b> EmbeddingGemma turns that text into a meaning vector.</li>
-      <li><b>Image embedding.</b> SigLIP 2 turns the pixels into a vector in the same space as text queries.</li>
-      <li><b>Faces.</b> YuNet finds faces and SFace turns each into an identity vector for grouping.</li>
-    </ol>
-    <p>The order is deliberate. On the bake-off machine, 5,000 images take about 25 minutes of text recognition, 7 of text embedding and 46 of image embedding. Running the cheap text stages first makes text search usable after roughly half an hour instead of after the whole run.</p>
-    <aside class="note"><b>Yielding.</b> Indexing backs off on battery and under memory pressure, and a setting caps how hard it works. A photo library that makes the laptop unusable for an evening is a photo library people uninstall.</aside>
-
-    <h2>Two models, one ranking</h2>
-    <p>A query is first parsed into a plan. Operators (<code>"exact phrase"</code>, <code>+word</code>, <code>person:"Maya"</code>, <code>after:2024-06</code>) are lifted out. So is plain language that means a filter: <em>last summer</em>, <em>screenshots from March</em>, <em>taken with the X100V</em>, <em>in Tokyo</em>. Each one shows up as a chip saying what Opal understood, which you can remove. Whatever is left is the search text, and it’s embedded twice:</p>
-    <ul>
-      <li>by EmbeddingGemma, and compared against the meaning of the words found in each image;</li>
-      <li>by SigLIP 2’s text tower, and compared against what each image looks like.</li>
-    </ul>
-    <p>That gives two ranked lists from two models whose scores mean different things. Calibrating a cosine similarity from one against the other is a losing game, so Opal doesn’t try. It fuses by rank, with Reciprocal Rank Fusion. This is the whole function:</p>
-<pre tabindex="0"><code class="language-rust" data-file="crates/opal-core/src/search/fusion.rs"><span class="c">/// Reciprocal Rank Fusion: `score = Σ weight / (k + rank)`, ranks from 1.</span>
-<span class="c">/// Best first; ties keep first-seen order.</span>
-<span class="k">pub</span> <span class="k">fn</span> <span class="f">rrf</span>&lt;<span class="f">T</span><span class="k">:</span> <span class="f">Clone</span> <span class="k">+</span> <span class="f">Eq</span> <span class="k">+</span> <span class="f">Hash</span>&gt;(lists<span class="k">:</span> <span class="k">&amp;</span>[(<span class="f">f32</span>, <span class="f">Vec</span>&lt;<span class="f">T</span>&gt;)], k<span class="k">:</span> <span class="f">f32</span>) <span class="k">-&gt;</span> <span class="f">Vec</span>&lt;(<span class="f">T</span>, <span class="f">f32</span>)&gt; {
-    <span class="k">let</span> <span class="k">mut</span> scores<span class="k">:</span> <span class="f">HashMap</span>&lt;<span class="f">T</span>, (<span class="f">f32</span>, <span class="f">usize</span>)&gt; <span class="k">=</span> <span class="f">HashMap</span><span class="k">::</span><span class="f">new</span>();
-    <span class="k">let</span> <span class="k">mut</span> order <span class="k">=</span> <span class="n">0</span>;
-    <span class="k">for</span> (w, list) <span class="k">in</span> lists {
-        <span class="k">for</span> (rank, item) <span class="k">in</span> list<span class="k">.</span><span class="f">iter</span>()<span class="k">.</span><span class="f">enumerate</span>() {
-            <span class="k">let</span> e <span class="k">=</span> scores<span class="k">.</span><span class="f">entry</span>(item<span class="k">.</span><span class="f">clone</span>())<span class="k">.</span><span class="f">or_insert_with</span>(<span class="k">||</span> {
-                order <span class="k">+=</span> <span class="n">1</span>;
-                (<span class="n">0</span>.<span class="n">0</span>, order)
+<h2>Places can be added, scores cannot</h2>
+<p>When Opal indexes a photo it reads any text in it and gives that text to EmbeddingGemma, which turns it into 768 numbers. The picture itself goes to SigLIP 2, which makes 1,152. A search is embedded twice, once for each model, and each returns its closest hundred.</p>
+<p>Both lists come with a similarity for every photo, and it is tempting to average them. But 0.4 from the text model says nothing about 0.4 from the image model. Average them and the model with the wider spread wins. Dropping one is no better. A photo without words has nothing for the text model to read, and the image model is weak on what a quotation means.</p>
+<p>So Opal throws the similarities away and keeps the order. This is Reciprocal Rank Fusion. A photo in place <em>r</em> of a list earns that list’s weight divided by <em>k</em> + <em>r</em>, and the sums decide the final order. Opal uses <em>k</em>&nbsp;=&nbsp;60.</p>
+<figure class="code"><pre tabindex="0"><code><b>pub</b> <b>fn</b> rrf&lt;T: Clone + Eq + Hash&gt;(lists: &amp;[(f32, Vec&lt;T&gt;)], k: f32) -&gt; Vec&lt;(T, f32)&gt; {
+    <b>let</b> <b>mut</b> scores: HashMap&lt;T, (f32, usize)&gt; = HashMap::<b>new</b>();
+    <b>let</b> <b>mut</b> order = 0;
+    <b>for</b> (w, list) <b>in</b> lists {
+        <b>for</b> (rank, item) <b>in</b> list.iter().enumerate() {
+            <b>let</b> e = scores.entry(item.clone()).or_insert_with(|| {
+                order += 1;
+                (0.0, order)
             });
-            e<span class="k">.</span><span class="n">0</span> <span class="k">+=</span> w <span class="k">/</span> (k <span class="k">+</span> rank <span class="k">as</span> <span class="f">f32</span> <span class="k">+</span> <span class="n">1</span>.<span class="n">0</span>);
+            e.0 += w / (k + rank <b>as</b> f32 + 1.0);
         }
     }
-    <span class="k">let</span> <span class="k">mut</span> out<span class="k">:</span> <span class="f">Vec</span>&lt;_&gt; <span class="k">=</span> scores<span class="k">.</span><span class="f">into_iter</span>()<span class="k">.</span><span class="f">collect</span>();
-    out<span class="k">.</span><span class="f">sort_by</span>(<span class="k">|</span>a, b<span class="k">|</span> b<span class="k">.</span><span class="n">1</span> <span class="k">.</span><span class="n">0</span>.<span class="f">total_cmp</span>(<span class="k">&amp;</span>a<span class="k">.</span><span class="n">1</span> <span class="k">.</span><span class="n">0</span>)<span class="k">.</span><span class="f">then</span>(a<span class="k">.</span><span class="n">1</span> <span class="k">.</span><span class="n">1</span>.<span class="f">cmp</span>(<span class="k">&amp;</span>b<span class="k">.</span><span class="n">1</span> <span class="k">.</span><span class="n">1</span>)));
-    out<span class="k">.</span><span class="f">into_iter</span>()<span class="k">.</span><span class="f">map</span>(<span class="k">|</span>(t, (s, _))<span class="k">|</span> (t, s))<span class="k">.</span><span class="f">collect</span>()
-}</code></pre>
-    <p>A photo near the top of both lists beats one at the very top of only one. With <code>k = 60</code>, the value Opal uses, being first instead of fifth barely matters; being in both lists matters a lot. Try it:</p>
-    <figure class="instrument wide" data-rrf aria-labelledby="rrf-title">
-      <h3 id="rrf-title">Fusing two rankings</h3>
-      <div class="controls">
-        <label>k <input type="range" name="k" min="1" max="120" value="60"> <output for="k"></output></label>
-        <label>Meaning weight <input type="range" name="wt" min="0" max="2" step=".1" value="1"> <output for="wt"></output></label>
-        <label>Look weight <input type="range" name="wi" min="0" max="2" step=".1" value="1"> <output for="wi"></output></label>
-      </div>
-      <div class="lists" aria-live="polite"></div>
-      <figcaption>Made-up rankings for one query, fused with the same formula as Opal’s engine (ported to JavaScript for this page). Turn <em>k</em> down and the top of each list starts to dominate.</figcaption>
-    </figure>
-    <p>Quoted phrases take a different path. They’re matched exactly through an FTS5 trigram index and pinned above the fused results, because when you type <code>"the grief stays"</code> you mean those words, not that mood.</p>
+    <b>let</b> <b>mut</b> out: Vec&lt;_&gt; = scores.into_iter().collect();
+    out.sort_by(|a, b| b.1 .0.total_cmp(&amp;a.1 .0).then(a.1 .1.cmp(&amp;b.1 .1)));
+    out.into_iter().map(|(t, (s, _))| (t, s)).collect()
+}</code></pre><figcaption>The whole merge, from <a href='https://github.com/imjimil/photo-organizer/blob/main/crates/opal-core/src/search/fusion.rs'>search/fusion.rs</a>. The line to look at is <code>e.0 +=</code>: the only things it knows are a weight and a place.</figcaption></figure>
+<p>In the figure, Shelley is first for meaning and fourth for look. No other photo is in both of those lists, so it wins on agreement. The price is confidence. A landslide first place and a narrow one earn the same. With <em>k</em> at 60 the places are also nearly level: a photo that both models put 62nd ties with one that a single model put first, since 2/122 is 1/61.</p>
+<p>A smaller <em>k</em> makes the top places worth more. At the shipped weights it changes nothing in my little lists, because so few photos are shared. Give keywords a quarter of a vote and it does: the score is 0.815 at <em>k</em>&nbsp;=&nbsp;60 and 0.907 at <em>k</em>&nbsp;=&nbsp;1.</p>
 
-    <h2>Choosing models by measuring</h2>
-    <p>I didn’t pick the models from leaderboards. I built a labelled set: 21 queries across moments, feelings, exact text and looks, 169 graded judgements over a 244-image library, and scored every candidate on it on a 16 GB M4 MacBook. nDCG@10 was the main number.</p>
-    <figure class="chart wide">
-      <ol class="bars" aria-label="nDCG@10 by configuration">
-        <li class="best"><span>EmbeddingGemma + SigLIP 2, fused</span><i style="--v:0.739"></i><b>0.739</b></li>
-        <li><span>Qwen3-Embedding + SigLIP 2</span><i style="--v:0.707"></i><b>0.707</b></li>
-        <li><span>Fused, plus keyword search</span><i style="--v:0.701"></i><b>0.701</b></li>
-        <li><span>EmbeddingGemma alone</span><i style="--v:0.68"></i><b>0.680</b></li>
-        <li><span>SigLIP 2 So400m alone</span><i style="--v:0.632"></i><b>0.632</b></li>
-        <li><span>CLIP ViT-B/32 (the first version)</span><i style="--v:0.5"></i><b>0.500</b></li>
-        <li><span>Keyword search alone</span><i style="--v:0.407"></i><b>0.407</b></li>
-      </ol>
-      <figcaption>nDCG@10 on 21 queries over 244 images, higher is better. Adding keyword search to the fusion pulled the winner down.</figcaption>
-    </figure>
-    <div class="table-wrap wide">
-      <table>
-        <thead><tr><th>Configuration</th><th class="num">nDCG@10</th><th class="num">Recall@20</th><th class="num">MRR</th></tr></thead>
-        <tbody>
-          <tr class="best"><td>EmbeddingGemma + SigLIP 2 So400m, fused</td><td class="num">0.739</td><td class="num">0.820</td><td class="num">0.917</td></tr>
-          <tr><td>Qwen3-Embedding 0.6B + SigLIP 2 So400m</td><td class="num">0.707</td><td class="num">0.782</td><td class="num">0.933</td></tr>
-          <tr><td>EmbeddingGemma alone</td><td class="num">0.680</td><td class="num">0.765</td><td class="num">0.929</td></tr>
-          <tr><td>SigLIP 2 So400m alone</td><td class="num">0.632</td><td class="num">0.705</td><td class="num">0.881</td></tr>
-          <tr><td>CLIP ViT-B/32 alone (the first version)</td><td class="num">0.500</td><td class="num">0.575</td><td class="num">0.694</td></tr>
-          <tr><td>Keyword search alone</td><td class="num">0.407</td><td class="num">0.461</td><td class="num">0.667</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <p>Two results changed the design. Fusing meaning and look beat either alone by a wide margin. And adding keyword search as a third list made things <em>worse</em> (0.739 down to 0.701), which is why exact words are pinned rather than fused. The Rust engine was then checked against the Python harness: text vectors match, image vectors agree to a cosine of 0.985 or better, and the final score lands within 0.02.</p>
-    <aside class="note"><b>Regressions.</b> <code>opal-eval</code> runs the same scoring from the command line against a saved baseline. A pull request that touches ranking has to bring its before-and-after numbers.</aside>
+<figure class="land blue wander-2">
+  <img src="/assets/img/opal/hope.webp" width="1800" height="1091" loading="lazy" alt="Opal’s results for “quiet hope after a long winter”: the Shelley line first, then snowy pines, an avenue of frosted trees, poems by Dickinson and Frost, blossom, a dandelion and a sunrise.">
+  <figcaption><p>The same search in Opal, on a demonstration library of 206 items. Photographed poems and photos without a word in them share one list.</p></figcaption>
+</figure>
 
-    <h2>A five-times memory spike</h2>
-    <p>The first time the models ran inside the engine, peak memory was absurd. EmbeddingGemma, a 1.2 GB model, peaked at 6.6 GB; the SigLIP towers went past 9 GB. On a 16 GB laptop that’s swap, and swap is a frozen machine.</p>
-    <p>The cause was a default. The ONNX Runtime bindings choose a device policy that quietly routes sessions to the Neural Engine through Core ML, which costs about five times the model’s size in RAM. Pinning sessions to the CPU brought EmbeddingGemma to 0.58 GB and both SigLIP towers to 3.55 GB at peak:</p>
-<pre tabindex="0"><code class="language-rust" data-file="crates/opal-core/src/embed/onnx.rs"><span class="c">// ort defaults to AutoDevicePolicy::MaxEfficiency, which silently routes to the NPU via CoreML and</span>
-<span class="c">// costs ~5x the model size in RAM (Gemma 1.2GB -&gt; 6.6GB peak). Pin CPU; accelerators are opt-in below.</span>
-<span class="k">let</span> <span class="k">mut</span> builder <span class="k">=</span> <span class="f">Session</span><span class="k">::</span><span class="f">builder</span>(<span class="f">environment</span>()<span class="k">?</span>)
-    <span class="k">.</span><span class="f">map_err</span>(model_err)<span class="k">?</span>
-    <span class="k">.</span><span class="f">with_auto_device</span>(ort<span class="k">::</span>session<span class="k">::</span>builder<span class="k">::</span>AutoDevicePolicy<span class="k">::</span><span class="f">PreferCPU</span>)</code></pre>
-    <p>The graphics card is still there for anyone who wants speed: a setting turns on Core ML on macOS or DirectML on Windows. It’s just never the default, because the default has to be safe on an 8 GB machine.</p>
+<h2>Twenty-one questions</h2>
+<p>To choose the models and the weights I needed a score, and for that I needed an exam. It has 21 searches over 249 images, mostly quotes and moods, with 169 graded answers. The measure is nDCG@10. It looks at the first ten results, rewards good ones more than fair ones, and discounts each by how far down it sits.</p>
+<div class="scroll"><table>
+<thead><tr><th scope="col">What does the ranking</th><th scope="col" class="n">nDCG@10</th></tr></thead>
+<tbody>
+<tr><td>EmbeddingGemma and SigLIP 2 So400m, fused</td><td class="n">0.739</td></tr>
+<tr><td>The same two, plus keywords at half a vote</td><td class="n">0.701</td></tr>
+<tr><td>EmbeddingGemma alone</td><td class="n">0.680</td></tr>
+<tr><td>SigLIP 2 So400m alone</td><td class="n">0.632</td></tr>
+<tr><td>CLIP ViT-B/32, the model in the old Python app</td><td class="n">0.500</td></tr>
+<tr><td>Keywords alone</td><td class="n">0.407</td></tr>
+</tbody></table></div>
+<p style="margin-top:1.05em">Those are from the Python test harness on 29 November. The Rust engine scored 0.730 on the same exam. The smaller 8-bit models that ship today scored 0.732, 0.737 and 0.733 in three runs.</p>
+<p>It is a small exam, and I chose the weights on the same 21 searches that I report, with nothing held back. Identical runs of the Rust engine can also differ by up to 0.04, which is about the size of the drop that keywords caused. One run cannot settle a difference that small.</p>
+<p>A second exam came later: 60 searches over 2,000 everyday photos from the COCO collection. Opal scores 0.458 there. Searches for text inside a picture reach 0.704, and searches that involve counting reach 0.374. I would not quote the first number without the second.</p>
 
-    <h2>Numbers</h2>
-    <ul>
-      <li>0.739 nDCG@10 fused, against 0.500 for the CLIP model the app started with.</li>
-      <li>121 ms to answer a query at the 95th percentile, on the evaluation library.</li>
-      <li>About four minutes to fully index 244 images on CPU, peaking at 4.6 GB of memory.</li>
-      <li>6.4 GB of models in the Best pack, 2.8 GB in Compact, which indexes about three times faster.</li>
-      <li>Zero network requests after the first model download, which is checked against SHA-256 hashes at pinned revisions.</li>
-    </ul>
+<h2>Keywords do not get a vote</h2>
+<p>Press the first button in the figure and you can see how a keyword hurts. “Now is the winter of our discontent” contains <em>winter</em>. So does a winter coat sale. A sign about quiet hours contains <em>quiet</em>. All three climb, and the crocuses in the snow, with no words to match, sink.</p>
+<p>Opal therefore ships with keywords at zero. Exact words still count when you ask for them: put a phrase in quotation marks and photos that contain it move to the front, with the fused order kept inside each group. A quoted phrase is an instruction, and it does not need to win a vote.</p>
+<p>Zero has a side effect that the code does not mention. The keyword list is still passed to the function above, first in line, and ties go to whichever photo was seen first. Ties are common, because third place in one list earns the same as third place in the other. So a keyword cannot add a point, but it can break a tie. In the figure, “discontent” sits just above the crocuses for that reason. Photos that only the keyword list knows are not dropped either. They join at the very end with a score of zero.</p>
 
-    <h2>What’s next</h2>
-    <p>Some queries need knowledge the models don’t have. <em>Doomed tragic love from Greek myth</em> scores 0.21: nothing in the image says “Orpheus”. I tried enriching each image with a small vision-language model (Qwen3-VL 4B). It wrote accurate descriptions and themes, at 11.6 seconds an image, which is sixteen hours for a 5,000-photo library. It needs a smaller input, a shorter output and skipping images without text before it can ship.</p>
-  </article>
+<h2>The default that took 6.6 GB</h2>
+<p>The exam said which models to use. Running them was a separate problem. The EmbeddingGemma file is about 1.2 GB. Loaded inside the Rust engine, it peaked at 6.6 GB. SigLIP 2, which comes as an image half and a text half, went past 9 GB. The laptop has 16.</p>
 
-  <a class="next" href="../transdrop/"><span>Next chapter</span><strong>4 TransDrop</strong></a>
-  <footer class="foot"><a href="../../#contents">Contents</a><span>Jimil Prajapati</span></footer>
+<figure class="land pink wander-3">
+  <div class="panel" role="img" aria-label="Peak memory out of 16 GB. EmbeddingGemma: 6.6 GB by default, 0.58 GB pinned to the CPU. SigLIP 2, both halves: more than 9 GB by default, 3.55 GB pinned.">
+    <div><p style="font-weight:700;margin-bottom:.4rem">EmbeddingGemma</p>
+      <div style="background:var(--paper);line-height:3.6rem;white-space:nowrap">
+        <div style="background:var(--marigold);width:41.25%;padding-left:.7rem">6.6 GB by default</div>
+        <div style="display:flex"><span style="background:var(--green);width:3.63%"></span><span style="padding-left:.7rem">0.58 GB on the CPU</span></div>
+      </div></div>
+    <div><p style="font-weight:700;margin-bottom:.4rem">SigLIP 2, both halves</p>
+      <div style="background:var(--paper);line-height:3.6rem;white-space:nowrap">
+        <div style="background:var(--marigold);width:56.25%;padding-left:.7rem">Over 9 GB by default</div>
+        <div style="display:flex"><span style="background:var(--green);width:22.19%"></span><span style="padding-left:.7rem">3.55 GB on the CPU</span></div>
+      </div></div>
+  </div>
+  <figcaption><p>Peak memory for each model, drawn against the 16 GB of the M4 MacBook they were measured on. The full width is the whole machine. Nothing about the models changed between the two rows.</p></figcaption>
+</figure>
+
+<p>The cause was a setting I had not chosen. Opal runs its models through ONNX Runtime, and the Rust bindings for it default to a policy called “maximum efficiency”. On a Mac that policy sent the models to the Neural Engine through Core ML, without saying so, at about five times the size of the file in memory. The fix is one call, and the comment above it is longer.</p>
+<figure class="code"><pre tabindex="0"><code><i>// ort defaults to AutoDevicePolicy::MaxEfficiency, which silently routes to the NPU via CoreML and</i>
+<i>// costs ~5x the model size in RAM (Gemma 1.2GB -&gt; 6.6GB peak). Pin CPU; accelerators are opt-in below.</i>
+<b>let</b> <b>mut</b> builder = Session::builder(environment()?)
+    .map_err(model_err)?
+    .with_auto_device(ort::session::builder::AutoDevicePolicy::PreferCPU)
+    .map_err(model_err)?
+    .with_intra_threads(crate::runtime::model_threads())
+    .map_err(model_err)?;</code></pre><figcaption>From <a href='https://github.com/imjimil/photo-organizer/blob/main/crates/opal-core/src/embed/onnx.rs'>embed/onnx.rs</a>. The line to look at is <code>with_auto_device</code>.</figcaption></figure>
+<p>With that pinned, smaller savings were worth making. A search only needs the half of SigLIP that reads your sentence, so the half that looks at pictures is now loaded for indexing and dropped afterwards. The search models themselves unload after ten idle minutes.</p>
+<p>The cost is speed. Opal uses no acceleration on a Mac. I tried Core ML again for the image model in December: in one format it could not build a plan, and in the other it hung in the Neural Engine compiler or failed every prediction. On the CPU, the image step handles 1.5 to 2.0 photos a second with the larger models. There is also a smaller set, called Compact, that I wanted to keep under 2.5 GB while indexing. It peaks at 3.8.</p>
 </main>
+<aside class="borders" aria-labelledby="borders-h">
+  <h2 id="borders-h">Opal shares a border with</h2>
+  <svg viewBox="240 -14 710 928" aria-hidden="true"><path class="blue" d="M297 -54L324 -52L350 -57L375 -64L401 -72L428 -77L447 -76L470 -79L491 -80L511 -79L532 -75L553 -78L578 -81L605 -87L625 -91L645 -92L667 -87L693 -85L718 -84L737 -85L759 -82L783 -79L779 -53L780 -26L779 1L775 22L774 49L773 77L776 102L782 122L784 146L775 163L758 180L739 192L724 204L704 221L687 237L670 255L652 268L634 277L614 290L401 259L395 243L388 223L379 201L373 178L366 158L365 136L361 110L364 93L354 75L344 51L332 31L322 8L314 -13L302 -31Z"/><path class="here" d="M291 558L296 542L304 528L313 510L321 490L329 470L336 448L347 422L354 394L361 369L368 347L375 321L383 300L393 281L401 259L614 290L621 304L630 323L641 346L651 367L661 389L667 416L679 440L696 464L688 490L680 514L671 536L664 561L657 587L644 610L639 632L635 653L570 684L547 673L522 665L496 658L467 648L445 638L421 619L397 609L378 603L357 588L335 577L313 566Z"/><path class="blue" d="M540 969L518 962L494 955L463 954L440 959L421 956L401 963L379 968L353 975L332 981L312 983L286 981L260 977L258 949L252 925L248 907L246 889L244 865L244 844L245 824L246 801L247 781L248 762L253 738L262 711L270 685L270 657L268 629L265 605L268 584L282 573L291 558L313 566L335 577L357 588L378 603L397 609L421 619L445 638L467 648L496 658L522 665L547 673L570 684L564 695L554 715L545 742L545 775L551 803L553 826L548 844L541 869L534 885L531 904L532 925L539 945Z"/><path class="green" d="M876 984L856 981L833 986L811 980L794 976L768 977L740 977L716 973L688 970L663 972L639 969L616 966L595 965L576 966L557 969L540 969L539 945L532 925L531 904L534 885L541 869L548 844L553 826L551 803L545 775L545 742L554 715L564 695L570 684L635 653L654 657L675 654L693 662L707 666L720 674L739 681L761 683L786 690L812 698L828 704L847 712L868 720L888 726L887 749L885 767L886 789L884 811L884 835L875 861L867 881L868 914L872 940L872 962Z"/><path class="blue" d="M888 726L868 720L847 712L828 704L812 698L786 690L761 683L739 681L720 674L707 666L693 662L675 654L654 657L635 653L639 632L644 610L657 587L664 561L671 536L680 514L688 490L696 464L721 466L746 468L763 464L778 459L800 456L823 469L846 481L861 491L878 497L897 509L914 526L930 539L929 562L926 584L922 606L916 630L916 653L911 685L902 711Z"/><path class="pink" d="M696 464L679 440L667 416L661 389L651 367L641 346L630 323L621 304L614 290L634 277L652 268L670 255L687 237L704 221L724 204L739 192L758 180L775 163L784 146L804 163L819 180L840 196L858 207L874 225L889 243L906 260L914 279L900 303L885 324L870 344L856 366L841 387L832 405L820 418L811 434L800 456L778 459L763 464L746 468L721 466Z"/></svg>
+  <ul><li class="blue"><a href="/work/filefolk/">Filefolk</a> <span>Both walk through folders of your own files, and both expect to be interrupted halfway.</span></li><li class="blue"><a href="/work/folio/">Folio</a> <span>Both keep a library on your own device, one of books and one of photos.</span></li><li class="blue"><a href="/work/darkroom/">Darkroom</a> <span>Neither keeps a queue. What is left to do is worked out from what is already done.</span></li><li class="pink"><a href="/work/beauvocab/">BeauVocab</a> <span>Both lean on language data: a dictionary in one, a text model in the other.</span></li><li class="green"><a href="/work/transdrop/">TransDrop</a> <span>Both had to keep memory steady while something much larger went through.</span></li></ul>
+</aside>
+<footer class="foot"><p><a href="/">The map</a> <a href="/#about">About me</a> <a href="/#contact">Write to me</a> <a href="https://github.com/imjimil">GitHub</a></p></footer>
 </body>
 </html>

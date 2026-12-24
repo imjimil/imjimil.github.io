@@ -1,0 +1,107 @@
+<!--{
+"name": "Folio",
+"title": "How Folio bends a page",
+"description": "A page curl in 65 lines of Metal: photograph the page, wrap the photograph around a cylinder, and ask every pixel which part of the paper it is showing.",
+"standfirst": "The text in an EPUB is drawn by a web view, and a web view can slide or fade but cannot fold. Folio photographs the page and folds the photograph.",
+"facts": "A reader for EPUB books and comics on iPhone and iPad, iOS 26 and later. First commit November 2026, in Swift, SwiftUI and Metal, with the Readium toolkit opening the books. <a href=\"https://apps.apple.com/app/id6839783283\">Folio on the App Store</a>, or <a href=\"/folio/\">the app’s own page</a>."
+}-->
+<p>Take the bottom corner of this page and pull it up and to the left. The large drawing looks straight down at the paper. The small one looks along the fold, at the same sheet, cut through the corner you are holding.</p>
+
+<figure class="land pink" id="curl">
+  <div class="panel two">
+    <div style="position:relative;align-self:start">
+      <canvas data-page role="img" aria-label="A page of Pride and Prejudice seen from above, its bottom corner folded over. The back of the page shows the text mirrored, and the next page shows underneath." style="display:block;cursor:grab"></canvas>
+      <button type="button" data-grip aria-label="Page corner. Drag it, or move it with the arrow keys." style="position:absolute;width:52px;height:52px;padding:0;margin:-26px 0 0 -26px;border-radius:50%;background:none;touch-action:none;cursor:grab"><span style="display:block;width:26px;height:26px;margin:auto;border-radius:50%;background:var(--ink)"></span></button>
+    </div>
+    <div class="panel" style="align-content:space-between">
+      <canvas data-side role="img" aria-label="The same fold from the side: flat paper, a roll, and the back of the page lying on top."></canvas>
+      <div aria-live="polite"><p class="big" data-lead></p><p data-said style="min-height:4.1em;margin-top:.5em"></p></div>
+      <div class="controls"><label>Turn the page<input type="range" min="0" max="100" step="0.5" data-slide></label><button type="button" data-go>Let go</button></div>
+    </div>
+  </div>
+  <figcaption><p>This is the app’s fold and its shader, moved to WebGL, on a page the size of an iPad’s. I left out the shading and printed the back at full strength, so you can read it. Here the corner stays under your pointer. In the app it runs ahead of your finger.</p></figcaption>
+</figure>
+
+<h2>The web view never moves</h2>
+<p>An EPUB is a zip of small web pages. Folio uses Readium to open it, and Readium lays out each chapter in a web view. I did not want to fork it, or to break text selection and search, to get a curl.</p>
+<p>So follow one drag. Your finger lands near the bottom corner. Folio already has a picture of the page, taken 120 milliseconds after the last turn ended. It lays that picture over the live reader, where it matches what was there, and tells Readium to go to the next page with no animation. Readium moves underneath, unseen. From then on your finger is bending a photograph, and what appears behind it is the real next page.</p>
+<p>When the turn ends, the picture is taken away. Nothing has to be swapped in, because the page below has been live the whole time.</p>
+<p>Photographs cost memory. One iPhone page at 1206 by 2622 pixels is about 12.6 MB, and Folio keeps up to four earlier pages so that turning back can start at once. It first kept two, in a 16-bit colour format. Moving to the standard format halved each picture and paid for the other two.</p>
+
+<h2>Every pixel asks where it came from</h2>
+<p>The obvious way to bend a picture is to cut it into a mesh and move the corners. Folio has no mesh. The shader runs once for each pixel on the screen and works backwards: if paper were wrapped around a cylinder here, which point of the flat page would I be looking at?</p>
+<p>Drag the pixel across the fold and watch where it reads from.</p>
+
+<figure class="land blue" id="pixel">
+  <div class="panel">
+    <canvas data-views role="img" aria-label="Three drawings of one pixel: on the curled page, at its source on the flat photograph, and as a line of sight through the fold from the side." style="cursor:crosshair"></canvas>
+    <div class="controls"><label>Move the pixel across the page<input type="range" min="0" max="100" step="0.5" data-slide></label><p data-said aria-live="polite" style="flex:1 1 20rem;min-height:4.1em"></p></div>
+  </div>
+  <figcaption><p>A line of sight can cross the paper twice. The shader tries the back of the page first, since that is nearer the eye, and stops at the first answer that falls inside the photograph. The small dot on the photograph marks where the pixel itself sits. Distances are in points on a page 1032 points wide.</p></figcaption>
+</figure>
+
+<p>Two distances do all the work. <code>d</code> is how far the pixel is from the fold line, measured across the screen. <code>s</code> is how far that spot is from the fold line, measured along the paper. On flat paper they are equal. On the roll, the paper has travelled further than the screen shows, and an arcsine converts one to the other. Past the top of the roll the paper is heading back, so <code>s</code> keeps growing while <code>d</code> shrinks.</p>
+<pre data-from="The first branch of PageCurl.metal, the back of the page. The line to look at is the one that sets <code>source</code>. Folio’s repository is private, so there is no link.">
+// Back of the page, rolled over the top: nearest to the eye, so it wins.
+if (d < radius) {
+    float s = d >= 0.0 ? radius * (pi - asin(d / radius)) : pi * radius - d;
+    float2 source = position + n * (s - d);
+    if (insidePage(source, size)) {
+        half4 showThrough = layer.sample(source);
+        half4 color = mix(backColor, showThrough, half(0.08));
+        // ...
+        return color;
+    }
+}
+</pre>
+<p>Look at the back of the page in either figure. The text is mirrored, and no line of code mirrors it. The lookup runs right to left there because the paper does.</p>
+<p>The price is range. A pixel can read from anywhere on the page, so I have to tell SwiftUI that the sampling distance is the size of the whole page. In return each pixel takes one sample, and the processor works out one fold per frame.</p>
+
+<h2>Making the corner land</h2>
+<p>The shader needs a cylinder: a point on the fold line, a direction and a radius. My first version chose them badly. It swept the cylinder from right to left at a slope set by how high you had touched the page. It curled, and the paper did not follow your finger. That lasted one commit. The replacement went in the same day, under the message “bug fixes”.</p>
+<p>The replacement starts from two points, the corner you grabbed and the place it should be now. A sharp crease would sit halfway between them, square to the line that joins them. Fold a sheet of paper and you can check this. But a roll uses up paper going round. Half a turn around a cylinder of radius <em>r</em> takes π<em>r</em> of it, and with the fold on the halfway line the corner stops short by that much.</p>
+
+<figure class="land pink" id="shift">
+  <div class="panel"><canvas data-both role="img" aria-label="Two folds from the side with the same target. With the fold at the halfway line the corner stops short by pi r. With the fold moved back by half of that, it lands on the target."></canvas></div>
+  <figcaption><p>The same pull, 62% of the page width, with the same radius. The upright line is where the corner should be. On an iPad page π<em>r</em> is 292 points. Moving the fold back by half the miss fixes all of it, because the paper it frees counts twice.</p></figcaption>
+</figure>
+
+<pre data-from="The end of the fold calculation in CurlEffect.swift. The line to look at is <code>shift</code>.">
+let normal = CGPoint(x: delta.x / distance, y: delta.y / distance)
+// A small fold has a tight roll; it relaxes to its natural size as the page lifts.
+let radius = min(max(24, width * 0.09), max(1, distance / .pi))
+// Shift the axis so the grabbed point, once rolled over, lands exactly on `point`.
+let shift = .pi * radius / 2
+let middle = CGPoint(x: (grab.x + point.x) / 2, y: (grab.y + point.y) / 2)
+let origin = CGPoint(x: middle.x - normal.x * shift, y: middle.y - normal.y * shift)
+return (origin, normal, radius, true)
+</pre>
+<p>The radius has its own rule. At full size it is 9% of the page width. A pull shorter than π<em>r</em> has no room for a roll that big, so the radius is capped at the distance divided by π. The roll therefore grows until the corner has come 28.3% of the page width, then holds its size while the corner slides away over flat paper. You can see the change in the first figure if you start from flat and go slowly.</p>
+<p>The other rule is the spine. Paper is bound there, so the corner may not get further from the spine than the page is wide. Pull it towards the top left and it stops following you. That limit has to let go in the end or no page would ever turn, so it loosens with the fourth power of progress: almost nothing for most of the turn, then 60% more reach at the finish.</p>
+
+<h2>What makes it look like paper</h2>
+<p>The figures above are the geometry alone. In the app the same shader adds light, from a handful of constants.</p>
+
+<figure class="land green">
+  <div class="panel two" style="align-items:end">
+    <img src="/assets/img/folio/curl-drag.webp" width="1206" height="1576" loading="lazy" alt="Folio on an iPhone. The bottom corner of a page is pulled up and to the left, with soft shading along the roll and faint mirrored text on the back.">
+    <div class="panel">
+      <p class="big">8%</p>
+      <p>of the front shows through the back, mirrored.</p>
+      <p class="big">38%</p>
+      <p>is how much the front darkens as it climbs the roll and turns away from the light.</p>
+      <p class="big">4 radii</p>
+      <p>from the fold is where the shadow on the next page has faded to nothing.</p>
+    </div>
+  </div>
+  <figcaption><p>Folio itself, on an iPhone, with the corner held partway through a turn.</p></figcaption>
+</figure>
+
+<p>It is still a simple model. The roll has one radius along its whole length, where a real corner makes a cone, tighter at one end. There is no perspective: the view is from straight above, and height is never computed. The side views on this page had to work it out for themselves.</p>
+
+<h2>The finger finishes first</h2>
+<p>A photograph takes tens of milliseconds, and Readium takes its own time to move. A quick flick can be over before the next page exists. Folio handles this by remembering the verdict. If you let go early, the decision to finish or fall back is stored, and carried out when the page arrives. The speed of your finger goes into the spring, so a flick carries on at the pace you gave it.</p>
+<p>Being too fast broke it too. Once earlier pages were kept ready, turning back to one of them snapped into place with no curl at all. The picture was available so soon that SwiftUI inserted the view and animated it in the same update, which meant it began at its final value. The fix is to wait for one tick of the display before starting.</p>
+<p>Slow pulls had a different fault. A turn used to begin only if the finger moved sideways at least 1.3 times as fast as it moved vertically. A slow diagonal pull from the corner, the most natural way to turn a page, failed that test. Readium’s scroll view was next in line for the gesture, and it slid the page sideways. Now every drag that is not along a screen edge is a turn, unless you are selecting text.</p>
+<p>I also have a correction to make. This site used to say the corner lands exactly under your finger. It lands exactly on a point that moves 1.5 times as far as your finger going forward, and 2.9 times as far going back, so that a thumb can turn a page without crossing the screen.</p>
+<p>The landing itself is exact. Over 20,000 random drags on a JavaScript copy of this geometry, the worst miss was 7 × 10<sup>−13</sup> of a point. In the app, the curl still has no unit tests. I check it by freezing a turn partway and looking at the screenshot.</p>

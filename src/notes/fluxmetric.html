@@ -1,0 +1,99 @@
+<!--{
+"name": "FluxMetric",
+"title": "How Flux checks its own numbers",
+"description": "The budgeting assistant in FluxMetric may choose its words, but every figure it writes is looked up before you see it. Where that check stops.",
+"standfirst": "Flux is the character in my budgeting app who answers questions about your money. A language model writes the sentences. Code decides whether you get to read them.",
+"facts": "An iPhone app in TestFlight, started in December 2025, built with Expo, Supabase and some Swift. <a href=\"/fluxmetric/\">See the app</a> or <a href=\"https://testflight.apple.com/join/Fx61C9zB\">join the beta</a>. The source is private."
+}-->
+<p>Ask Flux “How much did I spend on dining this month?” and, on the data I test with, the answer is $167.20. A language model writes the reply, and a language model can write any number it likes. Edit the reply below and try to get a wrong one past the check.</p>
+
+<figure class="land blue" id="check">
+  <div class="panel two">
+    <div class="panel">
+      <p>You ask: <b data-ask></b></p>
+      <label style="display:grid;gap:.3rem;font-weight:600">Flux’s reply, yours to edit<textarea data-reply rows="3" spellcheck="false" autocomplete="off"></textarea></label>
+      <div class="controls" data-tries style="gap:8px"></div>
+      <div>
+        <p class="big" data-lead></p>
+        <p data-said aria-live="polite" style="margin-top:.5em;min-height:2.7em"></p>
+        <ul data-found aria-label="Figures found in the reply" style="list-style:none;padding:0;margin:.4em 0 0"></ul>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-rows:auto 1fr">
+      <p style="margin-bottom:.6em;font-weight:600">The list: every number the phone looked up</p>
+      <ul data-facts aria-label="Numbers on the list" style="list-style:none;padding:0;margin:0;display:grid;grid-auto-rows:1fr"></ul>
+    </div>
+  </div>
+  <figcaption><p>A rounded total and a sum done in the model’s head are both held back. A real number with the wrong label passes, and so does an amount written in words. This is the app’s own check, moved to JavaScript, on its test data. I left out the rule that lets Flux repeat a number you typed in your question.</p></figcaption>
+</figure>
+
+<h2>The model asks, the phone adds up</h2>
+<p>The model never sees the ledger. It gets a set of tools and picks one. For the dining question it asks for a spending summary, category Dining, compared with last month. The tool runs on the phone, through the same money functions that draw the app’s screens, and hands back four numbers: 167.2 for this month, 95 for the same days of October, a change of 72.2, and 76 percent.</p>
+<p>Those four go on a list. Before the reply is shown, code pulls every figure out of the text and looks for each one there. If the model cannot produce a reply that passes, its sentence is thrown away and you see only the cards, which are drawn from the tool’s data and never from the model’s text.</p>
+<p>“About $42 a week” is a fair division of $167.20 over four weeks. It is held back all the same, because no tool returned 42. That loses a correct sum now and then. In exchange, the check never has to judge anyone’s arithmetic.</p>
+<p>The first Flux, in January 2026, had no such list. Its instructions told the model to be accurate, and that was all that stood in the way. About half of its tools added up raw transactions themselves and ignored the app’s rules for refunds and goals, so Flux could disagree with the home screen. Asked about last month, it looked at the last 30 days.</p>
+
+<h2>June 2028 is not 28 of anything</h2>
+<p>Comparing two numbers is easy. Finding them in a sentence takes more care, because most digits in a reply about money are not money. The check reads the text in passes and blanks out what each pass has taken. Amounts with a currency sign go first. Then dates, times, ordinals, years and list numbers are erased. Percentages come next. Whatever digits are left over count as figures too, so a format I did not think of fails instead of slipping through.</p>
+<p>Each kind has its own idea of equal.</p>
+<pre data-from="From the number check in FluxMetric, which is private. <code>absFacts</code> is the list. Money may be a cent out, or half of the last digit in “$1.6k”. A count must match exactly.">
+if (f.kind === 'money') {
+    const tolerance = f.mult && f.mult > 1 ? f.mult * 0.05 : 0.0101;
+    ok = absFacts.some(x => Math.abs(x - v) <= tolerance);
+} else if (f.kind === 'percent') {
+    ok = absFacts.some(x => Math.abs(x - v) <= 0.1001);
+} else {
+    ok = absFacts.some(x => x === v);
+}
+if (!ok) unknown.push(f.raw);
+</pre>
+<p>Strictness has its own bugs. Flux kept refusing to say when a savings goal would be reached. The date pass read “June 2028” as the date June 20, erased it, and left a stray 28 behind. No tool had returned 28, so a correct answer was rejected. The fix was one lookahead in a regular expression: a day cannot be followed by another digit.</p>
+<p>I found it by running the assistant against a set of questions with known answers. It got 79 of 90 before that fix. The commit estimates 84 after it, and I have not recorded a full run since.</p>
+
+<h2>What the check cannot see</h2>
+<p>Choose “Use the wrong label” in the figure. The question is now about every category, so the list holds groceries, $339.85, next to dining. “You spent $339.85 on dining” passes. The check proves that a number came from your data. It does not know what the words around it claim.</p>
+<p>There are smaller holes. Signs are ignored, so “down 76%” passes when dining is up 76%. An amount spelled out in words has no digits to find. “2000 dollars”, with no sign and no comma, is erased as a year, though “$2000” is caught. Those last two turned up while I was moving the check to this page.</p>
+<p>The cards are the second line of defence. Flux’s sentence arrives with the total and the comparison beneath it, and those carry their labels from the tool.</p>
+
+<figure class="land marigold">
+  <div style="display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);max-width:52rem">
+    <img src="/assets/img/fluxmetric/answer.webp" width="1206" height="1180" loading="lazy" alt="Flux answers a question about dining: a sentence with $140.52 in it, then the same total in large type, then bars for this month, $140.52, and before, $126.71.">
+    <div style="display:grid;grid-template-rows:20fr 26fr 54fr;font:600 clamp(.95rem,1.7vw,1.3rem)/1.15 Anek,sans-serif">
+      <p class="pink" style="background:var(--own);padding:.7em .6em 0">Your question</p>
+      <p class="blue" style="background:var(--own);padding:.7em .6em 0">The model’s words, checked</p>
+      <p class="green" style="background:var(--own);padding:.7em .6em 0">Drawn from the tool’s data, labels included</p>
+    </div>
+  </div>
+  <figcaption style="max-width:52rem"><p>If the sentence had put the wrong label on $140.52, the lower half would still have the right one. Sample data, from the app’s store screenshots.</p></figcaption>
+</figure>
+<p>The check costs something every time it works, too. Most assistants show words as the model produces them. Flux cannot, because a figure has to be checked before it is on the screen. The whole reply is held, checked, and then released a sentence at a time. The tools also carry extra fields for no other reason than to put a number on the list. The goal planner returns a rounded count of months, since without it “about 6 months” would be refused.</p>
+
+<h2>31 December was in no month</h2>
+<p>The check trusts the phone’s arithmetic completely. If a total is wrong, a reply quoting it passes. The best example I have is older than the check.</p>
+<p>I started the app on 27 December 2025, so its first month end came four days later. At 17:32 on New Year’s Eve I committed a fix with a message that began “wow bug”. The app took a month to end at midnight at the start of its last day. Anything bought during that day fell outside December, and it was not January yet.</p>
+<p>The patch moved the end of the month to a millisecond before midnight. That closed one hole and left another. A purchase saved as a plain date, <code>2026-01-01</code>, is read by JavaScript as midnight in Greenwich. In Toronto that is 19:00 on 31 December. Move the phone and watch the rent.</p>
+
+<figure class="land pink" id="eve">
+  <div class="panel">
+    <svg data-rows role="img" aria-label="Three timelines around New Year. Before the patch, 31 December belongs to no month. After it, December runs to midnight. As day keys, each purchase sits on its own calendar day."></svg>
+    <div class="panel two">
+      <label class="controls" style="display:grid;font-weight:600;gap:8px"><span>Where the phone is: <span data-zone></span></span><input type="range" min="-10" max="12" step="1" value="-5" data-slide></label>
+      <p data-said aria-live="polite"></p>
+    </div>
+  </div>
+  <figcaption><p>“No month” is a day the app counted nowhere. West of Greenwich the patch moved the rent from no month into the wrong one. The two purchases are invented. The groceries are timed at 17:32 on the phone’s clock, the rent is a plain date, and the offsets are whole hours in winter.</p></figcaption>
+</figure>
+
+<p>I ran both versions of that comparison with the clock set to Toronto. Before the patch, 1 January fell in neither month. After it, 1 January counted as December. The second mistake stayed in the code until 26 November 2026, almost eleven months, for much of which I was not working on the app.</p>
+<p>The lasting fix was to stop comparing instants. Every date in the ledger becomes a day key, a piece of text such as <code>2026-01-01</code>, and months are compared by their first seven characters.</p>
+<pre data-from="From FluxMetric’s money functions. The fourth line is the repair: a plain date is already a calendar day, so it is returned untouched and never meets a clock.">
+export function toDayKey(value: string | Date | null | undefined): string {
+    if (!value) return '';
+    if (value instanceof Date) return dayKeyOf(value);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+    const d = new Date(value);
+    if (isNaN(d.getTime())) return value.slice(0, 10);
+    return dayKeyOf(d);
+}
+</pre>
+<p>A full timestamp still goes through the phone’s own time zone, so something bought late in the evening can change day when the phone lands somewhere else. The number check would pass either total.</p>

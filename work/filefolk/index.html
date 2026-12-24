@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A file copy you can kill at any step, by Jimil Prajapati</title>
+<meta name="description" content="How an unfinished Mac file manager replaces a file without losing either version, tested by killing it at thirty different moments.">
+<meta property="og:title" content="A file copy you can kill at any step">
+<meta property="og:description" content="How an unfinished Mac file manager replaces a file without losing either version, tested by killing it at thirty different moments.">
+<meta property="og:image" content="https://imjimil.github.io/og.jpg">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://imjimil.github.io/work/filefolk/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/anek.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/four.css">
+<link rel="stylesheet" href="/assets/edges.css">
+<script>try{var c=JSON.parse(sessionStorage.inks||"{}")["filefolk"];if(/^(pink|marigold|green|blue)$/.test(c))document.documentElement.dataset.ink=c}catch(e){}</script>
+<script type="module" src="/assets/figures/filefolk.js"></script>
+</head>
+<body class="article" data-own="blue">
+<a class="skip" href="#text">Skip to the article</a>
+<header class="opening wander-foot">
+  <nav aria-label="Site"><a class="me" href="/">Jimil Prajapati</a><a class="mini" href="/" aria-label="Back to the map"><svg viewBox="0 0 1440 900" aria-hidden="true"><path class="pink" d="M-78 -57L-29 -79L23 -97L81 -84L136 -77L190 -68L242 -58L297 -54L317 -2L344 51L360 99L366 158L384 211L401 259L378 306L364 361L347 422L326 476L307 523L291 558L268 584L214 572L151 558L92 538L36 530L-25 513L-75 503L-73 452L-73 397L-73 339L-81 285L-66 226L-77 173L-77 117L-78 56L-74 -2Z"/><path class="blue" d="M297 -54L359 -58L420 -74L470 -79L518 -78L571 -80L625 -91L675 -86L731 -84L783 -79L779 -18L776 35L773 95L784 146L747 187L704 221L662 262L614 290L401 259L384 211L366 158L360 99L344 51L317 -2Z"/><path class="marigold" d="M783 -79L837 -75L885 -67L943 -66L990 -75L1044 -74L1104 -78L1146 -80L1145 -20L1150 48L1149 105L1155 160L1164 216L1107 223L1053 237L1004 247L963 267L914 279L879 233L832 191L784 146L773 95L776 35L779 -18Z"/><path class="blue" d="M1146 -80L1206 -77L1271 -57L1331 -63L1385 -75L1440 -84L1500 -86L1494 -35L1498 31L1507 86L1511 142L1506 188L1508 237L1183 243L1164 216L1155 160L1149 105L1150 48L1145 -20Z"/><path class="marigold" d="M291 558L307 523L326 476L347 422L364 361L378 306L401 259L614 290L630 323L651 367L667 416L696 464L680 514L664 561L644 610L635 653L570 684L511 663L449 641L393 608L343 583Z"/><path class="here" d="M540 969L483 955L425 956L373 969L320 982L260 977L249 916L244 868L245 815L248 767L264 708L269 642L268 584L291 558L343 583L393 608L449 641L511 663L570 684L552 719L547 785L550 835L536 880L531 923Z"/><path class="green" d="M876 984L821 985L768 977L703 972L639 969L584 963L540 969L531 923L536 880L550 835L547 785L552 719L570 684L635 653L684 658L723 676L781 688L835 707L888 726L885 769L885 822L872 872L872 935Z"/><path class="blue" d="M888 726L835 707L781 688L723 676L684 658L635 653L644 610L664 561L680 514L696 464L755 466L800 456L851 484L890 504L930 539L925 590L916 645L902 711Z"/><path class="marigold" d="M1285 952L1234 960L1172 959L1094 959L1045 963L991 971L934 984L876 984L872 935L872 872L885 822L885 769L888 726L902 711L951 716L1009 725L1064 728L1118 725L1178 733L1200 775L1229 834L1248 881L1264 906Z"/><path class="marigold" d="M1508 237L1507 288L1497 349L1506 411L1509 468L1511 528L1456 538L1401 541L1330 544L1267 544L1237 515L1201 482L1199 410L1203 362L1187 299L1183 243Z"/><path class="green" d="M930 539L890 504L851 484L800 456L824 414L850 379L882 329L914 279L963 267L1004 247L1053 237L1107 223L1164 216L1183 243L1187 299L1203 362L1199 410L1201 482L1146 499L1088 522L1036 536L981 540Z"/><path class="green" d="M1511 528L1518 579L1525 644L1518 686L1516 747L1509 807L1508 855L1515 918L1517 978L1458 974L1413 961L1343 954L1285 952L1264 906L1248 881L1229 834L1200 775L1178 733L1192 695L1215 654L1234 598L1267 544L1330 544L1401 541L1456 538Z"/><path class="pink" d="M1178 733L1118 725L1064 728L1009 725L951 716L902 711L916 645L925 590L930 539L981 540L1036 536L1088 522L1146 499L1201 482L1237 515L1267 544L1234 598L1215 654L1192 695Z"/><path class="pink" d="M696 464L667 416L651 367L630 323L614 290L662 262L704 221L747 187L784 146L832 191L879 233L914 279L882 329L850 379L824 414L800 456L755 466Z"/><path class="green" d="M260 977L207 973L153 965L95 959L39 964L-23 966L-76 964L-69 904L-64 849L-65 802L-74 739L-73 676L-79 616L-82 557L-75 503L-25 513L36 530L92 538L151 558L214 572L268 584L269 642L264 708L248 767L245 815L244 868L249 916Z"/></svg></a></nav>
+  <h1>A file copy you can kill at any step</h1>
+  <p class="standfirst">Replacing a file means the old one leaves before the new one arrives. Filefolk writes down what it is about to do, so that a restart can tell which of the two to finish with.</p>
+  <p class="facts">A file manager for macOS 15 and later that behaves like Windows Explorer, in Swift and AppKit. It is unfinished: the first commit is from 23 December 2026, the repository is private, and there is no public build.</p>
+</header>
+<main id="text" class="text">
+<p>Take a file called <em>report</em>, move it to a drive that already holds an older <em>report</em>, and choose Replace. Drag the marker to force-quit the program partway. Then press Restart and see which files are left.</p>
+
+<figure class="land marigold wander-1" id="kill">
+  <div class="panel">
+    <div class="controls" data-runs role="group" aria-label="What to run"></div>
+    <div>
+      <svg data-steps aria-hidden="true" style="cursor:ew-resize"></svg>
+      <input type="range" min="1" value="4" step="1" data-slide aria-label="Force quit after step" style="display:block">
+      <p style="font-weight:650" data-where></p>
+    </div>
+    <div data-disk style="position:relative"></div>
+    <div class="panel side">
+      <p data-said aria-live="polite" style="min-height:5.4em"></p>
+      <div><button type="button" data-restart></button></div>
+    </div>
+  </div>
+  <figcaption><p>Every state here is a recorded one. The project’s own crash tool ran each job on throwaway disk images and killed itself at each stop, and I listed the files before and after recovery. The run without a Trash begins once the drive has refused one, so its first three stops are left out. Temporary names are shortened.</p></figcaption>
+</figure>
+
+<p>Filefolk is a Mac file manager for hands that learned Windows Explorer: Enter opens, F2 renames, Ctrl+X cuts. It is days old. The test I set for it is that I use it in place of Finder for two weeks, and those two weeks have not happened. What I can show is how it treats one file.</p>
+
+<h2>Finish first, then take the name</h2>
+<p>The obvious way to replace a file is to delete the old one and copy the new one in. If the drive fills up or the program dies during the copy, both are gone from that folder, and in a careless move the original may be gone too.</p>
+<p>Filefolk copies first. The new file is written in full beside the old one, under a name nobody would pick: <code>.filefolk-</code> and a random identifier. The copy is the slow part, and the old <em>report</em> sits untouched through all of it. When the copy is complete and flushed to the drive, the old file goes to the Trash and the new one is renamed to <em>report</em>.</p>
+<p>The rename has a condition attached. macOS can be asked to refuse if the name is taken, so if another program creates a <em>report</em> in that instant, nothing is overwritten. Drives formatted as ExFAT or FAT have no such call. There Filefolk checks and then renames, and a small gap remains between the two.</p>
+<p>One gap is left on every drive. After the old file goes and before the new one is renamed, the folder has no <em>report</em> at all. That is stop 4 in the figure. The journal is there for this moment. It is a short text file, and each risky step is noted in it before the step is taken. The line called <code>placing</code> says which temporary file is about to become <em>report</em>, and it is the one line that is forced all the way to the disk before anything else happens.</p>
+
+<h2>Two stops, one journal</h2>
+<p>Compare stops 3 and 4. Their journals are identical, line for line, yet one restart throws the copy away and the other finishes the job. The journal says what was about to happen. The disk says whether it did.</p>
+<figure class="code"><pre tabindex="0"><code><b>for</b> <b>case</b> .placing(<b>let</b> item, <b>let</b> final, <b>let</b> inode) <b>in</b> entries {
+   <i> // ...</i>
+   <i> // Some drives number files anew each time, so our own unique names are proof enough.</i>
+    <b>guard</b> <b>let</b> details = <b>try</b>? FileSystem.details(item), isOurs(item) || details.inode == inode <b>else</b> { <b>continue</b> }
+    do throws(FileFailure) {
+        <b>try</b> FileSystem.renameExclusively(item, to: final)
+        report.finished.append(final)
+    } catch {
+        <b>if</b> error != .alreadyExists { mustRetry = true }
+    }
+}</code></pre><figcaption>The first half of recovery, from <code>Core/Sources/FileOps/Journal.swift</code>. The line to look at is <code>renameExclusively</code>, which either finishes the job or finds the name still taken.</figcaption></figure>
+<p>Recovery tries the same rename the job would have tried. At stop 3 the old <em>report</em> still has the name, so the rename is refused and a later loop deletes the temporary copy. At stop 4 the name is free and the rename goes through. There is no step counter to get wrong.</p>
+<p>The guard above it is about ownership. A file with Filefolk’s own prefix is one it made. A move within one drive has no temporary copy, so there the journal names your file, and recovery touches it only if its inode number still matches the one written down.</p>
+
+<h2>Thirty places to stop</h2>
+<p>The project has a small program called <code>crasher</code>. It runs a real job and sends itself <code>SIGKILL</code>, which a process cannot catch, at step <em>N</em>. The test starts at one and counts up until the job survives, recovering and checking the disk each time.</p>
+<p>Replacing a file by copying within a drive has 6 such stops, and moving within a drive has 3. A move to another drive has 8, or 13 if that drive has no Trash. After recovery, all thirty had the new version somewhere, a file called <em>report</em> where it belonged, and no temporary file left over.</p>
+<p>That is a promise about losing files. It allows clutter. Choose the drive without a Trash and stop at step 6: the restart leaves the new <em>report</em> and puts the old one beside it as <em>report (2)</em>. The journal could not prove the new file was in place, so the old one was kept.</p>
+<p>The marker is a force quit, and only that. These tests kill the program while the Mac goes on running. They say nothing about pulling the plug.</p>
+
+<h2>What seventeen minutes found</h2>
+<p>On the first evening, at 21:15, a list went into the repository that ties each safety promise to the test that proves it. At 21:32 came a commit called “Fix what the independent review found”. It changed 19 files.</p>
+<p>One of the problems was behind a checkbox. When several files collide, you can answer once and tick “Do this for all”. The answer was stored under two headings, files and merges, so a Replace given for a file could also cover replacing a whole folder. An answer is now kept for the exact question it was given to: whether this is a merge, whether a folder would be replaced, and whether there is a Trash to get it back from.</p>
+<p>Three more were about things changing underfoot. Copying a folder carried on into a drive or server mounted inside it. On a drive without a Trash, a file that someone edited during the copy could be replaced for good. And a crash right after such a replacement would bring the old file back beside the new one. An extra <code>placed</code> line in the journal narrowed that last one. Step 6 of the run without a Trash is what remains of it.</p>
+<p>Every promise on the 21:15 list had a test beside it. Those tests had not asked these questions. The new ones are in a file called <code>TroubleTests</code>.</p>
+
+<h2>What a finished copy has not proved</h2>
+<p>The caution costs space first. Until the rename, the drive has to hold the old file and the new one together, and with a Trash it goes on holding both until you empty it.</p>
+<p>The word “checked” is also narrower than it sounds. After a copy, Filefolk confirms that the source has the same size, date and identity as before, and that the copy has the right size. It does not read the copy back or compare checksums, so a drive that stores the wrong bytes would get past it. In a move, the originals are removed last, one by one, and any that changed in the meantime stay where they are. There is no pause. A cancelled job keeps the files it finished and removes the one it was on.</p>
+
+<h2>The clever part was worth three milliseconds</h2>
+<p>The other claim that needed checking was about speed. In a folder of 100,000 files, “Flight 2” has to come before “Flight 10”. Asking macOS to compare names that way took 541.5 ms. Filefolk turns each name into bytes once, writing every number as its length and then its digits, so that a plain byte comparison gives the right order. It also keeps the first eight bytes as a single integer, so that two names can often be told apart in one step. The project’s performance notes give that integer the credit for a drop from 205 to 67 ms.</p>
+<p>The same commit made a duller change. It stopped moving whole rows around during the sort and moved their positions instead. I measured the two separately.</p>
+
+<figure class="land pink wander-2">
+  <div class="panel" style="gap:1.8rem">
+    <div><p style="font-weight:650;margin-bottom:.4rem">macOS’s own comparison</p>
+      <p style="background:var(--ink);color:var(--paper);padding:.7rem .8rem .55rem">541.5 ms</p></div>
+    <div><p style="font-weight:650;margin-bottom:.4rem">Byte keys, moving whole rows</p>
+      <p style="background:var(--marigold);width:37.3%;padding:.7rem .8rem .55rem">202.0 ms, keys alone</p>
+      <p style="display:flex;align-items:center"><span style="background:var(--blue);flex:0 0 35.9%;padding:.7rem .8rem .55rem">194.6 ms</span><span style="padding:.15rem 0 0 .8rem">with the eight-byte integer</span></p></div>
+    <div><p style="font-weight:650;margin-bottom:.4rem">Byte keys, moving positions</p>
+      <p style="display:flex;align-items:center"><span style="background:var(--marigold);flex:0 0 11.9%;height:2.7rem"></span><span style="padding:.15rem 0 0 .8rem">64.5 ms, keys alone</span></p>
+      <p style="display:flex;align-items:center"><span style="background:var(--blue);flex:0 0 11.4%;height:2.7rem"></span><span style="padding:.15rem 0 0 .8rem">61.9 ms with the eight-byte integer</span></p></div>
+  </div>
+  <figcaption><p>Sorting 100,000 names, median of nine runs, release build. Changing what gets moved saves over 130 ms. The integer saves 7.4 ms before that change and 2.6 ms after it.</p></figcaption>
+</figure>
+
+<p>On those names the integer settles about 27% of comparisons. The rest share their first eight bytes and have to go on to the full key. A comment in the sorting code had the right explanation all along: “Sorting positions is much cheaper than moving whole items around.”</p>
+<p>The keys have a cost too. They follow the order of folded UTF-8, and a language with its own rules for sorting letters will not always get them.</p>
+</main>
+<aside class="borders" aria-labelledby="borders-h">
+  <h2 id="borders-h">Filefolk shares a border with</h2>
+  <svg viewBox="-14 254 926 660" aria-hidden="true"><path class="marigold" d="M291 558L296 542L304 528L313 510L321 490L329 470L336 448L347 422L354 394L361 369L368 347L375 321L383 300L393 281L401 259L614 290L621 304L630 323L641 346L651 367L661 389L667 416L679 440L696 464L688 490L680 514L671 536L664 561L657 587L644 610L639 632L635 653L570 684L547 673L522 665L496 658L467 648L445 638L421 619L397 609L378 603L357 588L335 577L313 566Z"/><path class="here" d="M540 969L518 962L494 955L463 954L440 959L421 956L401 963L379 968L353 975L332 981L312 983L286 981L260 977L258 949L252 925L248 907L246 889L244 865L244 844L245 824L246 801L247 781L248 762L253 738L262 711L270 685L270 657L268 629L265 605L268 584L282 573L291 558L313 566L335 577L357 588L378 603L397 609L421 619L445 638L467 648L496 658L522 665L547 673L570 684L564 695L554 715L545 742L545 775L551 803L553 826L548 844L541 869L534 885L531 904L532 925L539 945Z"/><path class="green" d="M876 984L856 981L833 986L811 980L794 976L768 977L740 977L716 973L688 970L663 972L639 969L616 966L595 965L576 966L557 969L540 969L539 945L532 925L531 904L534 885L541 869L548 844L553 826L551 803L545 775L545 742L554 715L564 695L570 684L635 653L654 657L675 654L693 662L707 666L720 674L739 681L761 683L786 690L812 698L828 704L847 712L868 720L888 726L887 749L885 767L886 789L884 811L884 835L875 861L867 881L868 914L872 940L872 962Z"/><path class="green" d="M260 977L236 979L217 975L191 970L169 965L145 963L120 964L95 959L73 962L48 963L22 961L-8 962L-31 966L-51 963L-76 964L-74 939L-70 913L-68 888L-66 865L-64 845L-64 824L-65 805L-70 777L-74 754L-74 724L-73 698L-73 674L-73 649L-77 623L-83 594L-82 572L-80 548L-76 528L-75 503L-55 509L-32 511L-8 521L16 526L45 532L67 533L92 538L117 542L142 555L170 567L198 571L221 575L246 582L268 584L265 605L268 629L270 657L270 685L262 711L253 738L248 762L247 781L246 801L245 824L244 844L244 865L246 889L248 907L252 925L258 949Z"/></svg>
+  <ul><li class="green"><a href="/work/graph-colouring/">Graph colouring</a> <span>The newest project on the map, beside the research the map runs on.</span></li><li class="marigold"><a href="/work/opal/">Opal</a> <span>Both walk through folders of your own files, and both expect to be interrupted halfway.</span></li><li class="green"><a href="/work/transdrop/">TransDrop</a> <span>Both move files in pieces, and both care about what happens when a move stops halfway.</span></li></ul>
+</aside>
+<footer class="foot"><p><a href="/">The map</a> <a href="/#about">About me</a> <a href="/#contact">Write to me</a> <a href="https://github.com/imjimil">GitHub</a></p></footer>
+</body>
+</html>

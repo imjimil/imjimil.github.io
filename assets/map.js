@@ -81,12 +81,14 @@ export async function startMap(map) {
       const f = G.fitBox(poly, w.w / w.h, pad);
       if (f && f.h >= w.h * 0.98 && (!best || w.w > best.w)) best = { ...w, x: f.x, y: f.y };
     }
+    home.tight = !best;
     if (!best) { const w = home.sizes[0], f = G.fitBox(poly, w.w / w.h, pad) ?? { x: W / 2, y: H / 8 }; best = { ...w, x: f.x, y: f.y }; }
     return best;
   }
 
   // --- Drawing ---
-  const edge = () => [0, 0, W, H], beyond = () => [-70, -70, W + 70, H + 70];
+  // The section below overlaps the last strip of the map, so nothing there counts as land.
+  const edge = () => [0, 0, W, H - 30], beyond = () => [-70, -70, W + 70, H + 70];
   function draw(ease = 1) {
     const inside = G.cells(land, edge()), outside = G.cells(land, beyond());
     adj = G.neighbours(inside);
@@ -154,7 +156,7 @@ export async function startMap(map) {
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     scale = Math.min(1.25, Math.max(0.55, Math.sqrt(W * H) / 1140));
     warp = G.makeWarp(scale);
-    pad = 10 + 11 * scale;
+    pad = 11 + 13 * scale;
     small = Math.min(18, Math.max(14, W / 92));
     map.style.setProperty("--small", small + "px");
     home.sizes = [];
@@ -166,11 +168,16 @@ export async function startMap(map) {
     } else for (const t of land) { t.x *= W / old[0]; t.y *= H / old[1]; }
     layout = next;
     // The introduction is promised the room its words need; everyone else shares the rest.
-    const total = IDS.reduce((s, id) => s + L[id][2], 0);
+    const area = W * (H - 30), total = IDS.reduce((s, id) => s + L[id][2], 0);
     const need = Math.min(...home.sizes.map((s) => (s.w + pad * 2.6) * (s.h + pad * 2.6))) * 1.22;
-    const mine = Math.min(W * H * 0.42, Math.max(need, (L.home[2] / total) * W * H));
-    for (const t of land) t.target = t === home ? mine : (L[t.id][2] / (total - L.home[2])) * (W * H - mine);
-    G.relax(land, edge(), 500);
+    let mine = Math.min(area * 0.42, Math.max(need, (L.home[2] / total) * area));
+    for (let tries = 0; tries < 8; tries++) {
+      for (const t of land) t.target = t === home ? mine : (L[t.id][2] / (total - L.home[2])) * (area - mine);
+      G.relax(land, edge(), tries ? 120 : 500);
+      placeHome(G.cells(land, edge())[0]);
+      if (!home.tight) break;
+      mine *= 1.07;
+    }
     draw(1);
     if (colour.length) resolve();
   }
@@ -182,7 +189,7 @@ export async function startMap(map) {
   function grab(t, x, y) { held = t; moved = true; start.at = [t.x, t.y, x, y]; map.classList.add("moving"); wake(); }
   function drag(x, y) {
     held.x = Math.min(W - 20, Math.max(20, start.at[0] + x - start.at[2]));
-    held.y = Math.min(H - 20, Math.max(20, start.at[1] + y - start.at[3]));
+    held.y = Math.min(H - 50, Math.max(20, start.at[1] + y - start.at[3]));
     wake();
   }
   function drop() { clearTimeout(timer); held = null; start = null; map.classList.remove("moving"); }
@@ -219,7 +226,7 @@ export async function startMap(map) {
     e.preventDefault();
     moved = true;
     t.x = Math.min(W - 20, Math.max(20, t.x + by[0] * 24));
-    t.y = Math.min(H - 20, Math.max(20, t.y + by[1] * 24));
+    t.y = Math.min(H - 50, Math.max(20, t.y + by[1] * 24));
     wake();
   });
 

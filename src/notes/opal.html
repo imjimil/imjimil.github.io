@@ -1,0 +1,105 @@
+<!--{
+"name": "Opal",
+"title": "Opal lets two models vote on a photo",
+"description": "How a desktop photo library merges two models whose scores cannot be compared, the small exam that chose the weights, and a default that used 6.6 GB.",
+"standfirst": "One model reads the words in a picture. Another looks at the picture. Their scores are on different scales, so Opal ignores the scores and counts places.",
+"facts": "A desktop photo library for Mac and Windows, with an experimental Linux build. Begun in May 2026 in Python, rewritten in Rust from 29 November; version 0.3.3 came out on 16 December. <a href=\"/opal/\">See the app</a> or <a href=\"https://github.com/imjimil/photo-organizer\">read the source</a>."
+}-->
+<p>Type “quiet hope after a long winter” into Opal. A photographed line of Shelley, “If Winter comes, can Spring be far behind?”, is a good answer. So is a sunrise with no words in it at all. One model finds the first by reading, another finds the second by looking, and something has to merge their lists. Move the votes and watch the score.</p>
+
+<figure class="land green" id="bench">
+  <div class="panel">
+    <div class="panel two">
+      <div><p class="big" data-score></p><p>nDCG@10, where 1 is a perfect first ten</p></div>
+      <p data-said aria-live="polite"></p>
+    </div>
+    <div data-votes style="display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr))"></div>
+    <div class="controls"><button type="button" data-set="0.5,1,1,5">Give keywords half a vote</button><button type="button" data-set="0,1,1,5">Back to what ships</button></div>
+    <div data-list></div>
+  </div>
+  <figcaption><p>These are made-up rankings: I wrote three short lists and the grades by hand to show the arithmetic. The merging rule and the score are Opal’s own. Each block in a bar is one judge’s contribution, with the place that judge gave the photo. The number at the right is the grade: 2 is a good answer, 1 a fair one, 0 a wrong one.</p></figcaption>
+</figure>
+
+<h2>Places can be added, scores cannot</h2>
+<p>When Opal indexes a photo it reads any text in it and gives that text to EmbeddingGemma, which turns it into 768 numbers. The picture itself goes to SigLIP 2, which makes 1,152. A search is embedded twice, once for each model, and each returns its closest hundred.</p>
+<p>Both lists come with a similarity for every photo, and it is tempting to average them. But 0.4 from the text model says nothing about 0.4 from the image model. Average them and the model with the wider spread wins. Dropping one is no better. A photo without words has nothing for the text model to read, and the image model is weak on what a quotation means.</p>
+<p>So Opal throws the similarities away and keeps the order. This is Reciprocal Rank Fusion. A photo in place <em>r</em> of a list earns that list’s weight divided by <em>k</em> + <em>r</em>, and the sums decide the final order. Opal uses <em>k</em>&nbsp;=&nbsp;60.</p>
+<pre data-from="The whole merge, from <a href='https://github.com/imjimil/photo-organizer/blob/main/crates/opal-core/src/search/fusion.rs'>search/fusion.rs</a>. The line to look at is <code>e.0 +=</code>: the only things it knows are a weight and a place.">
+pub fn rrf<T: Clone + Eq + Hash>(lists: &[(f32, Vec<T>)], k: f32) -> Vec<(T, f32)> {
+    let mut scores: HashMap<T, (f32, usize)> = HashMap::new();
+    let mut order = 0;
+    for (w, list) in lists {
+        for (rank, item) in list.iter().enumerate() {
+            let e = scores.entry(item.clone()).or_insert_with(|| {
+                order += 1;
+                (0.0, order)
+            });
+            e.0 += w / (k + rank as f32 + 1.0);
+        }
+    }
+    let mut out: Vec<_> = scores.into_iter().collect();
+    out.sort_by(|a, b| b.1 .0.total_cmp(&a.1 .0).then(a.1 .1.cmp(&b.1 .1)));
+    out.into_iter().map(|(t, (s, _))| (t, s)).collect()
+}
+</pre>
+<p>In the figure, Shelley is first for meaning and fourth for look. No other photo is in both of those lists, so it wins on agreement. The price is confidence. A landslide first place and a narrow one earn the same. With <em>k</em> at 60 the places are also nearly level: a photo that both models put 62nd ties with one that a single model put first, since 2/122 is 1/61.</p>
+<p>A smaller <em>k</em> makes the top places worth more. At the shipped weights it changes nothing in my little lists, because so few photos are shared. Give keywords a quarter of a vote and it does: the score is 0.815 at <em>k</em>&nbsp;=&nbsp;60 and 0.907 at <em>k</em>&nbsp;=&nbsp;1.</p>
+
+<figure class="land blue">
+  <img src="/assets/img/opal/hope.webp" width="1800" height="1091" loading="lazy" alt="Opal’s results for “quiet hope after a long winter”: the Shelley line first, then snowy pines, an avenue of frosted trees, poems by Dickinson and Frost, blossom, a dandelion and a sunrise.">
+  <figcaption><p>The same search in Opal, on a demonstration library of 206 items. Photographed poems and photos without a word in them share one list.</p></figcaption>
+</figure>
+
+<h2>Twenty-one questions</h2>
+<p>To choose the models and the weights I needed a score, and for that I needed an exam. It has 21 searches over 249 images, mostly quotes and moods, with 169 graded answers. The measure is nDCG@10. It looks at the first ten results, rewards good ones more than fair ones, and discounts each by how far down it sits.</p>
+<div class="scroll"><table>
+<thead><tr><th scope="col">What does the ranking</th><th scope="col" class="n">nDCG@10</th></tr></thead>
+<tbody>
+<tr><td>EmbeddingGemma and SigLIP 2 So400m, fused</td><td class="n">0.739</td></tr>
+<tr><td>The same two, plus keywords at half a vote</td><td class="n">0.701</td></tr>
+<tr><td>EmbeddingGemma alone</td><td class="n">0.680</td></tr>
+<tr><td>SigLIP 2 So400m alone</td><td class="n">0.632</td></tr>
+<tr><td>CLIP ViT-B/32, the model in the old Python app</td><td class="n">0.500</td></tr>
+<tr><td>Keywords alone</td><td class="n">0.407</td></tr>
+</tbody></table></div>
+<p style="margin-top:1.05em">Those are from the Python test harness on 29 November. The Rust engine scored 0.730 on the same exam. The smaller 8-bit models that ship today scored 0.732, 0.737 and 0.733 in three runs.</p>
+<p>It is a small exam, and I chose the weights on the same 21 searches that I report, with nothing held back. Identical runs of the Rust engine can also differ by up to 0.04, which is about the size of the drop that keywords caused. One run cannot settle a difference that small.</p>
+<p>A second exam came later: 60 searches over 2,000 everyday photos from the COCO collection. Opal scores 0.458 there. Searches for text inside a picture reach 0.704, and searches that involve counting reach 0.374. I would not quote the first number without the second.</p>
+
+<h2>Keywords do not get a vote</h2>
+<p>Press the first button in the figure and you can see how a keyword hurts. “Now is the winter of our discontent” contains <em>winter</em>. So does a winter coat sale. A sign about quiet hours contains <em>quiet</em>. All three climb, and the crocuses in the snow, with no words to match, sink.</p>
+<p>Opal therefore ships with keywords at zero. Exact words still count when you ask for them: put a phrase in quotation marks and photos that contain it move to the front, with the fused order kept inside each group. A quoted phrase is an instruction, and it does not need to win a vote.</p>
+<p>Zero has a side effect that the code does not mention. The keyword list is still passed to the function above, first in line, and ties go to whichever photo was seen first. Ties are common, because third place in one list earns the same as third place in the other. So a keyword cannot add a point, but it can break a tie. In the figure, “discontent” sits just above the crocuses for that reason. Photos that only the keyword list knows are not dropped either. They join at the very end with a score of zero.</p>
+
+<h2>The default that took 6.6 GB</h2>
+<p>The exam said which models to use. Running them was a separate problem. The EmbeddingGemma file is about 1.2 GB. Loaded inside the Rust engine, it peaked at 6.6 GB. SigLIP 2, which comes as an image half and a text half, went past 9 GB. The laptop has 16.</p>
+
+<figure class="land pink">
+  <div class="panel" role="img" aria-label="Peak memory out of 16 GB. EmbeddingGemma: 6.6 GB by default, 0.58 GB pinned to the CPU. SigLIP 2, both halves: more than 9 GB by default, 3.55 GB pinned.">
+    <div><p style="font-weight:700;margin-bottom:.4rem">EmbeddingGemma</p>
+      <div style="background:var(--paper);line-height:3.6rem;white-space:nowrap">
+        <div style="background:var(--marigold);width:41.25%;padding-left:.7rem">6.6 GB by default</div>
+        <div style="display:flex"><span style="background:var(--green);width:3.63%"></span><span style="padding-left:.7rem">0.58 GB on the CPU</span></div>
+      </div></div>
+    <div><p style="font-weight:700;margin-bottom:.4rem">SigLIP 2, both halves</p>
+      <div style="background:var(--paper);line-height:3.6rem;white-space:nowrap">
+        <div style="background:var(--marigold);width:56.25%;padding-left:.7rem">Over 9 GB by default</div>
+        <div style="display:flex"><span style="background:var(--green);width:22.19%"></span><span style="padding-left:.7rem">3.55 GB on the CPU</span></div>
+      </div></div>
+  </div>
+  <figcaption><p>Peak memory for each model, drawn against the 16 GB of the M4 MacBook they were measured on. The full width is the whole machine. Nothing about the models changed between the two rows.</p></figcaption>
+</figure>
+
+<p>The cause was a setting I had not chosen. Opal runs its models through ONNX Runtime, and the Rust bindings for it default to a policy called “maximum efficiency”. On a Mac that policy sent the models to the Neural Engine through Core ML, without saying so, at about five times the size of the file in memory. The fix is one call, and the comment above it is longer.</p>
+<pre data-from="From <a href='https://github.com/imjimil/photo-organizer/blob/main/crates/opal-core/src/embed/onnx.rs'>embed/onnx.rs</a>. The line to look at is <code>with_auto_device</code>.">
+// ort defaults to AutoDevicePolicy::MaxEfficiency, which silently routes to the NPU via CoreML and
+// costs ~5x the model size in RAM (Gemma 1.2GB -> 6.6GB peak). Pin CPU; accelerators are opt-in below.
+let mut builder = Session::builder(environment()?)
+    .map_err(model_err)?
+    .with_auto_device(ort::session::builder::AutoDevicePolicy::PreferCPU)
+    .map_err(model_err)?
+    .with_intra_threads(crate::runtime::model_threads())
+    .map_err(model_err)?;
+</pre>
+<p>With that pinned, smaller savings were worth making. A search only needs the half of SigLIP that reads your sentence, so the half that looks at pictures is now loaded for indexing and dropped afterwards. The search models themselves unload after ten idle minutes.</p>
+<p>The cost is speed. Opal uses no acceleration on a Mac. I tried Core ML again for the image model in December: in one format it could not build a plan, and in the other it hung in the Neural Engine compiler or failed every prediction. On the CPU, the image step handles 1.5 to 2.0 photos a second with the larger models. There is also a smaller set, called Compact, that I wanted to keep under 2.5 GB while indexing. It peaks at 3.8.</p>

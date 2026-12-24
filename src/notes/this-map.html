@@ -1,0 +1,61 @@
+<!--{
+"name": "This map",
+"title": "A map that never needs a fifth colour",
+"description": "How the front page of this site moves its borders without tearing, fits a name to a territory, and recolours as little as it can.",
+"standfirst": "The front page of this site is solved, sixty times a second while you drag it. Four small pieces of geometry do the work.",
+"facts": "About 200 lines of JavaScript with tests and no libraries, running in your browser. <a href=\"https://github.com/imjimil/imjimil.github.io/blob/main/assets/geo.js\">Read the source</a>."
+}-->
+<p>Drag a name on the front page and its borders follow. Its neighbours give way, every territory keeps its size, and now and then a few of them change colour. This is the same map with fewer places and the parts labelled.</p>
+
+<figure class="land green" id="play">
+  <div class="panel">
+    <svg data-map role="img" aria-label="A small map of eight territories that can be dragged"></svg>
+    <div class="controls">
+      <button type="button" data-terrain aria-pressed="true">Terrain</button>
+      <button type="button" data-equal aria-pressed="true">Hold areas</button>
+      <button type="button" data-shuffle>Move everyone</button>
+    </div>
+    <p data-said aria-live="polite">Eight territories, coloured in as few changes as possible.</p>
+  </div>
+  <figcaption><p>Drag a number. Turn off the terrain to see the straight borders the geometry works with. Stop holding areas and each border falls halfway between two numbers.</p></figcaption>
+</figure>
+
+<p>Four colours are enough for any map drawn on a flat sheet. Francis Guthrie guessed it in 1852 while colouring the counties of England, and it was proved in 1976, by Appel and Haken, with a computer checking the cases. I study colouring problems, so I wanted a page that would have to obey the theorem in front of people.</p>
+
+<h2>Territories that keep their size</h2>
+<p>Give every place a point and hand each patch of ground to the nearest one. That is a Voronoi diagram, and it has a fault for this purpose: size is an accident of where the points fall. The introduction needs room for its words whatever the shape of your screen.</p>
+<p>A power diagram adds one number per place, a weight, and compares squared distance minus weight. Raise the weight and the territory grows. Borders stay perfectly straight, which keeps everything after this cheap. Each territory starts as the whole screen and is cut once by each of the others, so fifteen places cost 210 cuts.</p>
+<p>The weights are found by chasing. Measure each territory, compare it with the area it is meant to have, and move its weight by half the difference. Repeat.</p>
+<pre data-from="From <a href='https://github.com/imjimil/imjimil.github.io/blob/main/assets/geo.js'>assets/geo.js</a>. The line that matters is the one that changes s.w.">
+export function relax(sites, frame, steps) {
+  let error = 0;
+  for (let k = 0; k < steps; k++) {
+    const polys = cells(sites, frame);
+    error = 0;
+    sites.forEach((s, i) => {
+      const miss = s.target - area(polys[i]);
+      s.w += 0.5 * miss;
+      error = Math.max(error, Math.abs(miss) / s.target);
+    });
+  }
+  return error;
+}
+</pre>
+<p>When the page loads this runs 500 times before anything is drawn, and the tests require every territory to land within one percent of its target. While you drag, it runs six times a frame and never quite catches up. That lag is the animation. There is no easing curve for the borders anywhere in the code.</p>
+
+<h2>Borders that cannot tear</h2>
+<p>Straight borders look like broken glass. Real ones follow rivers. The usual trick is to roughen each edge at random, and then two neighbours disagree about the edge they share and the background shows through the gap.</p>
+<p>Here the roughness belongs to the ground. One fixed field of noise says how far to push any point on the screen, and every border is pushed through it. Both owners of a border walk the same points and get the same answer. When a border moves it slides across the terrain, so it changes shape the way a waterline does. About three borders in ten skip it and stay straight, because on real maps some were drawn with a ruler.</p>
+
+<h2>Changing as little as possible</h2>
+<p>Moving a border changes who touches whom. Most of the time the colours still work. When two territories of the same colour meet, the whole map is solved again, exactly, with a second goal: keep as many territories as they were.</p>
+<p>The search takes the most constrained territory first and tries its current colour before any other. It abandons a branch as soon as it has changed as many territories as the best answer so far. The one under your finger is never allowed to change. With fifteen territories the search is small enough to run inside a frame.</p>
+<p>The test draws a thousand random maps, gives each a random colouring to start from, and asks for a proper one in four colours. The theorem says it will always get one, and it always has. When you arrive at the front page you also see the other way of doing it: FirstFit, which colours each territory as it appears and may not go back. In the order I chose, it needs a fifth. <a href="/work/graph-colouring/">That gap is what I study</a>.</p>
+
+<h2>Names that fill their land</h2>
+<p>Each name is set as large as its territory allows. The question is which box of a given shape is the biggest that fits inside a convex cell, and it has three unknowns: where the centre goes, in two directions, and how tall the box is. Each border gives one straight-line limit on those three. The best box always sits where three limits meet, so the code tries every set of three and keeps the largest that breaks none of the others.</p>
+<p>It does that for six widths of the typeface, with the name on one line and on two, and with the description or without. The typeface is Anek, by Ek Type in Mumbai, which can stretch from 75 to 125 percent of its normal width. Squeeze a territory and its name narrows before it shrinks.</p>
+
+<h2>What it costs</h2>
+<p>Four fills cannot all contrast strongly with one another, so colour is never the only sign. Every territory carries its name, every name is an ordinary link, and the four colours were chosen by a search that kept their lightness apart for people who do not see red, green or blue the usual way.</p>
+<p>A map is also a poor list. That is why there is one underneath it, and why the map turns back into that list if the JavaScript never arrives. The sizes mean less than they appear to. I gave more room to the projects I would show you first.</p>

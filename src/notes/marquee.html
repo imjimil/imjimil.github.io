@@ -1,0 +1,162 @@
+<!--{
+"name": "Marquee",
+"title": "One watch, sent twice, saved once",
+"description": "How a film diary survives a lost reply: the phone gives every watch its own id and date, so sending it again or taking it back cannot touch another one.",
+"standfirst": "A phone sends a film to the server and hears nothing back. It has to try again, and it must not put the film in your diary twice.",
+"facts": "A film and TV diary for iPhone (iOS 26) and the web, in SwiftUI, React, Express and MongoDB. It began as a team project in 2020; 226 of its 305 commits are from 2026. <a href=\"/marquee/\">See the app</a> or <a href=\"https://testflight.apple.com/join/eKePPdYw\">join the TestFlight beta</a>."
+}-->
+<p>You finish a film on a train and tap the check as the train enters a tunnel. The phone sends the log. No answer comes. Either the server never got it, or it saved the film and the reply was lost on the way back. From the phone, those two look the same.</p>
+<p>Below, the second one has happened. Send the log again, as often as you like, and watch the diary. Then put the 2021 server behind the same phone.</p>
+
+<figure class="land blue" id="tunnel">
+  <style>
+    #tunnel .set { display: flex; flex-wrap: wrap; gap: .5rem .5rem; align-items: center; }
+    #tunnel .set > span { font-weight: 650; }
+    #tunnel .set button { padding-inline: .8em; }
+    #tunnel .sets { display: flex; flex-wrap: wrap; gap: .8rem 2.6rem; }
+    #tunnel .world { display: grid; grid-template-columns: 1fr 1.25fr 1fr; background: var(--paper); min-height: 19.5rem; }
+    #tunnel .world > div { padding: 1.1rem 1.2rem 1.2rem; min-width: 0; }
+    #tunnel .world h3 { font: 750 1.5rem/1 Anek, sans-serif; letter-spacing: -.02em; margin-bottom: .8rem; }
+    #tunnel .wire { background: var(--ink); color: var(--paper); }
+    #tunnel .world .wire { padding-inline: 0; }
+    #tunnel .wire h3, #tunnel .wire > p { margin-inline: 2.4rem; }
+    #tunnel .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
+    #tunnel .tiles > p { grid-column: 1 / -1; }
+    #tunnel .tile { background: var(--own); color: var(--ink); padding: .55em .6em .45em; font-size: 1rem; line-height: 1.2; }
+    #tunnel .tile.plain { background: var(--ink); color: var(--paper); }
+    #tunnel .tile b, #tunnel .tile span { display: block; }
+    #tunnel .bar { background: var(--own); color: var(--ink); padding: .6em 2.4rem .5em; line-height: 1.1; width: 100%; white-space: nowrap; }
+    #tunnel .bar.back { text-align: right; margin: 0 0 .7rem auto; }
+    #tunnel .bar.short { width: 62%; }
+    @media (max-width: 859px) {
+      #tunnel .world { grid-template-columns: 1fr; }
+      #tunnel .world > div { min-height: 9.6rem; }
+      #tunnel .world .wire { min-height: 11.5rem; padding-block: 2.2rem 1.8rem; }
+      #tunnel .wire h3, #tunnel .wire > p { margin-inline: 1.2rem; }
+      #tunnel .bar { padding-inline: 1.2rem; }
+      #tunnel .set { gap: .4rem; }
+      #tunnel .set > span { width: 3.4rem; }
+      #tunnel .set button { padding-inline: .6em; }
+    }
+  </style>
+  <div class="panel">
+    <div class="controls" style="gap:.6rem">
+      <button type="button" data-log>Watched Past Lives</button>
+      <button type="button" data-again>Send again</button>
+      <button type="button" data-undo>Undo the last watch</button>
+      <button type="button" data-reset>Start over</button>
+    </div>
+    <div class="sets">
+      <div class="set" role="group" aria-label="Signal"><span>Signal</span><button type="button" data-signal="works">Works</button><button type="button" data-signal="lost">Loses replies</button><button type="button" data-signal="none">None</button></div>
+      <div class="set" role="group" aria-label="Server"><span>Server</span><button type="button" data-server="2026">2026</button><button type="button" data-server="2021">2021</button></div>
+    </div>
+    <div class="world">
+      <div><h3>On the phone</h3><div class="tiles" data-phone></div></div>
+      <div class="wire"><h3>Last try</h3><div data-wire></div></div>
+      <div><h3>In the diary</h3><div class="tiles" data-diary></div></div>
+    </div>
+    <p data-said aria-live="polite" style="min-height:2.7em;max-width:62ch;font-weight:600"></p>
+  </div>
+  <figcaption><p>The queue follows the app’s own rules and the ids are real UUIDs, shortened. Left out: the 30-second retry timer, which “Send again” stands in for, and the handling of a server that keeps failing. The 2021 switch puts the old films route behind the new phone. The old web app had no queue at all.</p></figcaption>
+</figure>
+
+<h2>The tap makes the event</h2>
+<p>In Marquee a film is never marked as watched. Each viewing is a row of its own, called a play, with a date, a rating and a note. See the same film next year and you have two plays. The first watch is the one with the earliest date, so a play you add today for a night in 2019 can take that place, and the rewatch flags are worked out again.</p>
+<p>That model needs a way to tell a second viewing from a second copy. Title and time cannot do it, because the retry is about the same title and may arrive an hour late. So the phone makes a UUID at the moment of the tap and sends it with the log as <code>clientId</code>. A new tap gets a new id. A retry carries the old one.</p>
+<p>The log is written to a file on the phone before anything is sent. Items leave in order, one at a time. On no signal, a server fault or a request to slow down, the run stops and everything in the queue is stamped with the time it was tapped, unless you had picked a day. Marquee tries again when iOS reports a connection, and also 30 seconds after a stop, because a sleeping server gives the phone no signal to notice.</p>
+
+<h2>What the tap did in 2021</h2>
+<p>Marquee began as a team project, a web app for tracking films and shows. This is its route for “I watched this”, as it stood in May 2021.</p>
+<pre data-from="From backend-server/routes/watch.js, May 2021. The deletion at the top does not wait for the save at the bottom, or for anything else.">
+router.post('/addToWatch', (req, res) => {
+    //we can't have watchlist of watched movies, so it'll find the movie in watchlist if it exist, we delete and add movie to watched.
+    moviewatchlist.findOneAndDelete({ movieId: req.body.movieId, userFrom: req.body.userFrom }, function (err, docs) {
+        // ...
+    })
+
+    const watch = new Watch(req.body);
+    watch.save((err, doc) => {
+        if(err) return res.json({success: false, err })
+        return res.status(200).json({ success: true })
+    })
+});
+</pre>
+<p>It saves whatever the browser sends, for whichever user the browser names. If the save fails, the film may already be gone from the watchlist, and the status is still 200. Send the request twice and there are two identical rows. The undo beside it deleted one row that matched the film, with no way to say which.</p>
+<div class="scroll">
+<table>
+<thead><tr><td></td><th scope="col">2021</th><th scope="col">2026</th></tr></thead>
+<tbody>
+<tr><th scope="row">Who is asking</th><td>a user id in the request body</td><td>the user in a verified token</td></tr>
+<tr><th scope="row">What is stored</th><td>the whole body</td><td>named, checked fields</td></tr>
+<tr><th scope="row">When</th><td>no date</td><td>a date, which can be in the past</td></tr>
+<tr><th scope="row">Sent twice</th><td>two rows</td><td>one play</td></tr>
+<tr><th scope="row">Seen twice</th><td>two rows, the same as above</td><td>two plays, two ids</td></tr>
+<tr><th scope="row">Undo</th><td>any one match</td><td>the play with that id</td></tr>
+<tr><th scope="row">A failed save</th><td>status 200, <code>success: false</code></td><td>status 500, watchlist untouched</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 style="margin-top:1.9em">Four versions by morning</h2>
+<p>The offline queue first landed at 1:13 in the morning on 23 December 2026. It already had the ids, and a repeated log was already saved once. Undo was wrong.</p>
+<p>If the log you were undoing was still in the queue, that version removed it from the queue and sent nothing. This is right in a tunnel. It is wrong when the server has the log and only the reply was lost: the watch vanishes from your phone and stays in your diary. The other half was no better. An undo that did go out asked the server to delete the newest play of that film. Lose that reply, send it again, and an older watch goes too.</p>
+<p>The fix came 42 minutes later. Undo now names the id it is taking back, so asking twice removes nothing more. Each queued item also carries a flag, <code>mayHaveArrived</code>. It stays false only when the error proves the request never left, such as no connection or a failed address lookup. While it is false, undo can cancel the log on the phone. Once it is true, the log and its undo are both sent, in that order.</p>
+<p>At 7:18 the server changed. The films route was still removing the film from the watchlist before saving the watch, as it had since 2021. It also answered 400 to its own faults, which told the phone that the log had been refused and should not be tried again. Now the watchlist row goes only after the save, and a fault is a 500.</p>
+<p>At 7:40 the phone changed again. Until then it tried the network first and wrote the log to disk only when that failed, so closing the app in between could lose it. It also gave up on a log after five server faults and asked you to enter it again. Now the file comes first, and a log that keeps failing is set aside for ten minutes so that others can pass it. If the server refuses one after its screen has closed, it waits in Settings until you try it again or discard it.</p>
+
+<h2>Two copies at the same moment</h2>
+<p>Looking for the id before saving is not enough. Two copies can both look, both find nothing, and both save. MongoDB settles that with a unique index on the user and the <code>clientId</code>: the second insert fails, and the server answers with the play that won.</p>
+<pre data-from="From addFilmPlay in backend-server/services/filmWatchService.js. 11000 is MongoDB’s code for a duplicate key.">
+  const savedBefore = async () => {
+    const play = clientId && (await Watch.findOne({ userFrom: userId, clientId }));
+    return play ? { play, summary: await watchedSummary(userId, play.movieId) } : null;
+  };
+  const earlier = await savedBefore();
+  if (earlier) return earlier;
+  // ...
+  let play;
+  try {
+    play = await Watch.create(doc);
+  } catch (err) {
+    // Two copies of one log arrived together; the other one saved it.
+    const saved = err.code === 11000 ? await savedBefore() : null;
+    if (!saved) throw err;
+    return saved;
+  }
+</pre>
+<p>Twenty copies of one log, sent at once to the server on a Mac, left one row. The database in that test was an in-memory stand-in that enforces unique indexes, so MongoDB’s own part is still untested there.</p>
+<p>Episodes take a shorter path. A first viewing is identified by its show, season and number, so a repeat finds the row that is there. The date and id are written only when the row is created, and a late copy cannot move the day.</p>
+<p>The queue costs a file for each account, a set of rules about what may overtake what, and an order that holds for one phone only. Two phones do not merge their queues. Show rewatches still go around it: they need a connection and carry no id, so a retry there could count twice.</p>
+
+<h2>What the phone may forget</h2>
+<p>The queue file sits in Application Support, where iOS will not clear it. Another file, the colour of every poster in your library, sits in Caches, where it can. A lost colour can be worked out from the poster again. A lost watch cannot be worked out from anything.</p>
+<p>Those colours are there for sorting. The phone shrinks a poster to 24 by 36 pixels, ignores the ones too grey to count, and keeps the strongest hue. Then it needs an order.</p>
+
+<figure class="land pink" id="wall">
+  <style>
+    #wall [data-order] { padding-inline: .7em; }
+    #wall .swatches { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); }
+    #wall .swatches button { height: 5.4rem; padding: .45rem .5rem; text-align: left; font: 600 15px/1.06 Anek, sans-serif; font-stretch: 80%; display: flex; overflow: hidden; align-items: flex-start; }
+    #wall .swatches button[aria-current="true"] { font-weight: 800; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: .15em; }
+    #wall .swatches button:focus-visible { outline-offset: -6px; outline-color: currentColor; }
+    @media (max-width: 859px) {
+      #wall .swatches { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+      #wall .swatches button { height: 2.9rem; padding: .35rem .3rem; font-stretch: 75%; }
+      #wall .swatches .long { font-size: 0; }
+      #wall .swatches .long[aria-current="true"]::before { content: "Here"; font-size: 15px; }
+    }
+  </style>
+  <div class="panel">
+    <div class="controls">
+      <div style="display:flex;flex-wrap:wrap;gap:.4rem" role="group" aria-label="Order"><button type="button" data-order="shuffled">Shuffled</button><button type="button" data-order="hue">By hue</button><button type="button" data-order="marquee">Marquee’s order</button></div>
+      <label><span data-faint></span><input type="range" min="0" max="60" step="1" value="28" data-slide></label>
+    </div>
+    <div class="swatches" role="group" aria-label="Sixty titles as colour swatches. Arrow keys move between them."></div>
+    <p data-said aria-live="polite" style="min-height:2.7em;max-width:62ch;font-weight:600"></p>
+  </div>
+  <figcaption><p>By hue, greys scatter through the rainbow. Marquee sends them to the end, light to dark. Pick a swatch to see where it falls. These are the colours the app’s code found in the posters of 60 sample titles, which are not my diary.</p></figcaption>
+</figure>
+
+<p>A colour with a strength under 28 counts as grey. The rest fall into hue steps of 24 degrees, and lightness orders each step from light to dark. Hues are turned by 18 degrees first, which keeps <em>Arcane</em>, at 353 degrees, with the reds instead of at the far end after the purples.</p>
+<p>The threshold has odd cases. <em>Severance</em> looks blue, but its strength is 20.6, so it lands among the greys. Lower the slider to 20 and it moves to the blues. The hard edges cost something too: two nearly identical hues can fall on either side of a step and end up apart.</p>
+<p>If iOS clears that file, the phone downloads the small posters again the next time it needs them, four at a time, and arrives at the same colours.</p>

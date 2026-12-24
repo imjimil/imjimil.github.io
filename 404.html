@@ -3,17 +3,48 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Page not found: Jimil Prajapati</title>
+<title>Not on the map: Jimil Prajapati</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#2440C2">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/four.css">
+<style>
+.lost { position: relative; height: 100vh; height: 100svh; min-height: 34rem; overflow: hidden; }
+.lost svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lost div { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(64vw, 25rem); }
+.lost h1 { font-size: clamp(2.6rem, 9vw, 4.4rem); line-height: .86; font-weight: 750; letter-spacing: -.03em; font-stretch: 84%; margin-bottom: .4em; }
+.lost p { margin-bottom: .8em; }
+</style>
 </head>
 <body>
-<main class="back-cover lost">
-  <h1>This page isn’t in the book.</h1>
-  <p>The link may be old, or mistyped. Everything that is here starts from the contents.</p>
-  <p class="chapter-links"><a href="/#contents">Go to the contents</a><a href="/folio/">Folio</a><a href="/opal/">Opal</a></p>
+<main class="lost">
+  <div>
+    <h1>This place is not on the map</h1>
+    <p>The link may be old, or mistyped. The territory is still blank, so nobody has claimed it.</p>
+    <p><a href="/"><b>Go to the map</b></a></p>
+  </div>
 </main>
+<script type="module">
+import * as G from "/assets/geo.js";
+const main = document.querySelector("main"), fills = ["pink", "marigold", "green", "blue"];
+// The blank territory sits in the middle and touches everyone, so the ring around it has to manage with an even count.
+function draw() {
+  const W = main.clientWidth, H = main.clientHeight, box = [-60, -60, W + 60, H + 60], n = W > H ? 12 : 10;
+  const sites = [{ x: W / 2, y: H / 2, w: 0, target: Math.min(W * H * .62, 330000 + W * 60) }];
+  for (let i = 0; i < n; i++) { const a = (i / n) * 6.283 + .3, r = i % 2 ? .5 : .42; sites.push({ x: W / 2 + Math.cos(a) * W * r, y: H / 2 + Math.sin(a) * H * r, w: 0, target: 1 }); }
+  const rest = ((W + 120) * (H + 120) - sites[0].target) / n;
+  sites.slice(1).forEach((s, i) => { s.target = rest * (i % 3 ? 1.12 : .76); });
+  const sum = sites.slice(1).reduce((t, s) => t + s.target, 0);
+  sites.slice(1).forEach((s) => { s.target *= (rest * n) / sum; });
+  G.relax(sites, box, 500);
+  const polys = G.cells(sites, box), warp = G.makeWarp(1);
+  const ring = G.neighbours(polys).map((m) => new Map([...m].filter(([j]) => j > 0)));
+  ring[0] = new Map();
+  const { colour } = G.solve(ring, 4, sites.map((_, i) => (i * 7) % 4));
+  main.querySelector("svg")?.remove();
+  main.insertAdjacentHTML("afterbegin", `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${polys.map((p, i) => i ? `<path style="fill:var(--${fills[colour[i]]})" d="${G.outline(p, i, warp)}"/>` : "").join("")}</svg>`);
+}
+draw();
+addEventListener("resize", draw);
+</script>
 </body>
 </html>

@@ -3,17 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Jimil Prajapati</title>
+<title>Jimil Prajapati, software developer in Toronto</title>
+<meta name="description" content="Apps, web tools, toys and research by Jimil Prajapati, on a map that never needs more than four colours. Every project has an engineering article.">
+<meta property="og:title" content="Jimil Prajapati">
+<meta property="og:description" content="Everything I have built, on a map that never needs a fifth colour.">
+<meta property="og:image" content="https://imjimil.github.io/og.jpg">
+<meta property="og:url" content="https://imjimil.github.io/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://imjimil.github.io/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/assets/fonts/anek.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/four.css">
-<script type="module">import { startMap } from "/assets/map.js"; startMap(document.querySelector(".map"));</script>
+<link rel="stylesheet" href="/assets/edges.css">
+<script type="module">
+import { startMap } from "/assets/map.js";
+import { startShelf } from "/assets/shelf.js";
+startMap(document.querySelector(".map"));
+startShelf(document.querySelector(".shelf"));
+</script>
 </head>
 <body>
+<a class="skip" href="#now">Skip the map</a>
 <main>
 <ul class="map">
   <li class="home" data-id="home">
     <h1>Jimil<br>Prajapati</h1>
-    <p>I make small, finished software in Toronto. Everything on this map is something I built, and two projects share a border when they share some engineering.</p>
+    <p>I make small, finished software in Toronto. Everything on this map is something I built. Pick a territory to read how it works.</p>
     <p class="hint"><span class="mouse">Drag a name to move its borders.</span><span class="touch">Hold a name, then drag it, to move its borders.</span> The map will never need a fifth colour.</p>
     <p class="hint status"></p>
   </li>
@@ -32,6 +47,108 @@
   <li data-id="beauvocab"><a href="/work/beauvocab/"><b>BeauVocab</b> <small>teaches French for life in Québec</small></a></li>
   <li data-id="graph-colouring"><a href="/work/graph-colouring/"><b>Graph colouring</b> <small>is the research this map runs on</small></a></li>
 </ul>
+
+<section class="now over-4" id="now">
+  <p>Folio is on the App Store. Marquee and FluxMetric are in beta on TestFlight. Opal is free for Mac and Windows. Filefolk is the newest, and unfinished.</p>
+</section>
+
+<section class="app folio-app blue over-1" aria-labelledby="folio-h">
+  <div class="pitch">
+    <h2 id="folio-h">Folio</h2>
+    <p class="say">A reader for the EPUBs and comics you already own, with a page that curls under your finger.</p>
+    <p>For iPhone and iPad. Your place, your highlights and your shelves follow you through your own iCloud. $1.99, once.</p>
+    <p class="go"><a class="button" href="https://apps.apple.com/app/id6839783283">Get it on the App Store</a> <a href="/work/folio/">How the page curls</a> <a href="/folio/">Folio’s site</a></p>
+  </div>
+  <div class="screens"><img class="pad" src="/assets/img/home/folio-ipad.webp" width="1200" height="1599" alt="Anna Karenina open in Folio on an iPad" loading="lazy"><img class="phone" src="/assets/img/home/folio-library.webp" width="640" height="1391" alt="Folio’s library on an iPhone, with Anna Karenina at 42 percent" loading="lazy"></div>
+</section>
+
+<section class="app opal-app marigold over-2" aria-labelledby="opal-h">
+  <div class="pitch">
+    <h2 id="opal-h">Opal</h2>
+    <p class="say">Type “quiet hope after a long winter” and it finds the snow, the first blossom and the line of poetry you saved.</p>
+    <p>A photo library for Mac and Windows that searches by feeling, by moment, or by the words inside a picture. The models are downloaded once and run on your computer.</p>
+    <p class="go"><a class="button" href="/opal/">See it and download it</a> <a href="/work/opal/">How the search decides</a> <a href="https://github.com/imjimil/photo-organizer">Source</a></p>
+  </div>
+  <img class="window" src="/assets/img/home/opal-hope.webp" width="2000" height="1250" alt="Opal showing results for the search quiet hope after a long winter: snowy trees, blossom, a sunrise and two poems" loading="lazy">
+</section>
+
+<section class="app flux-app green over-3" aria-labelledby="flux-h">
+  <div class="pitch">
+    <h2 id="flux-h">FluxMetric</h2>
+    <p class="say">A budget that tells you what is left for today, and a small pink friend who can explain why.</p>
+    <p>Ask Flux about your money and you get an answer with the transactions behind it. Nothing changes until you tap Confirm. For iPhone.</p>
+    <p class="go"><a class="button" href="https://testflight.apple.com/join/Fx61C9zB">Try the beta</a> <a href="/work/fluxmetric/">How Flux is kept honest</a> <a href="/fluxmetric/">FluxMetric’s site</a></p>
+  </div>
+  <div class="row"><img src="/assets/img/home/flux-today.webp" width="640" height="1391" alt="FluxMetric’s Today screen: spent in December, and what is left" loading="lazy"><img src="/assets/img/home/flux-flux.webp" width="640" height="1391" alt="A conversation with Flux about setting a dining budget, with a Confirm button" loading="lazy"><img src="/assets/img/home/flux-plan.webp" width="640" height="1391" alt="The Plan screen, showing the month as a sum" loading="lazy"></div>
+</section>
+
+<section class="app marquee-app pink wander-4" aria-labelledby="marquee-h">
+  <div class="pitch">
+    <h2 id="marquee-h">Marquee</h2>
+    <p class="say">Say how long you have tonight and it finds something that fits. Then it remembers the night you watched it.</p>
+    <p>A film and TV diary for iPhone. It works with no signal and catches up later. It began as a university team project, and I rebuilt it in 2026.</p>
+    <p class="go"><a class="button" href="https://testflight.apple.com/join/eKePPdYw">Try the beta</a> <a href="/work/marquee/">Why a watch is an event</a> <a href="/marquee/">Marquee’s site</a></p>
+  </div>
+  <div class="row"><img src="/assets/img/home/marquee-home.webp" width="640" height="1390" alt="Marquee asking what fits tonight, with a slider set to one hour" loading="lazy"><img src="/assets/img/home/marquee-diary.webp" width="640" height="1390" alt="A month of watching in Marquee’s diary" loading="lazy"><img src="/assets/img/home/marquee-colour.webp" width="640" height="1390" alt="A library of posters sorted by colour" loading="lazy"></div>
+</section>
+
+<section class="toys" aria-labelledby="toys-h">
+  <h2 id="toys-h">Two toys that tell the truth</h2>
+  <div class="toy"><a href="https://raintrain.vercel.app"><img src="/assets/img/home/raintrain.webp" width="1200" height="630" alt="Raintrain: a small tin street at night in the rain, with a train whose wagons are hours" loading="lazy"></a>
+    <p><b>Raintrain</b> acts out the real forecast for anywhere on Earth. One wagon is one hour. <a href="https://raintrain.vercel.app">Open the street</a> <a href="/work/raintrain/">How weather becomes a scene</a></p></div>
+  <div class="toy"><a href="https://manyhandsclock.vercel.app"><img src="/assets/img/home/many-hands.webp" width="1600" height="750" alt="Twelve clocks showing 10:48 in noodles, cats, jelly, flowers, a crowd, dominoes, knitting, toast, sticky notes, pins, balloons and candles" loading="lazy"></a>
+    <p><b>Many Hands</b> is twelve clocks that tell the right time in noodles, cats, jelly and toast. <a href="https://manyhandsclock.vercel.app">Open the clocks</a> <a href="/work/many-hands/">How noodles remember</a></p></div>
+</section>
+
+<section class="rest" aria-labelledby="rest-h">
+  <h2 id="rest-h">The rest of the map</h2>
+  <ul>
+    <li><h3>TransDrop</h3><p>Sends files and text straight from one browser to another, whatever the two devices are.</p><p class="go"><a href="/work/transdrop/">Article</a> <a href="https://transdrop.vercel.app">Open it</a> <a href="https://github.com/imjimil/transdrop">Source</a></p></li>
+    <li><h3>Burrow</h3><p>Converts documents, images and PDFs inside the page. LibreOffice runs in the tab, so there is nothing to upload.</p><p class="go"><a href="/work/burrow/">Article</a> <a href="https://mypdftools-wine.vercel.app">Open it</a> <a href="https://github.com/imjimil/pdf-saas-portfolio-app">Source</a></p></li>
+    <li><h3>Portfolio Watcher</h3><p>Rebuilds what you own from the trades you made, in two currencies.</p><p class="go"><a href="/work/portfolio-watcher/">Article</a> <a href="https://portfolio-watcher-lemon.vercel.app/demo">Try the demo</a> <a href="https://github.com/imjimil/portfolio-watcher">Source</a></p></li>
+    <li><h3>Statsify</h3><p>Reads the full listening history Spotify will send you and counts all of it.</p><p class="go"><a href="/work/statsify/">Article</a> <a href="https://statsify-ruby.vercel.app">Open it</a> <a href="https://github.com/imjimil/statsify">Source</a></p></li>
+    <li><h3>Darkroom</h3><p>Compares two of your TikTok exports and saves the bookmarked slideshows you do not have yet.</p><p class="go"><a href="/work/darkroom/">Article</a></p></li>
+    <li><h3>BeauVocab</h3><p>French for life in Québec, with the words people say most coming first.</p><p class="go"><a href="/work/beauvocab/">Article</a> <a href="https://beau-vocab.vercel.app">Open it</a> <a href="https://github.com/imjimil/BeauVocab">Source</a></p></li>
+    <li><h3>Filefolk</h3><p>A Mac file manager for people whose hands learned Windows Explorer. In progress, with no build to download yet.</p><p class="go"><a href="/work/filefolk/">Article</a></p></li>
+    <li><h3>Graph colouring</h3><p>Seven algorithms, an adversary that beats them, and a claim of mine I had to take back.</p><p class="go"><a href="/work/graph-colouring/">Article</a> <a href="https://graphvisual-ashy.vercel.app">Open the laboratory</a> <a href="https://github.com/imjimil/graphvisual">Source</a></p></li>
+    <li><h3>This map</h3><p>How the borders move without tearing, and how the page changes as few colours as it can.</p><p class="go"><a href="/work/this-map/">Article</a> <a href="https://github.com/imjimil/imjimil.github.io">Source</a></p></li>
+  </ul>
+</section>
+
+<section class="about blue over-5" id="about" aria-labelledby="about-h">
+  <h2 id="about-h">About me</h2>
+  <div class="two">
+    <div>
+      <p class="say">I studied information technology in Gujarat, then computer science at Concordia in Montréal, where the graph colouring began. I finished my master’s in 2024 and live in Toronto.</p>
+      <p>I like software that does one thing, keeps working on a train, and does not ask who you are first. I write Swift, TypeScript and Rust.</p>
+      <p>When I am not doing that I read, mostly novels. These are eleven I keep going back to, and each territory is as large as the book is long.</p>
+      <p>On the nightstand: <cite>The Lonely City</cite> by Olivia Laing, <cite>Maitreyi</cite> by Mircea Eliade, and <cite>Circe</cite> by Madeline Miller, slowly. The rest is <a href="https://www.goodreads.com/user/show/178677415-jimil">on Goodreads</a>.</p>
+    </div>
+    <figure class="shelf">
+      <ul>
+        <li data-pages="601" data-by="John Steinbeck, 1952">East of Eden</li>
+        <li data-pages="340" data-by="Arundhati Roy, 1997">The God of Small Things</li>
+        <li data-pages="96" data-by="Fyodor Dostoevsky, 1848">White Nights</li>
+        <li data-pages="359" data-by="Carson McCullers, 1940">The Heart Is a Lonely Hunter</li>
+        <li data-pages="192" data-by="Sabahattin Ali, 1943">Madonna in a Fur Coat</li>
+        <li data-pages="246" data-by="Shirley Jackson, 1959">The Haunting of Hill House</li>
+        <li data-pages="187" data-by="Haruki Murakami, 1992">South of the Border, West of the Sun</li>
+        <li data-pages="107" data-by="John Steinbeck, 1937">Of Mice and Men</li>
+        <li data-pages="96" data-by="Annie Ernaux, 2000">Happening</li>
+        <li data-pages="213" data-by="Stephen Chbosky, 1999">The Perks of Being a Wallflower</li>
+        <li data-pages="88" data-by="Claire Keegan, 2010">Foster</li>
+      </ul>
+      <figcaption aria-live="polite">Eleven books. Choose one.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="contact wander-head" id="contact" aria-labelledby="contact-h">
+  <h2 id="contact-h">Say hello</h2>
+  <p>I am glad to talk about work, about anything on this map, or about the thing you are building.</p>
+  <p class="mail"><a href="mailto:jprajapati2014@gmail.com">jprajapati2014@gmail.com</a></p>
+  <p class="go"><a href="https://github.com/imjimil">GitHub</a> <a href="https://linkedin.com/in/imjimil">LinkedIn</a> <a href="https://x.com/imjimil">X</a></p>
+</section>
 </main>
 </body>
 </html>

@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How Flux checks its own numbers, by Jimil Prajapati</title>
+<meta name="description" content="The budgeting assistant in FluxMetric may choose its words, but every figure it writes is looked up before you see it. Where that check stops.">
+<meta property="og:title" content="How Flux checks its own numbers">
+<meta property="og:description" content="The budgeting assistant in FluxMetric may choose its words, but every figure it writes is looked up before you see it. Where that check stops.">
+<meta property="og:image" content="https://imjimil.github.io/og.jpg">
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://imjimil.github.io/work/fluxmetric/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/anek.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/four.css">
+<link rel="stylesheet" href="/assets/edges.css">
+<script>try{var c=JSON.parse(sessionStorage.inks||"{}")["fluxmetric"];if(/^(pink|marigold|green|blue)$/.test(c))document.documentElement.dataset.ink=c}catch(e){}</script>
+<script type="module" src="/assets/figures/fluxmetric.js"></script>
+</head>
+<body class="article" data-own="green">
+<a class="skip" href="#text">Skip to the article</a>
+<header class="opening wander-foot">
+  <nav aria-label="Site"><a class="me" href="/">Jimil Prajapati</a><a class="mini" href="/" aria-label="Back to the map"><svg viewBox="0 0 1440 900" aria-hidden="true"><path class="pink" d="M-78 -57L-29 -79L23 -97L81 -84L136 -77L190 -68L242 -58L297 -54L317 -2L344 51L360 99L366 158L384 211L401 259L378 306L364 361L347 422L326 476L307 523L291 558L268 584L214 572L151 558L92 538L36 530L-25 513L-75 503L-73 452L-73 397L-73 339L-81 285L-66 226L-77 173L-77 117L-78 56L-74 -2Z"/><path class="blue" d="M297 -54L359 -58L420 -74L470 -79L518 -78L571 -80L625 -91L675 -86L731 -84L783 -79L779 -18L776 35L773 95L784 146L747 187L704 221L662 262L614 290L401 259L384 211L366 158L360 99L344 51L317 -2Z"/><path class="marigold" d="M783 -79L837 -75L885 -67L943 -66L990 -75L1044 -74L1104 -78L1146 -80L1145 -20L1150 48L1149 105L1155 160L1164 216L1107 223L1053 237L1004 247L963 267L914 279L879 233L832 191L784 146L773 95L776 35L779 -18Z"/><path class="blue" d="M1146 -80L1206 -77L1271 -57L1331 -63L1385 -75L1440 -84L1500 -86L1494 -35L1498 31L1507 86L1511 142L1506 188L1508 237L1183 243L1164 216L1155 160L1149 105L1150 48L1145 -20Z"/><path class="marigold" d="M291 558L307 523L326 476L347 422L364 361L378 306L401 259L614 290L630 323L651 367L667 416L696 464L680 514L664 561L644 610L635 653L570 684L511 663L449 641L393 608L343 583Z"/><path class="blue" d="M540 969L483 955L425 956L373 969L320 982L260 977L249 916L244 868L245 815L248 767L264 708L269 642L268 584L291 558L343 583L393 608L449 641L511 663L570 684L552 719L547 785L550 835L536 880L531 923Z"/><path class="green" d="M876 984L821 985L768 977L703 972L639 969L584 963L540 969L531 923L536 880L550 835L547 785L552 719L570 684L635 653L684 658L723 676L781 688L835 707L888 726L885 769L885 822L872 872L872 935Z"/><path class="blue" d="M888 726L835 707L781 688L723 676L684 658L635 653L644 610L664 561L680 514L696 464L755 466L800 456L851 484L890 504L930 539L925 590L916 645L902 711Z"/><path class="marigold" d="M1285 952L1234 960L1172 959L1094 959L1045 963L991 971L934 984L876 984L872 935L872 872L885 822L885 769L888 726L902 711L951 716L1009 725L1064 728L1118 725L1178 733L1200 775L1229 834L1248 881L1264 906Z"/><path class="marigold" d="M1508 237L1507 288L1497 349L1506 411L1509 468L1511 528L1456 538L1401 541L1330 544L1267 544L1237 515L1201 482L1199 410L1203 362L1187 299L1183 243Z"/><path class="here" d="M930 539L890 504L851 484L800 456L824 414L850 379L882 329L914 279L963 267L1004 247L1053 237L1107 223L1164 216L1183 243L1187 299L1203 362L1199 410L1201 482L1146 499L1088 522L1036 536L981 540Z"/><path class="green" d="M1511 528L1518 579L1525 644L1518 686L1516 747L1509 807L1508 855L1515 918L1517 978L1458 974L1413 961L1343 954L1285 952L1264 906L1248 881L1229 834L1200 775L1178 733L1192 695L1215 654L1234 598L1267 544L1330 544L1401 541L1456 538Z"/><path class="pink" d="M1178 733L1118 725L1064 728L1009 725L951 716L902 711L916 645L925 590L930 539L981 540L1036 536L1088 522L1146 499L1201 482L1237 515L1267 544L1234 598L1215 654L1192 695Z"/><path class="pink" d="M696 464L667 416L651 367L630 323L614 290L662 262L704 221L747 187L784 146L832 191L879 233L914 279L882 329L850 379L824 414L800 456L755 466Z"/><path class="green" d="M260 977L207 973L153 965L95 959L39 964L-23 966L-76 964L-69 904L-64 849L-65 802L-74 739L-73 676L-79 616L-82 557L-75 503L-25 513L36 530L92 538L151 558L214 572L268 584L269 642L264 708L248 767L245 815L244 868L249 916Z"/></svg></a></nav>
+  <h1>How Flux checks its own numbers</h1>
+  <p class="standfirst">Flux is the character in my budgeting app who answers questions about your money. A language model writes the sentences. Code decides whether you get to read them.</p>
+  <p class="facts">An iPhone app in TestFlight, started in December 2025, built with Expo, Supabase and some Swift. <a href="/fluxmetric/">See the app</a> or <a href="https://testflight.apple.com/join/Fx61C9zB">join the beta</a>. The source is private.</p>
+</header>
+<main id="text" class="text">
+<p>Ask Flux “How much did I spend on dining this month?” and, on the data I test with, the answer is $167.20. A language model writes the reply, and a language model can write any number it likes. Edit the reply below and try to get a wrong one past the check.</p>
+
+<figure class="land blue wander-1" id="check">
+  <div class="panel two">
+    <div class="panel">
+      <p>You ask: <b data-ask></b></p>
+      <label style="display:grid;gap:.3rem;font-weight:600">Flux’s reply, yours to edit<textarea data-reply rows="3" spellcheck="false" autocomplete="off"></textarea></label>
+      <div class="controls" data-tries style="gap:8px"></div>
+      <div>
+        <p class="big" data-lead></p>
+        <p data-said aria-live="polite" style="margin-top:.5em;min-height:2.7em"></p>
+        <ul data-found aria-label="Figures found in the reply" style="list-style:none;padding:0;margin:.4em 0 0"></ul>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-rows:auto 1fr">
+      <p style="margin-bottom:.6em;font-weight:600">The list: every number the phone looked up</p>
+      <ul data-facts aria-label="Numbers on the list" style="list-style:none;padding:0;margin:0;display:grid;grid-auto-rows:1fr"></ul>
+    </div>
+  </div>
+  <figcaption><p>A rounded total and a sum done in the model’s head are both held back. A real number with the wrong label passes, and so does an amount written in words. This is the app’s own check, moved to JavaScript, on its test data. I left out the rule that lets Flux repeat a number you typed in your question.</p></figcaption>
+</figure>
+
+<h2>The model asks, the phone adds up</h2>
+<p>The model never sees the ledger. It gets a set of tools and picks one. For the dining question it asks for a spending summary, category Dining, compared with last month. The tool runs on the phone, through the same money functions that draw the app’s screens, and hands back four numbers: 167.2 for this month, 95 for the same days of October, a change of 72.2, and 76 percent.</p>
+<p>Those four go on a list. Before the reply is shown, code pulls every figure out of the text and looks for each one there. If the model cannot produce a reply that passes, its sentence is thrown away and you see only the cards, which are drawn from the tool’s data and never from the model’s text.</p>
+<p>“About $42 a week” is a fair division of $167.20 over four weeks. It is held back all the same, because no tool returned 42. That loses a correct sum now and then. In exchange, the check never has to judge anyone’s arithmetic.</p>
+<p>The first Flux, in January 2026, had no such list. Its instructions told the model to be accurate, and that was all that stood in the way. About half of its tools added up raw transactions themselves and ignored the app’s rules for refunds and goals, so Flux could disagree with the home screen. Asked about last month, it looked at the last 30 days.</p>
+
+<h2>June 2028 is not 28 of anything</h2>
+<p>Comparing two numbers is easy. Finding them in a sentence takes more care, because most digits in a reply about money are not money. The check reads the text in passes and blanks out what each pass has taken. Amounts with a currency sign go first. Then dates, times, ordinals, years and list numbers are erased. Percentages come next. Whatever digits are left over count as figures too, so a format I did not think of fails instead of slipping through.</p>
+<p>Each kind has its own idea of equal.</p>
+<figure class="code"><pre tabindex="0"><code><b>if</b> (f.kind === 'money') {
+    <b>const</b> tolerance = f.mult &amp;&amp; f.mult &gt; 1 ? f.mult * 0.05 : 0.0101;
+    ok = absFacts.some(x =&gt; Math.abs(x - v) &lt;= tolerance);
+} <b>else</b> <b>if</b> (f.kind === 'percent') {
+    ok = absFacts.some(x =&gt; Math.abs(x - v) &lt;= 0.1001);
+} <b>else</b> {
+    ok = absFacts.some(x =&gt; x === v);
+}
+<b>if</b> (!ok) unknown.push(f.raw);</code></pre><figcaption>From the number check in FluxMetric, which is private. <code>absFacts</code> is the list. Money may be a cent out, or half of the last digit in “$1.6k”. A count must match exactly.</figcaption></figure>
+<p>Strictness has its own bugs. Flux kept refusing to say when a savings goal would be reached. The date pass read “June 2028” as the date June 20, erased it, and left a stray 28 behind. No tool had returned 28, so a correct answer was rejected. The fix was one lookahead in a regular expression: a day cannot be followed by another digit.</p>
+<p>I found it by running the assistant against a set of questions with known answers. It got 79 of 90 before that fix. The commit estimates 84 after it, and I have not recorded a full run since.</p>
+
+<h2>What the check cannot see</h2>
+<p>Choose “Use the wrong label” in the figure. The question is now about every category, so the list holds groceries, $339.85, next to dining. “You spent $339.85 on dining” passes. The check proves that a number came from your data. It does not know what the words around it claim.</p>
+<p>There are smaller holes. Signs are ignored, so “down 76%” passes when dining is up 76%. An amount spelled out in words has no digits to find. “2000 dollars”, with no sign and no comma, is erased as a year, though “$2000” is caught. Those last two turned up while I was moving the check to this page.</p>
+<p>The cards are the second line of defence. Flux’s sentence arrives with the total and the comparison beneath it, and those carry their labels from the tool.</p>
+
+<figure class="land marigold wander-2">
+  <div style="display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);max-width:52rem">
+    <img src="/assets/img/fluxmetric/answer.webp" width="1206" height="1180" loading="lazy" alt="Flux answers a question about dining: a sentence with $140.52 in it, then the same total in large type, then bars for this month, $140.52, and before, $126.71.">
+    <div style="display:grid;grid-template-rows:20fr 26fr 54fr;font:600 clamp(.95rem,1.7vw,1.3rem)/1.15 Anek,sans-serif">
+      <p class="pink" style="background:var(--own);padding:.7em .6em 0">Your question</p>
+      <p class="blue" style="background:var(--own);padding:.7em .6em 0">The model’s words, checked</p>
+      <p class="green" style="background:var(--own);padding:.7em .6em 0">Drawn from the tool’s data, labels included</p>
+    </div>
+  </div>
+  <figcaption style="max-width:52rem"><p>If the sentence had put the wrong label on $140.52, the lower half would still have the right one. Sample data, from the app’s store screenshots.</p></figcaption>
+</figure>
+<p>The check costs something every time it works, too. Most assistants show words as the model produces them. Flux cannot, because a figure has to be checked before it is on the screen. The whole reply is held, checked, and then released a sentence at a time. The tools also carry extra fields for no other reason than to put a number on the list. The goal planner returns a rounded count of months, since without it “about 6 months” would be refused.</p>
+
+<h2>31 December was in no month</h2>
+<p>The check trusts the phone’s arithmetic completely. If a total is wrong, a reply quoting it passes. The best example I have is older than the check.</p>
+<p>I started the app on 27 December 2025, so its first month end came four days later. At 17:32 on New Year’s Eve I committed a fix with a message that began “wow bug”. The app took a month to end at midnight at the start of its last day. Anything bought during that day fell outside December, and it was not January yet.</p>
+<p>The patch moved the end of the month to a millisecond before midnight. That closed one hole and left another. A purchase saved as a plain date, <code>2026-01-01</code>, is read by JavaScript as midnight in Greenwich. In Toronto that is 19:00 on 31 December. Move the phone and watch the rent.</p>
+
+<figure class="land pink wander-3" id="eve">
+  <div class="panel">
+    <svg data-rows role="img" aria-label="Three timelines around New Year. Before the patch, 31 December belongs to no month. After it, December runs to midnight. As day keys, each purchase sits on its own calendar day."></svg>
+    <div class="panel two">
+      <label class="controls" style="display:grid;font-weight:600;gap:8px"><span>Where the phone is: <span data-zone></span></span><input type="range" min="-10" max="12" step="1" value="-5" data-slide></label>
+      <p data-said aria-live="polite"></p>
+    </div>
+  </div>
+  <figcaption><p>“No month” is a day the app counted nowhere. West of Greenwich the patch moved the rent from no month into the wrong one. The two purchases are invented. The groceries are timed at 17:32 on the phone’s clock, the rent is a plain date, and the offsets are whole hours in winter.</p></figcaption>
+</figure>
+
+<p>I ran both versions of that comparison with the clock set to Toronto. Before the patch, 1 January fell in neither month. After it, 1 January counted as December. The second mistake stayed in the code until 26 November 2026, almost eleven months, for much of which I was not working on the app.</p>
+<p>The lasting fix was to stop comparing instants. Every date in the ledger becomes a day key, a piece of text such as <code>2026-01-01</code>, and months are compared by their first seven characters.</p>
+<figure class="code"><pre tabindex="0"><code><b>export</b> <b>function</b> toDayKey(value: string | Date | <b>null</b> | undefined): string {
+    <b>if</b> (!value) <b>return</b> '';
+    <b>if</b> (value instanceof Date) <b>return</b> dayKeyOf(value);
+    <b>if</b> (/^\d{4}-\d{2}-\d{2}$/.test(value)) <b>return</b> value;
+    <b>const</b> d = <b>new</b> Date(value);
+    <b>if</b> (isNaN(d.getTime())) <b>return</b> value.slice(0, 10);
+    <b>return</b> dayKeyOf(d);
+}</code></pre><figcaption>From FluxMetric’s money functions. The fourth line is the repair: a plain date is already a calendar day, so it is returned untouched and never meets a clock.</figcaption></figure>
+<p>A full timestamp still goes through the phone’s own time zone, so something bought late in the evening can change day when the phone lands somewhere else. The number check would pass either total.</p>
+</main>
+<aside class="borders" aria-labelledby="borders-h">
+  <h2 id="borders-h">FluxMetric shares a border with</h2>
+  <svg viewBox="598 -14 856 776" aria-hidden="true"><path class="marigold" d="M783 -79L806 -81L830 -78L850 -72L871 -66L895 -67L920 -60L946 -66L967 -75L988 -76L1009 -72L1033 -72L1057 -76L1084 -74L1111 -80L1129 -76L1146 -80L1146 -59L1143 -35L1147 -8L1152 21L1150 44L1146 66L1147 87L1150 110L1151 133L1154 152L1156 174L1162 193L1164 216L1141 216L1117 219L1093 227L1070 233L1051 239L1030 243L1009 246L992 250L973 259L956 270L938 273L914 279L906 260L889 243L874 225L858 207L840 196L819 180L804 163L784 146L782 122L776 102L773 77L774 49L775 22L779 1L780 -26L779 -53Z"/><path class="blue" d="M1146 -80L1164 -81L1190 -79L1222 -73L1249 -64L1271 -57L1296 -56L1320 -61L1342 -64L1363 -67L1385 -75L1407 -79L1429 -83L1451 -82L1471 -82L1500 -86L1495 -63L1492 -41L1497 -16L1495 14L1501 38L1505 62L1507 86L1507 110L1509 135L1514 156L1510 171L1504 196L1504 216L1508 237L1183 243L1171 229L1164 216L1162 193L1156 174L1154 152L1151 133L1150 110L1147 87L1146 66L1150 44L1152 21L1147 -8L1143 -35L1146 -59Z"/><path class="blue" d="M888 726L868 720L847 712L828 704L812 698L786 690L761 683L739 681L720 674L707 666L693 662L675 654L654 657L635 653L639 632L644 610L657 587L664 561L671 536L680 514L688 490L696 464L721 466L746 468L763 464L778 459L800 456L823 469L846 481L861 491L878 497L897 509L914 526L930 539L929 562L926 584L922 606L916 630L916 653L911 685L902 711Z"/><path class="marigold" d="M1508 237L1511 257L1508 280L1505 305L1496 330L1496 354L1501 383L1505 406L1508 434L1511 454L1508 479L1506 506L1511 528L1491 527L1467 533L1447 542L1427 544L1401 541L1372 539L1343 540L1318 544L1295 541L1267 544L1255 529L1244 519L1232 508L1222 498L1201 482L1196 451L1199 422L1199 400L1202 381L1203 362L1200 338L1190 313L1185 288L1184 264L1183 243Z"/><path class="here" d="M930 539L914 526L897 509L878 497L861 491L846 481L823 469L800 456L811 434L820 418L832 405L841 387L856 366L870 344L885 324L900 303L914 279L938 273L956 270L973 259L992 250L1009 246L1030 243L1051 239L1070 233L1093 227L1117 219L1141 216L1164 216L1171 229L1183 243L1184 264L1185 288L1190 313L1200 338L1203 362L1202 381L1199 400L1199 422L1196 451L1201 482L1178 490L1155 496L1132 505L1105 511L1085 524L1064 534L1041 537L1017 536L995 536L973 542L950 538Z"/><path class="pink" d="M1178 733L1155 728L1128 728L1101 719L1078 726L1060 727L1037 727L1013 725L992 725L965 716L942 716L922 713L902 711L911 685L916 653L916 630L922 606L926 584L929 562L930 539L950 538L973 542L995 536L1017 536L1041 537L1064 534L1085 524L1105 511L1132 505L1155 496L1178 490L1201 482L1222 498L1232 508L1244 519L1255 529L1267 544L1251 565L1237 588L1230 607L1222 629L1215 654L1205 670L1197 687L1191 702L1184 719Z"/><path class="pink" d="M696 464L679 440L667 416L661 389L651 367L641 346L630 323L621 304L614 290L634 277L652 268L670 255L687 237L704 221L724 204L739 192L758 180L775 163L784 146L804 163L819 180L840 196L858 207L874 225L889 243L906 260L914 279L900 303L885 324L870 344L856 366L841 387L832 405L820 418L811 434L800 456L778 459L763 464L746 468L721 466Z"/></svg>
+  <ul><li class="marigold"><a href="/work/marquee/">Marquee</a> <span>Both are iPhone apps in beta on TestFlight, with SwiftUI widgets.</span></li><li class="pink"><a href="/work/many-hands/">Many Hands</a> <span>Both animate soft things: a character called Flux, and cats that tell the time.</span></li><li class="marigold"><a href="/work/portfolio-watcher/">Portfolio Watcher</a> <span>Both are about money, and both answer in plain sentences.</span></li><li class="pink"><a href="/work/beauvocab/">BeauVocab</a> <span>Both decide what you should see today: the words that are due, or the money that is left.</span></li><li class="blue"><a href="/work/darkroom/">Darkroom</a> <span>Both take an exported file and turn it into something you can use.</span></li><li class="blue"><a href="/work/statsify/">Statsify</a> <span>Both begin with a file that somebody else’s system exported.</span></li></ul>
+</aside>
+<footer class="foot"><p><a href="/">The map</a> <a href="/#about">About me</a> <a href="/#contact">Write to me</a> <a href="https://github.com/imjimil">GitHub</a></p></footer>
+</body>
+</html>

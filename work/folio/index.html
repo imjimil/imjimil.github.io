@@ -1,164 +1,135 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-CA">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Folio, engineering notes: Jimil Prajapati</title>
-<meta name="description" content="How Folio curls a page under your finger on top of a web-based EPUB engine: snapshot overlays, a Metal cylinder shader, gestures that leave text selection alone, and panel detection for comics.">
-<meta name="theme-color" content="#2440C2">
-<meta property="og:title" content="Folio, engineering notes">
+<title>How Folio bends a page, by Jimil Prajapati</title>
+<meta name="description" content="A page curl in 65 lines of Metal: photograph the page, wrap the photograph around a cylinder, and ask every pixel which part of the paper it is showing.">
+<meta property="og:title" content="How Folio bends a page">
+<meta property="og:description" content="A page curl in 65 lines of Metal: photograph the page, wrap the photograph around a cylinder, and ask every pixel which part of the paper it is showing.">
 <meta property="og:image" content="https://imjimil.github.io/og.jpg">
-<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
-<link rel="preload" href="../../assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="../../assets/fonts/source-serif.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/site.css">
-<script type="module" src="../../assets/notes.js"></script>
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://imjimil.github.io/work/folio/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/anek.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/four.css">
+<link rel="stylesheet" href="/assets/edges.css">
+<script>try{var c=JSON.parse(sessionStorage.inks||"{}")["folio"];if(/^(pink|marigold|green|blue)$/.test(c))document.documentElement.dataset.ink=c}catch(e){}</script>
+<script type="module" src="/assets/figures/folio.js"></script>
 </head>
-<body>
-<a class="skip" href="#notes">Skip to the notes</a>
-<header class="running-head scrolled">
-  <a class="name" href="../../">Jimil Prajapati</a>
-  <span class="where">Chapter 1, Folio</span>
+<body class="article" data-own="blue">
+<a class="skip" href="#text">Skip to the article</a>
+<header class="opening wander-foot">
+  <nav aria-label="Site"><a class="me" href="/">Jimil Prajapati</a><a class="mini" href="/" aria-label="Back to the map"><svg viewBox="0 0 1440 900" aria-hidden="true"><path class="pink" d="M-78 -57L-29 -79L23 -97L81 -84L136 -77L190 -68L242 -58L297 -54L317 -2L344 51L360 99L366 158L384 211L401 259L378 306L364 361L347 422L326 476L307 523L291 558L268 584L214 572L151 558L92 538L36 530L-25 513L-75 503L-73 452L-73 397L-73 339L-81 285L-66 226L-77 173L-77 117L-78 56L-74 -2Z"/><path class="here" d="M297 -54L359 -58L420 -74L470 -79L518 -78L571 -80L625 -91L675 -86L731 -84L783 -79L779 -18L776 35L773 95L784 146L747 187L704 221L662 262L614 290L401 259L384 211L366 158L360 99L344 51L317 -2Z"/><path class="marigold" d="M783 -79L837 -75L885 -67L943 -66L990 -75L1044 -74L1104 -78L1146 -80L1145 -20L1150 48L1149 105L1155 160L1164 216L1107 223L1053 237L1004 247L963 267L914 279L879 233L832 191L784 146L773 95L776 35L779 -18Z"/><path class="blue" d="M1146 -80L1206 -77L1271 -57L1331 -63L1385 -75L1440 -84L1500 -86L1494 -35L1498 31L1507 86L1511 142L1506 188L1508 237L1183 243L1164 216L1155 160L1149 105L1150 48L1145 -20Z"/><path class="marigold" d="M291 558L307 523L326 476L347 422L364 361L378 306L401 259L614 290L630 323L651 367L667 416L696 464L680 514L664 561L644 610L635 653L570 684L511 663L449 641L393 608L343 583Z"/><path class="blue" d="M540 969L483 955L425 956L373 969L320 982L260 977L249 916L244 868L245 815L248 767L264 708L269 642L268 584L291 558L343 583L393 608L449 641L511 663L570 684L552 719L547 785L550 835L536 880L531 923Z"/><path class="green" d="M876 984L821 985L768 977L703 972L639 969L584 963L540 969L531 923L536 880L550 835L547 785L552 719L570 684L635 653L684 658L723 676L781 688L835 707L888 726L885 769L885 822L872 872L872 935Z"/><path class="blue" d="M888 726L835 707L781 688L723 676L684 658L635 653L644 610L664 561L680 514L696 464L755 466L800 456L851 484L890 504L930 539L925 590L916 645L902 711Z"/><path class="marigold" d="M1285 952L1234 960L1172 959L1094 959L1045 963L991 971L934 984L876 984L872 935L872 872L885 822L885 769L888 726L902 711L951 716L1009 725L1064 728L1118 725L1178 733L1200 775L1229 834L1248 881L1264 906Z"/><path class="marigold" d="M1508 237L1507 288L1497 349L1506 411L1509 468L1511 528L1456 538L1401 541L1330 544L1267 544L1237 515L1201 482L1199 410L1203 362L1187 299L1183 243Z"/><path class="green" d="M930 539L890 504L851 484L800 456L824 414L850 379L882 329L914 279L963 267L1004 247L1053 237L1107 223L1164 216L1183 243L1187 299L1203 362L1199 410L1201 482L1146 499L1088 522L1036 536L981 540Z"/><path class="green" d="M1511 528L1518 579L1525 644L1518 686L1516 747L1509 807L1508 855L1515 918L1517 978L1458 974L1413 961L1343 954L1285 952L1264 906L1248 881L1229 834L1200 775L1178 733L1192 695L1215 654L1234 598L1267 544L1330 544L1401 541L1456 538Z"/><path class="pink" d="M1178 733L1118 725L1064 728L1009 725L951 716L902 711L916 645L925 590L930 539L981 540L1036 536L1088 522L1146 499L1201 482L1237 515L1267 544L1234 598L1215 654L1192 695Z"/><path class="pink" d="M696 464L667 416L651 367L630 323L614 290L662 262L704 221L747 187L784 146L832 191L879 233L914 279L882 329L850 379L824 414L800 456L755 466Z"/><path class="green" d="M260 977L207 973L153 965L95 959L39 964L-23 966L-76 964L-69 904L-64 849L-65 802L-74 739L-73 676L-79 616L-82 557L-75 503L-25 513L36 530L92 538L151 558L214 572L268 584L269 642L264 708L248 767L245 815L244 868L249 916Z"/></svg></a></nav>
+  <h1>How Folio bends a page</h1>
+  <p class="standfirst">The text in an EPUB is drawn by a web view, and a web view can slide or fade but cannot fold. Folio photographs the page and folds the photograph.</p>
+  <p class="facts">A reader for EPUB books and comics on iPhone and iPad, iOS 26 and later. First commit November 2026, in Swift, SwiftUI and Metal, with the Readium toolkit opening the books. <a href="https://apps.apple.com/app/id6839783283">Folio on the App Store</a>, or <a href="/folio/">the app’s own page</a>.</p>
 </header>
+<main id="text" class="text">
+<p>Take the bottom corner of this page and pull it up and to the left. The large drawing looks straight down at the paper. The small one looks along the fold, at the same sheet, cut through the corner you are holding.</p>
 
-<main class="notes-page">
-  <header class="opener">
-    <p class="chapter-num" aria-hidden="true">1</p>
-    <h1><span class="sr-only">Chapter 1: </span>Folio</h1>
-    <p class="standfirst">A page that curls under your finger, on top of an EPUB engine that renders in a web view and was never built to curl.</p>
-    <dl class="facts">
-      <dt>Runs on</dt><dd>iPhone and iPad, iOS 26</dd>
-      <dt>Built with</dt><dd>Swift, SwiftUI, SwiftData, Metal, Readium Swift Toolkit 3.11, WidgetKit, App Intents</dd>
-      <dt>Speaks</dt><dd>English, German, Spanish, French, Italian, Brazilian Portuguese, Japanese, Korean, Simplified Chinese</dd>
-      <dt>Year</dt><dd>2026</dd>
-    </dl>
-    <p class="chapter-links"><a href="../../folio/">Website</a><a href="https://apps.apple.com/app/id6839783283">App Store</a></p>
-  </header>
+<figure class="land pink wander-1" id="curl">
+  <div class="panel two">
+    <div style="position:relative;align-self:start">
+      <canvas data-page role="img" aria-label="A page of Pride and Prejudice seen from above, its bottom corner folded over. The back of the page shows the text mirrored, and the next page shows underneath." style="display:block;cursor:grab"></canvas>
+      <button type="button" data-grip aria-label="Page corner. Drag it, or move it with the arrow keys." style="position:absolute;width:52px;height:52px;padding:0;margin:-26px 0 0 -26px;border-radius:50%;background:none;touch-action:none;cursor:grab"><span style="display:block;width:26px;height:26px;margin:auto;border-radius:50%;background:var(--ink)"></span></button>
+    </div>
+    <div class="panel" style="align-content:space-between">
+      <canvas data-side role="img" aria-label="The same fold from the side: flat paper, a roll, and the back of the page lying on top."></canvas>
+      <div aria-live="polite"><p class="big" data-lead></p><p data-said style="min-height:4.1em;margin-top:.5em"></p></div>
+      <div class="controls"><label>Turn the page<input type="range" min="0" max="100" step="0.5" data-slide></label><button type="button" data-go>Let go</button></div>
+    </div>
+  </div>
+  <figcaption><p>This is the app’s fold and its shader, moved to WebGL, on a page the size of an iPad’s. I left out the shading and printed the back at full strength, so you can read it. Here the corner stays under your pointer. In the app it runs ahead of your finger.</p></figcaption>
+</figure>
 
-  <article class="prose" id="notes">
-    <h2>The problem</h2>
-    <p>An EPUB is a small website: XHTML chapters, CSS, fonts and images in a zip. Folio uses Readium to open and lay them out, and Readium renders each page in a web view. That’s the right call for fidelity, and the wrong starting point for a page you can hold: a web view can scroll or slide, but it can’t bend.</p>
-    <p>I wanted five turns (a curl that follows your finger, slide, cover, fade and none) without forking Readium and without breaking anything it does well, like text selection, highlights and search.</p>
+<h2>The web view never moves</h2>
+<p>An EPUB is a zip of small web pages. Folio uses Readium to open it, and Readium lays out each chapter in a web view. I did not want to fork it, or to break text selection and search, to get a curl.</p>
+<p>So follow one drag. Your finger lands near the bottom corner. Folio already has a picture of the page, taken 120 milliseconds after the last turn ended. It lays that picture over the live reader, where it matches what was there, and tells Readium to go to the next page with no animation. Readium moves underneath, unseen. From then on your finger is bending a photograph, and what appears behind it is the real next page.</p>
+<p>When the turn ends, the picture is taken away. Nothing has to be swapped in, because the page below has been live the whole time.</p>
+<p>Photographs cost memory. One iPhone page at 1206 by 2622 pixels is about 12.6 MB, and Folio keeps up to four earlier pages so that turning back can start at once. It first kept two, in a 16-bit colour format. Moving to the standard format halved each picture and paid for the other two.</p>
 
-    <h2>Turn a picture of the page</h2>
-    <p>The page-turn engine never animates the web view. It animates pictures of it:</p>
-    <ol>
-      <li>Take a snapshot of the page you’re on.</li>
-      <li>Lay the snapshot over the reader, so nothing visible changes.</li>
-      <li>Tell Readium to jump to the next page with no animation, underneath.</li>
-      <li>Curl the snapshot away, revealing the real, live next page.</li>
-    </ol>
-<pre tabindex="0"><code class="language-swift" data-file="The idea, simplified from Folio/Engine/PageTurn/PageTurnEngine.swift"><span class="c">// Moving without animation under a snapshot overlay</span>
-<span class="k">let</span> snapshot <span class="k">=</span> host.<span class="f">snapshotPage</span>()
-overlay.<span class="f">show</span>(<span class="f">snapshot</span>)
-<span class="k">await</span> navigator.<span class="f">goForward</span>(<span class="f">options</span>:<span class="f"> .</span><span class="n">none</span>)</code></pre>
-    <figure class="diagram">
-      <svg viewBox="0 0 640 250" role="img" aria-label="Three layers. At the bottom, Readium's web view jumps straight to the next page. Above it, a snapshot of the old page curls away in a Metal shader. On top, gesture recognisers drive the curl.">
-        <g fill="none" stroke="currentColor" stroke-width="1.25">
-          <path d="M60 190L200 150H600L460 190Z"/>
-          <path d="M60 130L200 90H600L460 130Z" stroke-dasharray="5 4"/>
-          <path d="M60 70L200 30H600L460 70Z"/>
-        </g>
-        <g font-size="13.5" fill="currentColor">
-          <text x="210" y="56" font-weight="600">Gestures</text><text x="290" y="56" fill-opacity=".7">tap zones, drags, edge slides</text>
-          <text x="210" y="116" font-weight="600">Snapshot overlay</text><text x="330" y="116" fill-opacity=".7">the old page, curling in Metal</text>
-          <text x="210" y="176" font-weight="600">Readium web view</text><text x="336" y="176" fill-opacity=".7">already on the new page</text>
-          <text x="60" y="232" fill-opacity=".7" font-size="12.5">Turning back reverses it: the previous page, from a cache, curls in over a snapshot of this one.</text>
-        </g>
-      </svg>
-    </figure>
-    <p>Snapshotting a web view takes tens of milliseconds, which is long enough to feel. So the engine keeps the pages it has already drawn. The current page is captured while you read, and pages you turn away from stay cached, up to four, for turning back. A turn then starts on the frame you ask for it, and a drag follows your finger from its first movement.</p>
-    <p>The same trick makes the other styles cheap. Cover and fade animate the overlay differently; only slide uses Readium’s own animation.</p>
+<h2>Every pixel asks where it came from</h2>
+<p>The obvious way to bend a picture is to cut it into a mesh and move the corners. Folio has no mesh. The shader runs once for each pixel on the screen and works backwards: if paper were wrapped around a cylinder here, which point of the flat page would I be looking at?</p>
+<p>Drag the pixel across the fold and watch where it reads from.</p>
 
-    <h2>The curl</h2>
-    <p>The page rolls around a cylinder. A SwiftUI <code>layerEffect</code> runs a Metal shader over the snapshot, and for every pixel it asks one question: where on the flat page did this pixel come from? With <code>d</code> as the pixel’s signed distance from the cylinder’s axis and <code>r</code> its radius:</p>
-<pre tabindex="0"><code class="language-cpp" data-file="Folio/Engine/PageTurn/PageCurl.metal"><span class="c">// Back of the page, rolled over the top: nearest to the eye, so it wins.</span>
-<span class="k">if</span> (d <span class="k">&lt;</span> radius) {
-    <span class="k">float</span> s <span class="k">=</span> d <span class="k">&gt;=</span> <span class="n">0.0</span> <span class="k">?</span> radius <span class="k">*</span> (pi <span class="k">-</span> <span class="f">asin</span>(d <span class="k">/</span> radius)) <span class="k">:</span> pi <span class="k">*</span> radius <span class="k">-</span> d;
-    float2 source <span class="k">=</span> position <span class="k">+</span> n <span class="k">*</span> (s <span class="k">-</span> d);
-    <span class="k">if</span> (<span class="f">insidePage</span>(source, size)) {<span class="c"> /* paper colour, lit by the roll */</span> }
-}
-<span class="c">// Front of the page on the near half of the roll, darkening as it turns away from the light.</span>
-<span class="k">if</span> (d <span class="k">&gt;=</span> <span class="n">0.0</span> <span class="k">&amp;&amp;</span> d <span class="k">&lt;=</span> radius) {
-    <span class="k">float</span> s <span class="k">=</span> radius <span class="k">*</span> <span class="f">asin</span>(d <span class="k">/</span> radius);
-    float2 source <span class="k">=</span> position <span class="k">+</span> n <span class="k">*</span> (s <span class="k">-</span> d);
-<span class="c">    /* sample the page at source, shaded */</span>
-}</code></pre>
-    <p><code>asin</code> unrolls the arc: a point on the cylinder at height <code>d</code> has travelled <code>r·asin(d/r)</code> along the paper. Past the top of the roll, the paper comes back over, face down, which is the first branch. Everything beyond that is the next page, darkened by a soft shadow the roll casts on it.</p>
-    <p>The harder part is where the cylinder goes. Paper folds along the perpendicular bisector between the point you grabbed and where your finger is now, so a corner pulled down and across folds diagonally. Three details make it feel like paper:</p>
-    <ul>
-      <li>A small lift rolls tightly: the radius is the smaller of a natural size (9% of the page width, at least 24 points) and the distance moved divided by π.</li>
-      <li>The axis shifts by π·r/2, so the grabbed corner, once rolled over, lands exactly under your finger.</li>
-      <li>The page is held at the spine. The lifted point can’t get further from the spine than the page is wide, until the very end of the turn, when that reach grows with the fourth power of progress and the page swings clear.</li>
-    </ul>
-<pre tabindex="0"><code class="language-swift" data-file="Folio/Engine/PageTurn/CurlEffect.swift"><span class="k">let</span> spine <span class="k">=</span> <span class="f">CGPoint</span>(<span class="f">x</span>:<span class="f"> </span><span class="n">0</span><span class="f">, y</span>:<span class="f"> grab.y</span>)
-<span class="k">let</span> reach <span class="k">=</span> width <span class="k">*</span> (<span class="n">1</span> <span class="k">+</span> <span class="n">0.6</span> <span class="k">*</span> <span class="f">pow</span>(<span class="f">progress, </span><span class="n">4</span>))
-<span class="c">// … clamp the lifted point to `reach` from the spine …</span>
-<span class="k">let</span> normal <span class="k">=</span> <span class="f">CGPoint</span>(<span class="f">x</span>:<span class="f"> delta.x </span><span class="k">/</span><span class="f"> distance, y</span>:<span class="f"> delta.y </span><span class="k">/</span><span class="f"> distance</span>)
-<span class="k">let</span> radius <span class="k">=</span> <span class="f">min</span>(<span class="f">max</span>(<span class="n">24</span><span class="f">, width </span><span class="k">*</span><span class="f"> </span><span class="n">0.09</span>)<span class="f">, max</span>(<span class="n">1</span><span class="f">, distance </span><span class="k">/</span><span class="f"> .</span><span class="n">pi</span>))
-<span class="k">let</span> shift <span class="k">=</span> .<span class="n">pi</span> <span class="k">*</span> radius <span class="k">/</span> <span class="n">2</span>
-<span class="k">let</span> origin <span class="k">=</span> <span class="f">CGPoint</span>(<span class="f">x</span>:<span class="f"> middle.x </span><span class="k">-</span><span class="f"> normal.x </span><span class="k">*</span><span class="f"> shift, y</span>:<span class="f"> middle.y </span><span class="k">-</span><span class="f"> normal.y </span><span class="k">*</span><span class="f"> shift</span>)</code></pre>
-    <aside class="note"><b>On this site.</b> The <a href="../../">cover</a> is this shader and this geometry ported to WebGL, with a marbled endpaper on its back instead of plain paper. <code>tests/lib.test.js</code> checks that the grabbed corner lands under the pointer.</aside>
-    <p>Metal compiles a shader the first time it’s used, which would stall the first turn of every session. Folio compiles it while the book opens. In debug builds, a display-link monitor logs every turn’s frame count, its longest gap and how many frames took over 25 ms, so a hitch shows up as a number rather than a feeling.</p>
+<figure class="land blue wander-2" id="pixel">
+  <div class="panel">
+    <canvas data-views role="img" aria-label="Three drawings of one pixel: on the curled page, at its source on the flat photograph, and as a line of sight through the fold from the side." style="cursor:crosshair"></canvas>
+    <div class="controls"><label>Move the pixel across the page<input type="range" min="0" max="100" step="0.5" data-slide></label><p data-said aria-live="polite" style="flex:1 1 20rem;min-height:4.1em"></p></div>
+  </div>
+  <figcaption><p>A line of sight can cross the paper twice. The shader tries the back of the page first, since that is nearer the eye, and stops at the first answer that falls inside the photograph. The small dot on the photograph marks where the pixel itself sits. Distances are in points on a page 1032 points wide.</p></figcaption>
+</figure>
 
-    <h2>Gestures that leave text alone</h2>
-    <p>Readers select text, and a reader that turns the page when you try to highlight a sentence is broken. Folio’s own pan gestures only begin on clearly horizontal movement (a turn) or vertical movement along an edge: the left edge sets brightness, down past the hardware minimum for reading in bed, and the right edge sets text size. Readium’s own scrolling waits for them to fail first. Tap zones are configurable, with left-handed and forward-everywhere layouts.</p>
+<p>Two distances do all the work. <code>d</code> is how far the pixel is from the fold line, measured across the screen. <code>s</code> is how far that spot is from the fold line, measured along the paper. On flat paper they are equal. On the roll, the paper has travelled further than the screen shows, and an arcsine converts one to the other. Past the top of the roll the paper is heading back, so <code>s</code> keeps growing while <code>d</code> shrinks.</p>
+<figure class="code"><pre tabindex="0"><code><i>// Back of the page, rolled over the top: nearest to the eye, so it wins.</i>
+<b>if</b> (d &lt; radius) {
+    float s = d &gt;= 0.0 ? radius * (pi - asin(d / radius)) : pi * radius - d;
+    float2 source = position + n * (s - d);
+    <b>if</b> (insidePage(source, size)) {
+        <b>half4</b> showThrough = layer.sample(source);
+        <b>half4</b> color = mix(backColor, showThrough, half(0.08));
+       <i> // ...</i>
+        <b>return</b> color;
+    }
+}</code></pre><figcaption>The first branch of PageCurl.metal, the back of the page. The line to look at is the one that sets <code>source</code>. Folio’s repository is private, so there is no link.</figcaption></figure>
+<p>Look at the back of the page in either figure. The text is mirrored, and no line of code mirrors it. The lookup runs right to left there because the paper does.</p>
+<p>The price is range. A pixel can read from anywhere on the page, so I have to tell SwiftUI that the sampling distance is the size of the whole page. In return each pixel takes one sample, and the processor works out one fold per frame.</p>
 
-    <h2>Comics</h2>
-    <p>CBZ files open through Readium’s comic support. CBR and CB7 can’t, so Folio repacks them into CBZ at import using the libarchive that ships inside the iOS SDK. The SDK has no header for it, so Folio declares the few functions it needs in its own module map.</p>
-    <p>Pages decode off the main thread in an actor with a 160 MB cache. There are three layouts (single page, two-page spreads on iPad and in landscape, and one long scroll for webtoons) and two directions, so manga reads right to left. Both are saved per series.</p>
-    <p>Double-tap zooms to the panel you tapped, with no machine learning involved:</p>
-<pre tabindex="0"><code class="language-swift" data-file="Folio/Core/Comics/PanelFinder.swift"><span class="c">/// Finds the panel around a point on a comic page, for double-tap zoom. Panels are islands of art in a sea of</span>
-<span class="c">/// gutter, the page's own background colour: flood the art from the tap and take its bounds. Returns nil when</span>
-<span class="c">/// the tap lands in a gutter or the island is implausible as a panel, so the caller zooms on the point instead.</span></code></pre>
-    <p>The page is sampled down to 256 pixels on a side. The background is the median colour of its border. From the tap, a flood fill collects every connected pixel that isn’t background, and the bounds of that island are the panel. If the tap lands in a speech balloon, which is background-coloured but enclosed by art, it steps out to the art around it. Anything smaller than 8% or larger than 85% of the page isn’t believed.</p>
+<h2>Making the corner land</h2>
+<p>The shader needs a cylinder: a point on the fold line, a direction and a radius. My first version chose them badly. It swept the cylinder from right to left at a slope set by how high you had touched the page. It curled, and the paper did not follow your finger. That lasted one commit. The replacement went in the same day, under the message “bug fixes”.</p>
+<p>The replacement starts from two points, the corner you grabbed and the place it should be now. A sharp crease would sit halfway between them, square to the line that joins them. Fold a sheet of paper and you can check this. But a roll uses up paper going round. Half a turn around a cylinder of radius <em>r</em> takes π<em>r</em> of it, and with the fold on the halfway line the corner stops short by that much.</p>
 
-    <h2>Sync with no server of mine</h2>
-    <p>Folio has no backend. The library database (reading positions, highlights, bookmarks, saved words, reading sessions and shelves) is SwiftData mirrored to the reader’s private CloudKit database. The books themselves travel separately, as files in iCloud Drive › Folio, so you can see them in the Files app. Two channels that arrive at different times, on devices that were offline while you read, make three problems.</p>
-    <h3>The same book, imported twice</h3>
-    <p>Import a book on your phone and your iPad before they’ve synced, and both databases now hold a record for it. When they meet, each device has to delete one copy, and if they pick different ones, each deletes the other’s and you lose both. The deduplicator makes every device pick the same survivor:</p>
-<pre tabindex="0"><code class="language-swift" data-file="Folio/Core/Sync/LibraryDeduplicator.swift"><span class="c">/// Merges records that arrive twice through sync: the same book imported on two devices before their</span>
-<span class="c">/// databases met, or a tag created on both. Every device picks the same survivor (earliest added, then id),</span>
-<span class="c">/// so they converge instead of deleting each other's copy.</span>
-<span class="k">struct</span> <span class="f">LibraryDeduplicator</span> {</code></pre>
-    <p>Before the duplicate is deleted, everything hanging off it moves to the survivor: highlights, bookmarks, reading sessions and saved words are combined, shelves and tags are unioned, and the reading position follows the most recent change on either device:</p>
-<pre tabindex="0"><code class="language-swift" data-file="Folio/Core/Sync/LibraryDeduplicator.swift"><span class="c">// The latest change wins: a page turned, or a book marked finished or unread, on either device.</span>
-<span class="k">if</span> duplicate.readingStateDate <span class="k">&gt;</span> keeper.readingStateDate {
-    keeper.progression <span class="k">=</span> duplicate.progression
-    keeper.lastLocatorJSON <span class="k">=</span> duplicate.lastLocatorJSON
-    <span class="k">…</span>
-}</code></pre>
-    <p> Checking for duplicates reads the whole library, so it runs on its own context off the main thread, and the merge only runs when there’s something to merge.</p>
-    <h3>Files that arrive before their records</h3>
-    <p>On a fresh install, iCloud Drive can deliver a book file minutes before CloudKit delivers the record that describes it. Importing that file as new would create a second copy, which the deduplicator would then have to clean up. So the transfer planner holds stray files until the library has heard from iCloud at least once this launch:</p>
-<pre tabindex="0"><code class="language-swift" data-file="Folio/Core/Sync/CloudTransferPlanner.swift"><span class="c">/// The library hasn't heard from iCloud yet this launch. A book file with no record may only be waiting</span>
-<span class="c">/// for its record, and importing it now would make a second copy, so it waits too.</span>
-<span class="k">var</span> holdsStrays <span class="k">=</span> <span class="n">false</span></code></pre>
-    <h3>Remembering nothing</h3>
-    <p>The planner decides what to upload and download by comparing what the library has with what iCloud holds, each time, from scratch:</p>
-<pre tabindex="0"><code class="language-swift" data-file="Folio/Core/Sync/CloudTransferPlanner.swift"><span class="c">/// Decides what moves between this device and iCloud, from what the library has and what iCloud holds. Nothing is</span>
-<span class="c">/// remembered between passes, so a file deleted from iCloud goes back up and an interrupted download resumes.</span>
-<span class="k">nonisolated</span> <span class="k">enum</span> <span class="f">CloudTransferPlanner</span> {</code></pre>
-    <p>No queue to corrupt, no “already uploaded” flag to go stale. A pure function from two snapshots to a plan is also easy to test, which matters for the part of an app that can lose someone’s library. It carries a policy, and the policy is where the judgement lives: books being read on any device download everywhere without asking; a book whose download you removed by hand stays in iCloud; comics stay off iCloud unless you turn on Upload Comics, because a few of them would fill a 5 GB plan, after which books would stop syncing too.</p>
-    <aside class="note"><b>Fallback.</b> If the CloudKit store won’t open at launch, the library opens on the device instead of not opening, and the reason goes to a sync log you can read in Settings.</aside>
+<figure class="land pink wander-3" id="shift">
+  <div class="panel"><canvas data-both role="img" aria-label="Two folds from the side with the same target. With the fold at the halfway line the corner stops short by pi r. With the fold moved back by half of that, it lands on the target."></canvas></div>
+  <figcaption><p>The same pull, 62% of the page width, with the same radius. The upright line is where the corner should be. On an iPad page π<em>r</em> is 292 points. Moving the fold back by half the miss fixes all of it, because the paper it frees counts twice.</p></figcaption>
+</figure>
 
-    <h2>Smaller decisions that mattered</h2>
-    <ul>
-      <li><b>Widgets without moving the library.</b> Widgets read a small JSON snapshot and cover images from a shared App Group container. The SwiftData store deliberately stays out of that group: letting it follow would move the database and show an empty library.</li>
-      <li><b>Nine languages, plurals included.</b> Strings live in String Catalogs. Counts are interpolated as integers so every language gets its own plural forms, and a test reads a sample in each language.</li>
-      <li><b>Done means screenshotted.</b> A screen isn’t finished until it’s been seen in light, dark and the largest Dynamic Type size.</li>
-    </ul>
+<figure class="code"><pre tabindex="0"><code><b>let</b> normal = CGPoint(x: delta.x / distance, y: delta.y / distance)
+<i>// A small fold has a tight roll; it relaxes to its natural size as the page lifts.</i>
+<b>let</b> radius = min(max(24, width * 0.09), max(1, distance / .pi))
+<i>// Shift the axis so the grabbed point, once rolled over, lands exactly on `point`.</i>
+<b>let</b> shift = .pi * radius / 2
+<b>let</b> middle = CGPoint(x: (grab.x + point.x) / 2, y: (grab.y + point.y) / 2)
+<b>let</b> origin = CGPoint(x: middle.x - normal.x * shift, y: middle.y - normal.y * shift)
+<b>return</b> (origin, normal, radius, true)</code></pre><figcaption>The end of the fold calculation in CurlEffect.swift. The line to look at is <code>shift</code>.</figcaption></figure>
+<p>The radius has its own rule. At full size it is 9% of the page width. A pull shorter than π<em>r</em> has no room for a roll that big, so the radius is capped at the distance divided by π. The roll therefore grows until the corner has come 28.3% of the page width, then holds its size while the corner slides away over flat paper. You can see the change in the first figure if you start from flat and go slowly.</p>
+<p>The other rule is the spine. Paper is bound there, so the corner may not get further from the spine than the page is wide. Pull it towards the top left and it stops following you. That limit has to let go in the end or no page would ever turn, so it loosens with the fourth power of progress: almost nothing for most of the turn, then 60% more reach at the finish.</p>
 
-    <h2>Numbers</h2>
-    <ul>
-      <li>Five page turns, twelve page themes, seven reading typefaces plus the book’s own.</li>
-      <li>Four cached pages for turning back; 160 MB for decoded comic pages.</li>
-      <li>$1.99, once. No account, no analytics, no tracking.</li>
-    </ul>
-  </article>
+<h2>What makes it look like paper</h2>
+<p>The figures above are the geometry alone. In the app the same shader adds light, from a handful of constants.</p>
 
-  <a class="next" href="../marquee/"><span>Next chapter</span><strong>2 Marquee</strong></a>
-  <footer class="foot"><a href="../../#contents">Contents</a><span>Jimil Prajapati</span></footer>
+<figure class="land green wander-4">
+  <div class="panel two" style="align-items:end">
+    <img src="/assets/img/folio/curl-drag.webp" width="1206" height="1576" loading="lazy" alt="Folio on an iPhone. The bottom corner of a page is pulled up and to the left, with soft shading along the roll and faint mirrored text on the back.">
+    <div class="panel">
+      <p class="big">8%</p>
+      <p>of the front shows through the back, mirrored.</p>
+      <p class="big">38%</p>
+      <p>is how much the front darkens as it climbs the roll and turns away from the light.</p>
+      <p class="big">4 radii</p>
+      <p>from the fold is where the shadow on the next page has faded to nothing.</p>
+    </div>
+  </div>
+  <figcaption><p>Folio itself, on an iPhone, with the corner held partway through a turn.</p></figcaption>
+</figure>
+
+<p>It is still a simple model. The roll has one radius along its whole length, where a real corner makes a cone, tighter at one end. There is no perspective: the view is from straight above, and height is never computed. The side views on this page had to work it out for themselves.</p>
+
+<h2>The finger finishes first</h2>
+<p>A photograph takes tens of milliseconds, and Readium takes its own time to move. A quick flick can be over before the next page exists. Folio handles this by remembering the verdict. If you let go early, the decision to finish or fall back is stored, and carried out when the page arrives. The speed of your finger goes into the spring, so a flick carries on at the pace you gave it.</p>
+<p>Being too fast broke it too. Once earlier pages were kept ready, turning back to one of them snapped into place with no curl at all. The picture was available so soon that SwiftUI inserted the view and animated it in the same update, which meant it began at its final value. The fix is to wait for one tick of the display before starting.</p>
+<p>Slow pulls had a different fault. A turn used to begin only if the finger moved sideways at least 1.3 times as fast as it moved vertically. A slow diagonal pull from the corner, the most natural way to turn a page, failed that test. Readium’s scroll view was next in line for the gesture, and it slid the page sideways. Now every drag that is not along a screen edge is a turn, unless you are selecting text.</p>
+<p>I also have a correction to make. This site used to say the corner lands exactly under your finger. It lands exactly on a point that moves 1.5 times as far as your finger going forward, and 2.9 times as far going back, so that a thumb can turn a page without crossing the screen.</p>
+<p>The landing itself is exact. Over 20,000 random drags on a JavaScript copy of this geometry, the worst miss was 7 × 10<sup>−13</sup> of a point. In the app, the curl still has no unit tests. I check it by freezing a turn partway and looking at the screenshot.</p>
 </main>
+<aside class="borders" aria-labelledby="borders-h">
+  <h2 id="borders-h">Folio shares a border with</h2>
+  <svg viewBox="276 -14 916 692" aria-hidden="true"><path class="here" d="M297 -54L324 -52L350 -57L375 -64L401 -72L428 -77L447 -76L470 -79L491 -80L511 -79L532 -75L553 -78L578 -81L605 -87L625 -91L645 -92L667 -87L693 -85L718 -84L737 -85L759 -82L783 -79L779 -53L780 -26L779 1L775 22L774 49L773 77L776 102L782 122L784 146L775 163L758 180L739 192L724 204L704 221L687 237L670 255L652 268L634 277L614 290L401 259L395 243L388 223L379 201L373 178L366 158L365 136L361 110L364 93L354 75L344 51L332 31L322 8L314 -13L302 -31Z"/><path class="marigold" d="M783 -79L806 -81L830 -78L850 -72L871 -66L895 -67L920 -60L946 -66L967 -75L988 -76L1009 -72L1033 -72L1057 -76L1084 -74L1111 -80L1129 -76L1146 -80L1146 -59L1143 -35L1147 -8L1152 21L1150 44L1146 66L1147 87L1150 110L1151 133L1154 152L1156 174L1162 193L1164 216L1141 216L1117 219L1093 227L1070 233L1051 239L1030 243L1009 246L992 250L973 259L956 270L938 273L914 279L906 260L889 243L874 225L858 207L840 196L819 180L804 163L784 146L782 122L776 102L773 77L774 49L775 22L779 1L780 -26L779 -53Z"/><path class="marigold" d="M291 558L296 542L304 528L313 510L321 490L329 470L336 448L347 422L354 394L361 369L368 347L375 321L383 300L393 281L401 259L614 290L621 304L630 323L641 346L651 367L661 389L667 416L679 440L696 464L688 490L680 514L671 536L664 561L657 587L644 610L639 632L635 653L570 684L547 673L522 665L496 658L467 648L445 638L421 619L397 609L378 603L357 588L335 577L313 566Z"/><path class="pink" d="M696 464L679 440L667 416L661 389L651 367L641 346L630 323L621 304L614 290L634 277L652 268L670 255L687 237L704 221L724 204L739 192L758 180L775 163L784 146L804 163L819 180L840 196L858 207L874 225L889 243L906 260L914 279L900 303L885 324L870 344L856 366L841 387L832 405L820 418L811 434L800 456L778 459L763 464L746 468L721 466Z"/></svg>
+  <ul><li class="pink"><a href="/work/beauvocab/">BeauVocab</a> <span>One teaches the words, the other opens the book. Neither has an account.</span></li><li class="marigold"><a href="/work/opal/">Opal</a> <span>Both keep a library on your own device, one of books and one of photos.</span></li><li class="marigold"><a href="/work/marquee/">Marquee</a> <span>Both are SwiftUI apps for iOS 26, and both ship widgets.</span></li></ul>
+</aside>
+<footer class="foot"><p><a href="/">The map</a> <a href="/#about">About me</a> <a href="/#contact">Write to me</a> <a href="https://github.com/imjimil">GitHub</a></p></footer>
 </body>
 </html>
