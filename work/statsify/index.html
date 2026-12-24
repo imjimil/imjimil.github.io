@@ -1,138 +1,90 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-CA">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Statsify, engineering notes: Jimil Prajapati</title>
-<meta name="description" content="How Statsify reads a whole Spotify streaming history in the browser after Spotify’s 2026 API limits: a Web Worker that deduplicates, sorts and counts in one pass, timestamps that mark the end of a play, and each year’s first-heard artists.">
-<meta name="theme-color" content="#2440C2">
-<meta property="og:title" content="Statsify, engineering notes">
+<title>A timestamp that means the end, by Jimil Prajapati</title>
+<meta name="description" content="Spotify stamps each play with the moment it stopped. Statsify learned that twice, and one subtraction now sits under every chart it draws.">
+<meta property="og:title" content="A timestamp that means the end">
+<meta property="og:description" content="Spotify stamps each play with the moment it stopped. Statsify learned that twice, and one subtraction now sits under every chart it draws.">
 <meta property="og:image" content="https://imjimil.github.io/og.jpg">
-<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
-<link rel="preload" href="../../assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="../../assets/fonts/source-serif.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/site.css">
-<script type="module" src="../../assets/notes.js"></script>
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://imjimil.github.io/work/statsify/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/anek.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/four.css">
+<link rel="stylesheet" href="/assets/edges.css">
+<script>try{var c=JSON.parse(sessionStorage.inks||"{}")["statsify"];if(/^(pink|marigold|green|blue)$/.test(c))document.documentElement.dataset.ink=c}catch(e){}</script>
+<script type="module" src="/assets/figures/statsify.js"></script>
 </head>
-<body>
-<a class="skip" href="#notes">Skip to the notes</a>
-<header class="running-head scrolled">
-  <a class="name" href="../../">Jimil Prajapati</a>
-  <span class="where">Chapter 7, Statsify</span>
+<body class="article" data-own="blue">
+<a class="skip" href="#text">Skip to the article</a>
+<header class="opening wander-foot">
+  <nav aria-label="Site"><a class="me" href="/">Jimil Prajapati</a><a class="mini" href="/" aria-label="Back to the map"><svg viewBox="0 0 1440 900" aria-hidden="true"><path class="pink" d="M-78 -57L-29 -79L23 -97L81 -84L136 -77L190 -68L242 -58L297 -54L317 -2L344 51L360 99L366 158L384 211L401 259L378 306L364 361L347 422L326 476L307 523L291 558L268 584L214 572L151 558L92 538L36 530L-25 513L-75 503L-73 452L-73 397L-73 339L-81 285L-66 226L-77 173L-77 117L-78 56L-74 -2Z"/><path class="blue" d="M297 -54L359 -58L420 -74L470 -79L518 -78L571 -80L625 -91L675 -86L731 -84L783 -79L779 -18L776 35L773 95L784 146L747 187L704 221L662 262L614 290L401 259L384 211L366 158L360 99L344 51L317 -2Z"/><path class="marigold" d="M783 -79L837 -75L885 -67L943 -66L990 -75L1044 -74L1104 -78L1146 -80L1145 -20L1150 48L1149 105L1155 160L1164 216L1107 223L1053 237L1004 247L963 267L914 279L879 233L832 191L784 146L773 95L776 35L779 -18Z"/><path class="here" d="M1146 -80L1206 -77L1271 -57L1331 -63L1385 -75L1440 -84L1500 -86L1494 -35L1498 31L1507 86L1511 142L1506 188L1508 237L1183 243L1164 216L1155 160L1149 105L1150 48L1145 -20Z"/><path class="marigold" d="M291 558L307 523L326 476L347 422L364 361L378 306L401 259L614 290L630 323L651 367L667 416L696 464L680 514L664 561L644 610L635 653L570 684L511 663L449 641L393 608L343 583Z"/><path class="blue" d="M540 969L483 955L425 956L373 969L320 982L260 977L249 916L244 868L245 815L248 767L264 708L269 642L268 584L291 558L343 583L393 608L449 641L511 663L570 684L552 719L547 785L550 835L536 880L531 923Z"/><path class="green" d="M876 984L821 985L768 977L703 972L639 969L584 963L540 969L531 923L536 880L550 835L547 785L552 719L570 684L635 653L684 658L723 676L781 688L835 707L888 726L885 769L885 822L872 872L872 935Z"/><path class="blue" d="M888 726L835 707L781 688L723 676L684 658L635 653L644 610L664 561L680 514L696 464L755 466L800 456L851 484L890 504L930 539L925 590L916 645L902 711Z"/><path class="marigold" d="M1285 952L1234 960L1172 959L1094 959L1045 963L991 971L934 984L876 984L872 935L872 872L885 822L885 769L888 726L902 711L951 716L1009 725L1064 728L1118 725L1178 733L1200 775L1229 834L1248 881L1264 906Z"/><path class="marigold" d="M1508 237L1507 288L1497 349L1506 411L1509 468L1511 528L1456 538L1401 541L1330 544L1267 544L1237 515L1201 482L1199 410L1203 362L1187 299L1183 243Z"/><path class="green" d="M930 539L890 504L851 484L800 456L824 414L850 379L882 329L914 279L963 267L1004 247L1053 237L1107 223L1164 216L1183 243L1187 299L1203 362L1199 410L1201 482L1146 499L1088 522L1036 536L981 540Z"/><path class="green" d="M1511 528L1518 579L1525 644L1518 686L1516 747L1509 807L1508 855L1515 918L1517 978L1458 974L1413 961L1343 954L1285 952L1264 906L1248 881L1229 834L1200 775L1178 733L1192 695L1215 654L1234 598L1267 544L1330 544L1401 541L1456 538Z"/><path class="pink" d="M1178 733L1118 725L1064 728L1009 725L951 716L902 711L916 645L925 590L930 539L981 540L1036 536L1088 522L1146 499L1201 482L1237 515L1267 544L1234 598L1215 654L1192 695Z"/><path class="pink" d="M696 464L667 416L651 367L630 323L614 290L662 262L704 221L747 187L784 146L832 191L879 233L914 279L882 329L850 379L824 414L800 456L755 466Z"/><path class="green" d="M260 977L207 973L153 965L95 959L39 964L-23 966L-76 964L-69 904L-64 849L-65 802L-74 739L-73 676L-79 616L-82 557L-75 503L-25 513L36 530L92 538L151 558L214 572L268 584L269 642L264 708L248 767L245 815L244 868L249 916Z"/></svg></a></nav>
+  <h1>A timestamp that means the end</h1>
+  <p class="standfirst">Every row in your Spotify history has a time on it. It is natural to read that as the time you pressed play. It is the time the song stopped.</p>
+  <p class="facts">A web app from December 2025, rebuilt in December 2026. React, TypeScript and one Web Worker, with no server and no sign-in. <a href="https://statsify-ruby.vercel.app">Try it with the built-in sample</a> or <a href="https://github.com/imjimil/statsify">read the source</a>.</p>
 </header>
+<main id="text" class="text">
+<p>Here are twelve songs from one night, as rows of the kind Spotify exports. Each row has a stamp and a length. Read the stamp the wrong way and watch the night slide.</p>
 
-<main class="notes-page">
-  <header class="opener">
-    <p class="chapter-num" aria-hidden="true">7</p>
-    <h1><span class="sr-only">Chapter 7: </span>Statsify</h1>
-    <p class="standfirst">Every song you’ve played since you opened the account, counted in a browser tab. It used to sign in with Spotify. In 2026 that stopped being possible for an app like this, so I rebuilt it around the one source Spotify can’t take away: your own data.</p>
-    <dl class="facts">
-      <dt>Built with</dt><dd>React 19, TypeScript, Vite, Zustand, Web Workers, html-to-image</dd>
-      <dt>Years</dt><dd>2025, rebuilt 2026</dd>
-    </dl>
-    <p class="chapter-links"><a href="https://statsify-ruby.vercel.app">Open Statsify</a><a href="https://github.com/imjimil/statsify">Source</a></p>
-  </header>
+<figure class="land pink wander-1" id="night">
+  <div class="panel">
+    <div class="controls"><button type="button" data-end="1">The stamp is the end</button><button type="button" data-end="0">The stamp is the start</button></div>
+    <div data-strip role="img" aria-label="Twelve plays around midnight, in rows, moving later when the stamp is read as the start"></div>
+    <div class="panel two"><div><p class="big" data-before></p><p>of music before midnight</p></div><div><p class="big" data-after></p><p>of music after midnight</p></div></div>
+    <p data-said aria-live="polite"></p>
+  </div>
+  <figcaption><p>From the sample history built into Statsify, so the artists do not exist. As in the app, all of a play belongs to the day it began in.</p></figcaption>
+</figure>
 
-  <article class="prose" id="notes">
-    <h2>The problem</h2>
-    <p>Spotify’s API tells you your top artists and tracks over three fixed windows, and not much else. The whole story is in a file most people don’t know they can ask for: the <em>extended streaming history</em>, every play since the account was opened, as JSON. Each row says what played, when it stopped, for how many milliseconds, on which device, and whether you skipped it. For a heavy listener that’s hundreds of thousands of rows across a dozen files.</p>
-    <p>The first Statsify, in December 2025, did both: sign in for top lists, popularity and genres, or drop the files for the long view. A year later it does only the second, and is better for it.</p>
+<h2>One subtraction</h2>
+<p>The rule is short. Take the stamp, subtract how long the song was playing, and use the result to decide the hour, the day and the year.</p>
+<figure class="code"><pre tabindex="0"><code><i>// ts is when the play ended; a play belongs to the hour and day it started in</i>
+<b>const</b> end = Date.parse(r.ts);
+<b>const</b> time = end - ms;
+<b>const</b> at = <b>new</b> Date(time);
+<b>const</b> date = localDate(at);
+<b>const</b> year = at.getFullYear();</code></pre><figcaption>From <a href='https://github.com/imjimil/statsify/blob/main/src/utils/historyParser.ts'>utils/historyParser.ts</a>. The line to look at is the subtraction.</figcaption></figure>
+<p>On the sample, 20,886 plays, it moves 1,100 of them to a different hour. That is 5.27%. It moves 364 to a different day. The totals do not change at all, which is why the mistake is easy to live with. Nothing looks broken. The late-night bar is a little too tall, and a streak may gain or lose a day.</p>
+<p>The first Statsify had it wrong for a year. When I rewrote the parser in December 2026, I made the same mistake again. The fix is the next commit, 44 seconds later, and it had to repair the sample data too, because the generator had been writing starts where Spotify writes ends. A test now plays a five-minute song that stops at 10:02 and expects to find it in the nine o’clock hour.</p>
+<p>The subtraction is not perfect. The length counts only the time the song was playing. Pause it for an hour in the middle and the calculated start is an hour late.</p>
 
-    <h2>What Spotify changed</h2>
-    <p>Through 2026 Spotify narrowed its Web API for anyone who isn’t a business:</p>
-    <ul>
-      <li><b>February.</b> An app in Development Mode now needs an owner with Premium and serves at most five allow-listed users. Artist popularity and follower counts, track popularity and album labels were removed from the responses.</li>
-      <li><b>December.</b> The tiers were renamed Personal (non-commercial, still five users), Business (for registered businesses, replacing Extended Quota) and Partner. The new terms take effect in January 2027.</li>
-      <li>Audio features, the “danceability” and “energy” numbers, had been closed to new apps since November 2024.</li>
-    </ul>
-    <p>Statsify’s signed-in half was a public website built on popularity, genres and audio features. With five named users, and half of those fields gone, it couldn’t be fixed, only deleted. The export has none of those limits and goes back further than the API ever did. So the rebuild removed sign-in, the token refresh, the Spotify client and seven pages, and made the import the whole app.</p>
-    <aside class="note"><b>Sources.</b> Spotify for Developers: the <a href="https://developer.spotify.com/documentation/web-api/tutorials/february-2026-migration-guide">February 2026 migration guide</a>, the <a href="https://developer.spotify.com/blog/2026-02-06-update-on-developer-access-and-platform-security">developer access update</a>, and the <a href="https://developer.spotify.com/blog/2026-12-08-updates-to-spotify-for-developers">December 2026 update</a>.</aside>
+<h2>The most played artist was nobody</h2>
+<p>An export is not only songs. Podcasts and audiobooks are in the same files, and their rows have no artist. The old parser wrote “Unknown Artist” in the gap and carried on counting.</p>
+<p>I ran it again on the sample. Unknown Artist came first, with 445.6 hours. The real leader had 303.8.</p>
+<p>So the first question for a row is now whether it names a track. If it does not, any episode time goes into a separate total and the row is finished. What remains has no minimum length: a song you skipped after two seconds is a play. That makes the number of plays noisy, so everything called “most played” is ranked by time instead.</p>
 
-    <h2>Half a million rows in a browser tab</h2>
-    <p>Parsing and counting a full history on the main thread would freeze the page for seconds. The files go to a Web Worker, which reads them, keeps the rows that look like the extended history, removes duplicates, sorts, and counts everything in one pass, posting progress back as it goes.</p>
-    <figure class="diagram wide">
-      <svg viewBox="0 0 760 170" role="img" aria-label="The page hands the files to a Web Worker. The worker reads each file and keeps only extended-history rows, removes duplicate plays and sorts by time, then makes one pass that counts music by artist, track, album, hour, day, month and year, counts podcasts apart, and finds sessions. It posts progress back, then the finished statistics.">
-        <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
-        <g fill="none" stroke="currentColor" stroke-width="1.25">
-          <rect x="10" y="40" width="130" height="64" rx="3"/><rect x="200" y="40" width="130" height="64" rx="3"/><rect x="390" y="40" width="130" height="64" rx="3"/><rect x="580" y="40" width="170" height="64" rx="3" stroke-width="2"/>
-          <path d="M140 72H196" marker-end="url(#a)"/><path d="M330 72H386" marker-end="url(#a)"/><path d="M520 72H576" marker-end="url(#a)"/>
-          <path d="M665 104V136H75V108" stroke-dasharray="4 4" marker-end="url(#a)"/>
-        </g>
-        <g fill="currentColor" font-size="14">
-          <text x="24" y="68" font-weight="600">Page</text><text x="24" y="88" font-size="12" fill-opacity=".7">choose JSON files</text>
-          <text x="214" y="68" font-weight="600">Read</text><text x="214" y="88" font-size="12" fill-opacity=".7">keep history rows</text>
-          <text x="404" y="68" font-weight="600">Dedupe, sort</text><text x="404" y="88" font-size="12" fill-opacity=".7">time, track, length</text>
-          <text x="594" y="68" font-weight="600">One pass</text><text x="594" y="88" font-size="12" fill-opacity=".7">music, podcasts, sessions</text>
-          <text x="250" y="156" font-size="12" fill-opacity=".7">progress, then the finished statistics</text>
-        </g>
-      </svg>
-    </figure>
-    <p>People request their history more than once and drop overlapping files, and the files arrive in whatever order the file picker gives them. Two lines of defence come before any counting:</p>
-<pre tabindex="0"><code class="language-ts" data-file="src/utils/historyParser.ts"><span class="k">export</span> <span class="k">function</span> <span class="f">dedupe</span>(records<span class="k">:</span> <span class="f">SpotifyStreamRecord</span>[])<span class="k">:</span> <span class="f">SpotifyStreamRecord</span>[] {
-    <span class="k">const</span> <span class="n">seen</span> <span class="k">=</span> <span class="k">new</span> <span class="f">Set</span>&lt;<span class="n">string</span>&gt;();
-    <span class="k">return</span> <span class="n">records</span><span class="f">.filter</span>((r) <span class="k">=&gt;</span> {
-        <span class="k">const</span> <span class="n">key</span> <span class="k">=</span> <span class="s">`</span><span class="k">${</span><span class="n">r</span>.ts<span class="k">}</span><span class="s">|</span><span class="k">${</span><span class="n">r</span>.spotify_track_uri <span class="k">??</span> <span class="n">r</span>.spotify_episode_uri <span class="k">??</span> <span class="n">r</span>.master_metadata_track_name <span class="k">??</span> <span class="s">''</span><span class="k">}</span><span class="s">|</span><span class="k">${</span><span class="n">r</span>.ms_played<span class="k">}</span><span class="s">`</span>;
-        <span class="k">if</span> (<span class="n">seen</span><span class="f">.has</span>(key)) <span class="k">return</span> <span class="n">false</span>;
-        <span class="n">seen</span><span class="f">.add</span>(key);
-        <span class="k">return</span> <span class="n">true</span>;
-    });
-}
+<h2>Files arrive in any order</h2>
+<p>Spotify splits a long history into several files, and people drop them on the page in whatever order the file picker gives. They may also drop last year’s export beside this year’s, and most of the rows are then there twice.</p>
+<p>Two steps come before any counting. Rows with the same stamp, track and length are kept once. Then everything is sorted by stamp. The old version did not sort, and I wanted to know what that did to the longest listening session. With the sample fed in newest first, it found one that lasted −14,567,138,822 milliseconds. It ended five and a half months before it began.</p>
+<p>A session is a run of songs with no gap over 20 minutes. In either order, the present version finds the same one: 2 hours and 8 minutes.</p>
 
-<span class="c">// Files arrive in any order and sessions, streaks and firsts need time order.</span>
-<span class="k">const</span> <span class="n">records</span> <span class="k">=</span> <span class="f">dedupe</span>(<span class="n">input</span><span class="f">.filter</span>((r) <span class="k">=&gt;</span> r <span class="k">&amp;&amp;</span> <span class="n">r</span>.ts <span class="k">&amp;&amp;</span> <span class="k">typeof</span> <span class="n">r</span>.ms_played <span class="k">===</span> <span class="s">'number'</span>))
-    <span class="f">.sort</span>((a, b) <span class="k">=&gt;</span> (<span class="n">a</span>.ts <span class="k">&lt;</span> <span class="n">b</span>.ts <span class="k">?</span> <span class="k">-</span><span class="n">1</span> <span class="k">:</span> <span class="n">a</span>.ts <span class="k">&gt;</span> <span class="n">b</span>.ts <span class="k">?</span> <span class="n">1</span> <span class="k">:</span> <span class="n">0</span>));</code></pre>
-    <p>The old version deduplicated on time, track name and artist, so two different songs with one title by one artist at the same second merged, and it never sorted. Sessions, streaks and “first played” all walk the rows in order, so a history dropped newest-file-first quietly produced nonsense. Both are now tested.</p>
+<h2>Everything in one tab</h2>
+<p>The 2025 app asked you to sign in with Spotify. The rebuild removed the sign-in and with it most of the code: 7,373 lines deleted, 1,036 added. What is left reads files that you already have, in the tab, and forgets them when you close it.</p>
+<p>That is only pleasant if it is quick. Half a million rows, 268 MB of JSON, took 272 milliseconds to parse and 778 to count.</p>
+<table>
+<thead><tr><th scope="col">Rows</th><th scope="col">JSON</th><th scope="col">Parsing</th><th scope="col">Counting</th></tr></thead>
+<tbody>
+<tr><td>21,794</td><td>11.6 MB</td><td>10 ms</td><td>27 ms</td></tr>
+<tr><td>109,887</td><td>58.7 MB</td><td>54 ms</td><td>153 ms</td></tr>
+<tr><td>502,263</td><td>268.2 MB</td><td>272 ms</td><td>778 ms</td></tr>
+</tbody>
+</table>
+<p>Those are the best of seven runs in Node on an M4 Mac, with sample data joined together. A phone will be slower. In the app the work happens in a Web Worker, so the page can still draw its progress.</p>
+<p>It does not read the files as a stream. Each one is loaded whole, and all the rows are held in memory until they have been counted. Spotify’s own files are split into sizes where this works. If you merged them into one enormous file first, I would expect trouble.</p>
 
-    <h2>A timestamp is the end of a play</h2>
-    <p>Spotify stamps each row with the moment the play <em>stopped</em>. Treat it as the start and every play is shifted forward by its own length: a song begun at 23:57 counts as tomorrow, sessions stretch, and the busiest hour drifts. The fix is one subtraction, applied before anything is bucketed:</p>
-<pre tabindex="0"><code class="language-ts" data-file="src/utils/historyParser.ts"><span class="c">// ts is when the play ended; a play belongs to the hour and day it started in</span>
-<span class="k">const</span> <span class="n">end</span> <span class="k">=</span> <span class="n">Date</span><span class="f">.parse</span>(<span class="n">r</span>.ts);
-<span class="k">const</span> <span class="n">time</span> <span class="k">=</span> end <span class="k">-</span> ms;
-<span class="k">const</span> <span class="n">at</span> <span class="k">=</span> <span class="k">new</span> <span class="f">Date</span>(time);</code></pre>
-    <p>I found this twice. The first time was writing the notes for the old version, which listed it as something to fix. The second time was writing these, when I realised my new parser had made the same mistake. Now a test pins it: a five-minute song stamped 10:02 counts in the nine o’clock hour.</p>
-
-    <h2>Music is not podcasts</h2>
-    <p>Podcast episodes are in the same files, with the track, artist and album fields empty. The old parser filled the blanks with “Unknown Artist”, which for anyone who listens to podcasts became their most played artist. Now rows without a track name are not music: their time is added up as podcast hours, mentioned once, and left out of everything else. Albums are keyed by artist and title together, because every artist has a <i>Greatest Hits</i>.</p>
-
-    <h2>Year by year, and your firsts</h2>
-    <p>Popularity was the old version’s way of saying something about taste. The export can say something better, because it remembers when you first played everyone. For each year, Statsify shows your hours, your most played artist, how many artists you first heard that year, and which of them went on to matter most, ranked by the time you gave them over the whole history:</p>
-<pre tabindex="0"><code class="language-ts" data-file="src/utils/historyParser.ts"><span class="k">const</span> <span class="n">firstsByYear</span> <span class="k">=</span> <span class="k">new</span> <span class="f">Map</span>&lt;<span class="n">number</span>, <span class="f">ArtistStats</span>[]&gt;();
-<span class="k">for</span> (<span class="k">const</span> <span class="n">a</span> <span class="k">of</span> artists) {
-    <span class="k">const</span> <span class="n">y</span> <span class="k">=</span> <span class="k">new</span> <span class="f">Date</span>(<span class="n">a</span>.firstPlayed)<span class="f">.getFullYear</span>();
-    <span class="k">const</span> <span class="n">list</span> <span class="k">=</span> <span class="n">firstsByYear</span><span class="f">.get</span>(y) <span class="k">??</span> [];
-    <span class="n">list</span><span class="f">.push</span>(a);
-    <span class="n">firstsByYear</span><span class="f">.set</span>(y, list);
-}
-<span class="c">// ...then, for each year: the artists first played in it, ranked by all the time they went on to get</span>
-<span class="k">const</span> <span class="n">found</span> <span class="k">=</span> (<span class="n">firstsByYear</span><span class="f">.get</span>(year) <span class="k">??</span> [])<span class="f">.sort</span>(byTime);</code></pre>
-    <p>“Found in 2019: an artist you’ve since played for 200 hours” is the kind of sentence no API could have written. The same numbers draw the page’s one decoration, a record with a groove for each year, as thick as that year’s listening.</p>
-    <figure>
-      <div class="plate"><img src="../../assets/img/statsify-card.webp" width="720" height="900" loading="lazy" alt="The share image for a made-up history: 1,028 hours of music in 3.1 years, most played The Low Hours, 20,886 plays, 30 artists, a 73-day run, found in 2025 Mara Lindqvist, beside a record with four grooves"></div>
-      <figcaption>“Save as image” draws this at 1080 by 1350 in the browser. The history is the built-in sample: invented artists, three years.</figcaption>
-    </figure>
-    <aside class="note"><b>A made-up history.</b> Most people visiting from a portfolio don’t have their export to hand, so the start page offers a sample: a seeded generator that invents thirty artists, finds most of them early and some late, listens mostly in the evening, skips some artists more than others and plays the odd podcast.</aside>
-
-    <h2>Smaller fixes</h2>
-    <ul>
-      <li><b>Skip rankings need evidence.</b> An artist played once and skipped once was “100% skipped” and topped the list. Ranking now starts at 20 plays.</li>
-      <li><b>One time zone.</b> Hours used the browser’s zone and calendar days used UTC, so the heat map and the clock disagreed about the same play. Everything is local now.</li>
-      <li><b>Devices by family.</b> The export names platforms like <code>Android OS 9 API 28 (samsung, SM-G960F)</code>; they’re folded into Android, iPhone and iPad, Mac, Windows, web and speakers.</li>
-      <li><b>Leaks and hooks.</b> A worker that failed was never terminated, and the results page called React hooks after an early return.</li>
-    </ul>
-
-    <h2>A quieter look</h2>
-    <p>The first version was neo-brutalist: black outlines, hard shadows, all capitals. It suited a dashboard that wanted to be screenshotted, and it shouted. The rebuild reads more like liner notes: Bricolage Grotesque for the numbers and headings, Inter for the rest, one teal for data and a label yellow for the record. Dark mode follows the system. The fonts are served from the site, so the page makes no request to anyone else while it has your history open.</p>
-
-    <h2>What I’d change</h2>
-    <ul>
-      <li><b>Stream the parse.</b> Each file is read whole and parsed with <code>JSON.parse</code>, so a decade of history briefly holds every row twice. A streaming parser that counts as it reads would keep memory flat.</li>
-      <li><b>Remember, if asked.</b> Closing the tab forgets everything, which is the right default. An opt-in copy in IndexedDB would save a second import.</li>
-      <li><b>Travel.</b> Plays are placed in the browser’s current time zone. The export records the country of each play, which is enough to place most of them in the zone you were actually in.</li>
-    </ul>
-  </article>
-
-  <a class="next" href="../beauvocab/"><span>Next chapter</span><strong>8 BeauVocab</strong></a>
-  <footer class="foot"><a href="../../#contents">Contents</a><span>Jimil Prajapati</span></footer>
+<h2>Whose midnight</h2>
+<p>The figure at the top uses one midnight, and a real listener may have had several. Spotify’s stamps are in universal time. Statsify places every play in the time zone of the browser you are using now.</p>
+<p>The same sample is loudest at 23:00 in London in winter, 19:00 in Toronto and 08:00 in Tokyo. If you have moved between them, part of your history is on the wrong clock. The export does record a country for each play. Statsify counts the countries and does not yet use them to choose the hour.</p>
 </main>
+<aside class="borders" aria-labelledby="borders-h">
+  <h2 id="borders-h">Statsify shares a border with</h2>
+  <svg viewBox="762 -14 692 585" aria-hidden="true"><path class="marigold" d="M783 -79L806 -81L830 -78L850 -72L871 -66L895 -67L920 -60L946 -66L967 -75L988 -76L1009 -72L1033 -72L1057 -76L1084 -74L1111 -80L1129 -76L1146 -80L1146 -59L1143 -35L1147 -8L1152 21L1150 44L1146 66L1147 87L1150 110L1151 133L1154 152L1156 174L1162 193L1164 216L1141 216L1117 219L1093 227L1070 233L1051 239L1030 243L1009 246L992 250L973 259L956 270L938 273L914 279L906 260L889 243L874 225L858 207L840 196L819 180L804 163L784 146L782 122L776 102L773 77L774 49L775 22L779 1L780 -26L779 -53Z"/><path class="here" d="M1146 -80L1164 -81L1190 -79L1222 -73L1249 -64L1271 -57L1296 -56L1320 -61L1342 -64L1363 -67L1385 -75L1407 -79L1429 -83L1451 -82L1471 -82L1500 -86L1495 -63L1492 -41L1497 -16L1495 14L1501 38L1505 62L1507 86L1507 110L1509 135L1514 156L1510 171L1504 196L1504 216L1508 237L1183 243L1171 229L1164 216L1162 193L1156 174L1154 152L1151 133L1150 110L1147 87L1146 66L1150 44L1152 21L1147 -8L1143 -35L1146 -59Z"/><path class="marigold" d="M1508 237L1511 257L1508 280L1505 305L1496 330L1496 354L1501 383L1505 406L1508 434L1511 454L1508 479L1506 506L1511 528L1491 527L1467 533L1447 542L1427 544L1401 541L1372 539L1343 540L1318 544L1295 541L1267 544L1255 529L1244 519L1232 508L1222 498L1201 482L1196 451L1199 422L1199 400L1202 381L1203 362L1200 338L1190 313L1185 288L1184 264L1183 243Z"/><path class="green" d="M930 539L914 526L897 509L878 497L861 491L846 481L823 469L800 456L811 434L820 418L832 405L841 387L856 366L870 344L885 324L900 303L914 279L938 273L956 270L973 259L992 250L1009 246L1030 243L1051 239L1070 233L1093 227L1117 219L1141 216L1164 216L1171 229L1183 243L1184 264L1185 288L1190 313L1200 338L1203 362L1202 381L1199 400L1199 422L1196 451L1201 482L1178 490L1155 496L1132 505L1105 511L1085 524L1064 534L1041 537L1017 536L995 536L973 542L950 538Z"/></svg>
+  <ul><li class="marigold"><a href="/work/portfolio-watcher/">Portfolio Watcher</a> <span>Both start from a raw log, one of trades and one of plays, and work out the rest.</span></li><li class="marigold"><a href="/work/marquee/">Marquee</a> <span>Both store moments: a film on a date, a song at a time. Both had to get time zones right.</span></li><li class="green"><a href="/work/fluxmetric/">FluxMetric</a> <span>Both begin with a file that somebody else’s system exported.</span></li></ul>
+</aside>
+<footer class="foot"><p><a href="/">The map</a> <a href="/#about">About me</a> <a href="/#contact">Write to me</a> <a href="https://github.com/imjimil">GitHub</a></p></footer>
 </body>
 </html>

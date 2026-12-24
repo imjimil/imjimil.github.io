@@ -1,0 +1,51 @@
+<!--{
+"name": "Many Hands",
+"title": "Noodles that remember the time",
+"description": "Twelve clocks you can play with, and the small rule that lets a bowl of noodles be stirred and still be right.",
+"standfirst": "Many Hands is twelve clocks made of things you would want to touch. Each one has to survive being touched and still tell the right time.",
+"facts": "A web toy in TypeScript and three.js. The clocks are made of noodles, cats, jelly, flowers, a crowd, dominoes, knitting, toast, sticky notes, pins, balloons and candles. <a href=\"https://manyhandsclock.vercel.app\">Play with it</a> or <a href=\"https://github.com/imjimil/many-hands\">read the source</a>."
+}-->
+<p>This is the time where you are. Stir it.</p>
+
+<figure class="land blue" id="soup">
+  <div class="panel">
+    <canvas style="touch-action:none;cursor:grab" role="img" aria-label="The current time written in noodles, in a round bowl"></canvas>
+    <div class="controls">
+      <button type="button" data-stir>Stir for me</button>
+      <button type="button" data-slack aria-pressed="true">Go slack while stirred</button>
+      <label><span>How well they remember: <span data-n>26</span></span><input type="range" min="0" max="60" value="26"></label>
+    </div>
+    <p data-said aria-live="polite"></p>
+  </div>
+  <figcaption><p>The forces are copied from the first clock, Al Dente, and drawn flat from above. In the real one there is broth, an egg and a pair of chopsticks.</p></figcaption>
+</figure>
+
+<h2>Two pulls and no rope</h2>
+<p>Each numeral is three strands, and each strand is 60 beads. The obvious way to simulate a noodle is as a rope, where neighbouring beads must stay the same distance apart. A rope is a poor clock. A 1 is much shorter than an 8, and every minute some digit has to become a longer or a shorter one.</p>
+<p>So these noodles have no length. Each bead feels two pulls. One goes toward its own place in the numeral, with a strength of 26. The other goes toward the point halfway between its two neighbours, with a strength of 110, and that is what makes the strand look like one thing. Then the speed fades, as it would in soup.</p>
+<pre data-from="The rule for one bead, simplified from <a href='https://github.com/imjimil/many-hands/blob/main/src/clocks/noodles.ts'>clocks/noodles.ts</a>. The word to look at is slack.">
+const slack = busy ? 5 : 26
+q.vx += ((tx - q.x) * slack + ((l.x + r.x) / 2 - q.x) * 110) * dt
+q.vz += ((tz - q.z) * slack + ((l.z + r.z) / 2 - q.z) * 110) * dt
+q.vx *= Math.exp(-5.2 * dt)
+q.vz *= Math.exp(-5.2 * dt)
+</pre>
+<p>The trick I like most is that single number. While your finger is moving, the pull toward the numeral drops from 26 to 5. The soup goes loose in your hand. Let go, and it remembers. Turn that rule off in the figure and the noodles fight you, which is correct and no fun.</p>
+<p>The cheat is that the noodles stretch. In a moving bowl nobody measures them.</p>
+
+<h2>The same idea, twelve times</h2>
+<p>Every clock is built this way. You can disturb it as much as you like, and the time puts it back. Knock over the dominoes and they stand themselves up. Unravel the knitting and it knits. Blow out the candles on the cake and they light again.</p>
+<p>The minute is when each one performs. In the noodles, a new digit reaches the beads one after another, 13 thousandths of a second apart, so the strand slides in from one end. The dominoes fall 42 thousandths apart and rise again in the new shape a little faster than they fell.</p>
+<p>The jelly looks like the hardest one to simulate, and no jelly is being simulated. Each numeral has three springs, two for swaying and one for squashing, and the graphics chip spreads the movement through the height: nothing at the plate, most at the top. The springs are set to 13% of the damping that would stop them wobbling. That number is the jelly.</p>
+
+<h2>Inflating a font</h2>
+<p>The foil balloons start as flat letters. To blow one up, the code treats the letter as a rubber sheet fixed along its outline, with even pressure underneath, and solves for the height of the sheet. It goes over the pixels 420 times, nudging each one toward the average of its neighbours plus a little.</p>
+<p>The creases then take their pattern from the nearest point of the seam. That makes them run inward from the edge, as they do on a real balloon.</p>
+
+<h2>Five hundred people, standing still</h2>
+<p>In the crowd clock, people stand where the numerals are. Pack them too loosely and you cannot read it. Pack them without care and the holes in the 8 fill up. They stand in three lanes along the stroke, and nobody may stand closer than a set distance to anyone else.</p>
+<p>The number of people is fixed when the clock loads, so it has to be enough for the busiest minute of the day. I did not want to guess which one that was. A test counts all 1,440 minutes. The answer is 08:08, which needs 466 people, and there is room for 514.</p>
+
+<h2>What it asks of the machine</h2>
+<p>Twelve small worlds would be too much to keep in memory, so at most four are loaded. The one you left longest ago is taken apart, piece by piece. A browser check walks through 24 clock changes and compares the count of shapes in memory after twelve and after 24. It was 64 both times.</p>
+<p>If frames start to come late, the picture gets softer before the movement gets slower. On my desktop every clock held 60 frames a second at 1440 by 900, the grass with 1.3 million triangles included. I have not measured it on an ordinary phone, and the noodles advance one step per frame, so they will feel a little different on a slow one.</p>

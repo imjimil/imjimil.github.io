@@ -1,0 +1,54 @@
+<!--{
+"name": "Darkroom",
+"title": "Resuming without a resume button",
+"description": "Darkroom saves the slideshows you bookmarked, over hours, in a tab you may close at any time. It keeps no queue and no position, only finished work.",
+"standfirst": "A long job in a browser tab will be interrupted. Darkroom keeps a list of what is finished, and works out the rest each time somebody asks.",
+"facts": "A self-hosted web app from May 2026, in TypeScript. It reads the data export TikTok gives you and saves the photo slideshows you bookmarked."
+}-->
+<p>TikTok will give you a file with the address of every post you have bookmarked. It does not give you the posts. Darkroom goes through that list and saves the photo slideshows to a folder. With two thousand bookmarks this takes the better part of an hour, and people close tabs.</p>
+<p>Close this one whenever you like, then open it again. Both versions have the same twenty posts to save.</p>
+
+<figure class="land pink" id="plug">
+  <div class="panel">
+    <div class="controls"><button type="button" data-go>Start</button><button type="button" data-reset aria-pressed="false">Start over</button></div>
+    <div class="panel two" data-lanes></div>
+    <p data-said aria-live="polite"></p>
+  </div>
+  <figcaption><p>A model of both designs with invented posts and timings: a lookup takes 0.6 seconds and an image 0.15. One post in four is a video, which Darkroom does not save.</p></figcaption>
+</figure>
+
+<h2>The position was a lie</h2>
+<p>The first grid is how Darkroom used to work. It took ten posts at a time, looked all ten up, and then downloaded them. It also remembered its position in the list, and the position moved forward during the lookups.</p>
+<p>Close the tab between those two steps and the position says ten. Nothing has been saved. When you come back, the app carries on from eleven, and there is no error to tell you about the ten it passed. Lookups that were cut off in the middle were written down as failures, although nothing was wrong with them.</p>
+<p>A position is a claim about everything before it. That claim is only true if work finishes in order and nothing ever stops halfway.</p>
+
+<h2>Write down only what is over</h2>
+<p>The present version has no position. It has a ledger, with at most one record for each post, and the record is written when the outcome is final. There are three outcomes: every image was saved, the post was a video, or it failed.</p>
+<p>The remaining work is never stored. It is what you picked, minus what is settled.</p>
+<pre data-from="From services/ledger.ts. The line to look at is the filter: it is the whole of resuming.">
+/** Done and video posts never need another request. Failed ones do. */
+export function isSettled(record: PostRecord | undefined): boolean {
+  return record?.status === 'done' || record?.status === 'video';
+}
+
+/** The queue: picked posts that aren't settled, minus any to skip this run. */
+export function pendingLinks(links: ParsedLink[], ledger: Ledger, skip?: ReadonlySet<string>): ParsedLink[] {
+  return links.filter((l) => !isSettled(ledger[l.id]) && !skip?.has(l.id));
+}
+</pre>
+<p>Pausing, closing the tab and losing power are now the same event. A post that was interrupted has no record, so it is still in the list. No code had to be written for coming back, because starting and coming back are one thing.</p>
+<p>What you lose is a little work. A slideshow that was half saved is fetched again from the first image.</p>
+<p>It sounds wasteful to filter the whole list each time a worker wants a post. I measured it with 3,394 posts. Doing it 3,394 times took 589 milliseconds in total, in a job that lasts for more than an hour.</p>
+
+<h2>Three workers and no lock</h2>
+<p>Three workers take posts from the same list, and two of them must not take the same one. JavaScript helps here. Code that does not wait for anything cannot be interrupted, so the function that claims a post contains no <code>await</code>. It looks at the list, picks the first free post and marks it, and only then can another worker run.</p>
+<p>The same thinking found a fault in the ZIP files. On a phone the images are collected in memory and saved in parts of about 80 MB. Writing a part takes time, and with three workers another post can finish meanwhile. The old order was to write the part and then clear the pile, and that post would have been cleared without being saved. Now the pile is swapped for an empty one first, and then written.</p>
+
+<h2>What counts as new</h2>
+<p>Some months later you ask TikTok for a new export. Drop both files on the page and Darkroom fetches only the difference. My own comparison had 2,059 new posts, 1,335 in both files, and six that were gone.</p>
+<p>Subtracting the old list from the new one is almost right. A post that failed last time is in both lists, so a plain subtraction would skip it for ever. The ledger therefore has the last word: if this device knows that a post failed, it stays in the queue whatever the old file says.</p>
+<p>The rule assumes that you have worked through the old export. Finish one before you add the next. A failure is remembered, and a post that was never tried leaves nothing behind to remember.</p>
+
+<h2>What the ledger believes</h2>
+<p>The ledger trusts itself. If you delete a photo from the folder, it will not notice. When it saves a ZIP file, it can ask the browser to download it and cannot check that you kept it.</p>
+<p>A copy of the ledger is saved in the folder beside the photos, so another browser can carry on from there. If the two copies disagree about a post, finished beats failed.</p>

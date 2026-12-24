@@ -1,0 +1,74 @@
+<!--{
+"name": "TransDrop",
+"title": "Sending a big file without holding it",
+"description": "How TransDrop moves files between two browsers with a fixed 8 MiB of memory, and the room codes that turned out to be shared by strangers.",
+"standfirst": "Two browsers can send each other files directly. The difficult part is persuading the faster one to wait.",
+"facts": "A web app from December 2025, rebuilt in December 2026. React, WebRTC and one small Cloudflare Worker. <a href=\"https://transdrop.vercel.app\">Open it on two devices</a> or <a href=\"https://github.com/imjimil/transdrop\">read the source</a>."
+}-->
+<p>A laptop can read a file in seconds. The network needs minutes to carry it. Whatever has been read and not yet sent has to sit somewhere, and in a browser that means memory. Choose a file and a connection, then take the waiting away.</p>
+
+<figure class="land marigold" id="tank">
+  <div class="panel">
+    <div class="panel two">
+      <div><p class="big" data-peak></p><p>the most the sender ever held</p></div>
+      <p data-said aria-live="polite"></p>
+    </div>
+    <canvas role="img" aria-label="Memory held by the sender over time"></canvas>
+    <div class="controls">
+      <label><span>File: <span data-file></span></span><input type="range" data-size min="5" max="12" step="1" value="10"></label>
+      <label><span>Connection: <span data-link></span></span><input type="range" data-speed min="1" max="9" step="1" value="6"></label>
+    </div>
+    <div class="controls"><button type="button" data-wait="1">Wait for room</button><button type="button" data-wait="0">Send without waiting</button></div>
+  </div>
+  <figcaption><p>A simulation with the app’s own three numbers: slices of 64 KiB, pause above 8 MiB, start again at 1 MiB. I assumed that reading one slice takes a quarter of a millisecond.</p></figcaption>
+</figure>
+
+<h2>The sleep that guessed</h2>
+<p>The first version read the whole file into memory. It then sent 16 KiB, slept for ten milliseconds, and repeated. The sleep was there so that the browser would not be flooded, and it was a guess about a network it had never measured.</p>
+<p>The guess had a ceiling. Sixteen kilobytes every ten milliseconds is 1.64 MB a second, so a gigabyte took at least eleven minutes even between two machines on the same desk. On a slow connection the same sleep was too short, and the data piled up anyway.</p>
+<p>A WebRTC data channel already knows how much it is holding. It reports the number as <code>bufferedAmount</code>, and it fires an event when that number falls to a mark you choose. So the timer is gone. The sender takes one slice of the file from disk, and only when there is room for it.</p>
+<pre data-from="From <a href='https://github.com/imjimil/transdrop/blob/main/frontend/src/net/peer.ts'>net/peer.ts</a>. The line to look at is the while: after waking, it checks again.">
+/** Waits until the channel has room, so a big file never piles up in memory. */
+async drain() {
+  const ch = this.channel
+  while (ch && ch.readyState === 'open' && ch.bufferedAmount > HIGH_WATER) {
+    const stop = new AbortController()
+    await new Promise(resolve => {
+      ch.addEventListener('bufferedamountlow', resolve, { signal: stop.signal })
+      ch.addEventListener('close', resolve, { signal: stop.signal })
+    })
+    stop.abort()
+  }
+  if (!this.open) throw new Error('Connection lost')
+}
+</pre>
+<p>The two marks are far apart on purpose. If the sender started again as soon as one slice had left, it would wake thousands of times. If it waited for an empty queue, the connection would stand idle while the next slice was read. One mebibyte is enough to keep the line busy during the wake-up.</p>
+<p>There is a cost in honesty. The sender counts bytes when it queues them, so its progress can run 8 MiB ahead of the truth. It therefore does not say “delivered” until the other side has written everything and answered.</p>
+
+<h2>Strangers with the same code</h2>
+<p>Devices that had met before used to find each other again without a new code. The old app worked out a private room from the two device names, so that both sides would arrive at the same six digits. The names were picked for you, such as Swift Moth or Calm Eagle. Choose two.</p>
+
+<figure class="land pink" id="codes">
+  <div class="panel">
+    <div class="controls"><label>One device<select data-a></select></label><label>The other<select data-b></select></label><button type="button" data-worst>Show the worst code</button></div>
+    <div class="panel two">
+      <div><p class="big" data-code></p><p>the room they would share</p></div>
+      <div aria-live="polite"><p data-count></p><p data-others></p></div>
+    </div>
+  </div>
+  <figcaption><p>This is the retired function, run in your browser over every pair the old app could name. The current app does not use it.</p></figcaption>
+</figure>
+
+<p>There were 736 possible names, which make 270,480 pairs. They landed on 187,401 codes. Half of all pairs, 50.4%, shared a code with at least one other pair, and the worst code served eleven.</p>
+<p>The digits were not even spread out. The function kept the first six digits of a number that can reach about 2.1 billion, and numbers in a range like that begin with 1 or 2 most of the time. Here 64% of the codes did.</p>
+<p>Collisions were the smaller problem. Anyone who knew two names could work out the room. A name is something you show to people, and I had been using it as a secret.</p>
+<p>Now a pairing creates a random 128-bit room that both devices store, and the old history was thrown away, so everyone had to pair once more. Six digits are still used for the first meeting. At first a correct code was enough to pair. Twenty-seven minutes after that commit came another: the person who showed the code must also approve the device, and nothing is accepted from it until they do.</p>
+
+<h2>A file is not almost finished</h2>
+<p>The old receiver had a rule I am glad to have deleted. If the bytes stopped arriving for five seconds and less than one percent was missing, up to two pieces, it saved the file anyway. You would have had a broken file and a message that said it had arrived.</p>
+<p>It also had to guess what each message was. Anything that started with a brace and parsed as JSON was treated as an instruction, so a small JSON file could have been taken for one.</p>
+<p>Now text is always an instruction and binary is always file. Each file must match its announced size to the byte. One of the tests sends a file whose bytes look like the start of JSON, to be sure that it is left alone.</p>
+
+<h2>What it still does not do</h2>
+<p>A lost connection ends the transfer. The devices find each other again, and the file starts from the beginning. The pause protects the sender only: a receiver with a slow disk can still fall behind and hold the difference in memory.</p>
+<p>Where the browser cannot write straight to disk, the received file has to fit in memory. TransDrop allows a gigabyte there and declines anything larger before it starts, with the reason.</p>

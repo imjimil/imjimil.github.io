@@ -86,6 +86,9 @@ const press = (root, key, value) => root.querySelectorAll(`[data-${key}]`).forEa
   }).observe(wire);
 }
 
+// White text only where it has more contrast than ink (WCAG relative luminance).
+const dark = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i], 0) < 0.18;
+
 // --- Sorting by colour, ported from PosterColour.swift. Colours are its output for each poster; swatches are data, so not our four. ---
 {
   const DATA = [
@@ -119,7 +122,7 @@ const press = (root, key, value) => root.querySelectorAll(`[data-${key}]`).forEa
     d.el = document.createElement("button");
     d.el.type = "button"; d.el.textContent = d.title; d.el.className = d.title.length > 9 ? "long" : "";
     d.el.setAttribute("aria-label", d.title);
-    d.el.style.cssText = `background:${d.hex};color:${d.light > 50 ? "#0E0E0E" : "#FFFFFF"}`; // the swatch does not change in dark mode, so neither may its text
+    d.el.style.cssText = `background:${d.hex};color:${dark(d.hex) ? "#FFFFFF" : "#0E0E0E"}`; // the swatch does not change in dark mode, so neither may its text
     d.el.addEventListener("click", () => pick(d));
   }
   const pick = (d) => {

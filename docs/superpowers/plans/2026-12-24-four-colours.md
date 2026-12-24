@@ -33,14 +33,14 @@ Spec: `docs/superpowers/specs/2026-12-24-four-colours-design.md`. Branch `redesi
   1,000 random maps solved with four colours, K5 refused.
 - [x] 3. **Map.** Labels fitted to territories, drag, long-press on touch, arrow keys, FirstFit arrival then hindsight,
   growth into the page, session memory of colours, static list without JavaScript.
-- [ ] 4. **Atlas.** Preferred colour per project; one true sentence per border that occurs in either layout.
+- [x] 4. **Atlas.** Preferred colour per project; one true sentence per border that occurs in either layout.
   Test: every border at 390, 820, 1180, 1440 and 1920 has a sentence.
-- [ ] 5. **Article system.** Build script, header in the project's colour, Literata reading column, side notes, figures and
+- [x] 5. **Article system.** Build script, header in the project's colour, Literata reading column, side notes, figures and
   code as full-width territories, neighbours at the end. Code is set in one colour with bold keywords and italic
   comments, because a fifth colour is not allowed.
-- [ ] 6. **Exemplar.** Graph colouring, written first. It carries the correction the study found: FirstFit beats CBIP only on
+- [x] 6. **Exemplar.** Graph colouring, written first. It carries the correction the study found: FirstFit beats CBIP only on
   sparse graphs. Live density slider over measured data; live adversary.
-- [ ] 7. **Articles.** Each drafted by the agent that read the code, against the exemplar and the style sheet, then edited:
+- [x] 7. **Articles.** Each drafted by the agent that read the code, against the exemplar and the style sheet, then edited:
   | Article | The one idea | Live figure |
   |---|---|---|
   | Folio | Bend a photograph, never the web view | Drag a corner; see the curl from above and in section |
@@ -55,12 +55,12 @@ Spec: `docs/superpowers/specs/2026-12-24-four-colours-design.md`. Branch `redesi
   | Portfolio Watcher | Holdings rebuilt from trades | From the study |
   | Statsify | A history counted in the browser | From the study |
   | BeauVocab | A word list built by joining sources | The scheduler |
-  | Mypdftools | Real engines, checked, with fallbacks | None unless it teaches |
-- [ ] 8. **This map.** An article on the site itself: power diagrams, one terrain for all borders, minimal recolouring.
-- [ ] 9. **Home below the map.** Four apps with real screenshots, status and links; the rest; about and reading as a map whose
+  | Burrow | Real engines, checked, with fallbacks | None unless it teaches |
+- [x] 8. **This map.** An article on the site itself: power diagrams, one terrain for all borders, minimal recolouring.
+- [x] 9. **Home below the map.** Four apps with real screenshots, status and links; the rest; about and reading as a map whose
   areas are page counts; contact.
-- [ ] 10. **Remove the book.** Old cover, instruments, stylesheet, unused images and fonts. Keep `/work/showtracker/` redirecting.
-- [ ] 11. **Verify.** Link check, axe-core, console errors, contrast, page weight, WebKit and Chromium, all sizes, both
+- [x] 10. **Remove the book.** Old cover, instruments, stylesheet, unused images and fonts. Keep `/work/showtracker/` redirecting.
+- [x] 11. **Verify.** Link check, axe-core, console errors, contrast, page weight, WebKit and Chromium, all sizes, both
   themes, keyboard only, reduced motion, JavaScript off. Then fresh eyes on every page for tells.
 
 ## What could go wrong, and the check for it

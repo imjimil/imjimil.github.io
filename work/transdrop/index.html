@@ -1,146 +1,104 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-CA">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>TransDrop, engineering notes: Jimil Prajapati</title>
-<meta name="description" content="How TransDrop sends files directly between two browsers: a Durable Object per room for signaling, a pairing protocol that trusts ids rather than names, 64 KB chunks with backpressure, and a receiver that treats the other side as a stranger.">
-<meta name="theme-color" content="#2440C2">
-<meta property="og:title" content="TransDrop, engineering notes">
+<title>Sending a big file without holding it, by Jimil Prajapati</title>
+<meta name="description" content="How TransDrop moves files between two browsers with a fixed 8 MiB of memory, and the room codes that turned out to be shared by strangers.">
+<meta property="og:title" content="Sending a big file without holding it">
+<meta property="og:description" content="How TransDrop moves files between two browsers with a fixed 8 MiB of memory, and the room codes that turned out to be shared by strangers.">
 <meta property="og:image" content="https://imjimil.github.io/og.jpg">
-<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
-<link rel="preload" href="../../assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="../../assets/fonts/source-serif.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="../../assets/site.css">
-<script type="module" src="../../assets/notes.js"></script>
+<meta property="og:type" content="article">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://imjimil.github.io/work/transdrop/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/assets/fonts/anek.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/literata.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/four.css">
+<link rel="stylesheet" href="/assets/edges.css">
+<script>try{var c=JSON.parse(sessionStorage.inks||"{}")["transdrop"];if(/^(pink|marigold|green|blue)$/.test(c))document.documentElement.dataset.ink=c}catch(e){}</script>
+<script type="module" src="/assets/figures/transdrop.js"></script>
 </head>
-<body>
-<a class="skip" href="#notes">Skip to the notes</a>
-<header class="running-head scrolled">
-  <a class="name" href="../../">Jimil Prajapati</a>
-  <span class="where">Chapter 4, TransDrop</span>
+<body class="article" data-own="green">
+<a class="skip" href="#text">Skip to the article</a>
+<header class="opening wander-foot">
+  <nav aria-label="Site"><a class="me" href="/">Jimil Prajapati</a><a class="mini" href="/" aria-label="Back to the map"><svg viewBox="0 0 1440 900" aria-hidden="true"><path class="pink" d="M-78 -57L-29 -79L23 -97L81 -84L136 -77L190 -68L242 -58L297 -54L317 -2L344 51L360 99L366 158L384 211L401 259L378 306L364 361L347 422L326 476L307 523L291 558L268 584L214 572L151 558L92 538L36 530L-25 513L-75 503L-73 452L-73 397L-73 339L-81 285L-66 226L-77 173L-77 117L-78 56L-74 -2Z"/><path class="blue" d="M297 -54L359 -58L420 -74L470 -79L518 -78L571 -80L625 -91L675 -86L731 -84L783 -79L779 -18L776 35L773 95L784 146L747 187L704 221L662 262L614 290L401 259L384 211L366 158L360 99L344 51L317 -2Z"/><path class="marigold" d="M783 -79L837 -75L885 -67L943 -66L990 -75L1044 -74L1104 -78L1146 -80L1145 -20L1150 48L1149 105L1155 160L1164 216L1107 223L1053 237L1004 247L963 267L914 279L879 233L832 191L784 146L773 95L776 35L779 -18Z"/><path class="blue" d="M1146 -80L1206 -77L1271 -57L1331 -63L1385 -75L1440 -84L1500 -86L1494 -35L1498 31L1507 86L1511 142L1506 188L1508 237L1183 243L1164 216L1155 160L1149 105L1150 48L1145 -20Z"/><path class="marigold" d="M291 558L307 523L326 476L347 422L364 361L378 306L401 259L614 290L630 323L651 367L667 416L696 464L680 514L664 561L644 610L635 653L570 684L511 663L449 641L393 608L343 583Z"/><path class="blue" d="M540 969L483 955L425 956L373 969L320 982L260 977L249 916L244 868L245 815L248 767L264 708L269 642L268 584L291 558L343 583L393 608L449 641L511 663L570 684L552 719L547 785L550 835L536 880L531 923Z"/><path class="here" d="M876 984L821 985L768 977L703 972L639 969L584 963L540 969L531 923L536 880L550 835L547 785L552 719L570 684L635 653L684 658L723 676L781 688L835 707L888 726L885 769L885 822L872 872L872 935Z"/><path class="blue" d="M888 726L835 707L781 688L723 676L684 658L635 653L644 610L664 561L680 514L696 464L755 466L800 456L851 484L890 504L930 539L925 590L916 645L902 711Z"/><path class="marigold" d="M1285 952L1234 960L1172 959L1094 959L1045 963L991 971L934 984L876 984L872 935L872 872L885 822L885 769L888 726L902 711L951 716L1009 725L1064 728L1118 725L1178 733L1200 775L1229 834L1248 881L1264 906Z"/><path class="marigold" d="M1508 237L1507 288L1497 349L1506 411L1509 468L1511 528L1456 538L1401 541L1330 544L1267 544L1237 515L1201 482L1199 410L1203 362L1187 299L1183 243Z"/><path class="green" d="M930 539L890 504L851 484L800 456L824 414L850 379L882 329L914 279L963 267L1004 247L1053 237L1107 223L1164 216L1183 243L1187 299L1203 362L1199 410L1201 482L1146 499L1088 522L1036 536L981 540Z"/><path class="green" d="M1511 528L1518 579L1525 644L1518 686L1516 747L1509 807L1508 855L1515 918L1517 978L1458 974L1413 961L1343 954L1285 952L1264 906L1248 881L1229 834L1200 775L1178 733L1192 695L1215 654L1234 598L1267 544L1330 544L1401 541L1456 538Z"/><path class="pink" d="M1178 733L1118 725L1064 728L1009 725L951 716L902 711L916 645L925 590L930 539L981 540L1036 536L1088 522L1146 499L1201 482L1237 515L1267 544L1234 598L1215 654L1192 695Z"/><path class="pink" d="M696 464L667 416L651 367L630 323L614 290L662 262L704 221L747 187L784 146L832 191L879 233L914 279L882 329L850 379L824 414L800 456L755 466Z"/><path class="green" d="M260 977L207 973L153 965L95 959L39 964L-23 966L-76 964L-69 904L-64 849L-65 802L-74 739L-73 676L-79 616L-82 557L-75 503L-25 513L36 530L92 538L151 558L214 572L268 584L269 642L264 708L248 767L245 815L244 868L249 916Z"/></svg></a></nav>
+  <h1>Sending a big file without holding it</h1>
+  <p class="standfirst">Two browsers can send each other files directly. The difficult part is persuading the faster one to wait.</p>
+  <p class="facts">A web app from December 2025, rebuilt in December 2026. React, WebRTC and one small Cloudflare Worker. <a href="https://transdrop.vercel.app">Open it on two devices</a> or <a href="https://github.com/imjimil/transdrop">read the source</a>.</p>
 </header>
+<main id="text" class="text">
+<p>A laptop can read a file in seconds. The network needs minutes to carry it. Whatever has been read and not yet sent has to sit somewhere, and in a browser that means memory. Choose a file and a connection, then take the waiting away.</p>
 
-<main class="notes-page">
-  <header class="opener">
-    <p class="chapter-num" aria-hidden="true">4</p>
-    <h1><span class="sr-only">Chapter 4: </span>TransDrop</h1>
-    <p class="standfirst">A file from your phone to your laptop, across any two systems, without uploading it anywhere and without paying for a server.</p>
-    <dl class="facts">
-      <dt>Runs on</dt><dd>Any modern browser; installs as an app</dd>
-      <dt>Built with</dt><dd>React 19, TypeScript, Vite, WebRTC, Cloudflare Workers, Durable Objects with WebSocket hibernation</dd>
-      <dt>Year</dt><dd>2025 to 2026</dd>
-    </dl>
-    <p class="chapter-links"><a href="https://transdrop.vercel.app">Open TransDrop</a><a href="https://github.com/imjimil/transdrop">Source</a></p>
-  </header>
+<figure class="land marigold wander-1" id="tank">
+  <div class="panel">
+    <div class="panel two">
+      <div><p class="big" data-peak></p><p>the most the sender ever held</p></div>
+      <p data-said aria-live="polite"></p>
+    </div>
+    <canvas role="img" aria-label="Memory held by the sender over time"></canvas>
+    <div class="controls">
+      <label><span>File: <span data-file></span></span><input type="range" data-size min="5" max="12" step="1" value="10"></label>
+      <label><span>Connection: <span data-link></span></span><input type="range" data-speed min="1" max="9" step="1" value="6"></label>
+    </div>
+    <div class="controls"><button type="button" data-wait="1">Wait for room</button><button type="button" data-wait="0">Send without waiting</button></div>
+  </div>
+  <figcaption><p>A simulation with the app’s own three numbers: slices of 64 KiB, pause above 8 MiB, start again at 1 MiB. I assumed that reading one slice takes a quarter of a millisecond.</p></figcaption>
+</figure>
 
-  <article class="prose" id="notes">
-    <h2>The problem</h2>
-    <p>AirDrop only works between Apple devices. Nearby Share only works between Android and Windows. Everything else (email, chat apps, cloud drives) makes you upload a file just to download it again a metre away.</p>
-    <p>Browsers can already talk to each other directly over WebRTC. What they can’t do is find each other. TransDrop is that missing piece, done as cheaply as possible: a tiny server that introduces two devices and then gets out of the way.</p>
-
-    <h2>Shape of the system</h2>
-    <figure class="diagram wide">
-      <svg viewBox="0 0 760 250" role="img" aria-label="Two browsers each hold a WebSocket to a signaling room on Cloudflare, a Durable Object, which relays offers, answers and network candidates between them. Files then travel on a direct, encrypted WebRTC data channel between the two browsers, never through Cloudflare.">
-        <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
-        <g fill="none" stroke="currentColor" stroke-width="1.25">
-          <rect x="10" y="80" width="170" height="80" rx="3"/>
-          <rect x="580" y="80" width="170" height="80" rx="3"/>
-          <rect x="275" y="10" width="210" height="70" rx="3"/>
-          <path d="M150 80L280 54" marker-start="url(#a)" marker-end="url(#a)"/>
-          <path d="M610 80L480 54" marker-start="url(#a)" marker-end="url(#a)"/>
-          <path d="M180 140H576" stroke-width="2.5" marker-start="url(#a)" marker-end="url(#a)"/>
-        </g>
-        <g font-size="14" fill="currentColor">
-          <text x="24" y="112" font-weight="600">Your phone</text><text x="24" y="132" fill-opacity=".7" font-size="12.5">a browser tab</text>
-          <text x="594" y="112" font-weight="600">Your laptop</text><text x="594" y="132" fill-opacity=".7" font-size="12.5">a browser tab</text>
-          <text x="289" y="36" font-weight="600">Signaling room</text><text x="289" y="58" fill-opacity=".7" font-size="12.5">a Durable Object, one per room</text>
-          <text x="300" y="132" font-weight="600">WebRTC data channel</text>
-          <text x="232" y="166" fill-opacity=".7" font-size="12.5">encrypted, ordered, reliable; the bytes never touch Cloudflare</text>
-          <text x="140" y="230" fill-opacity=".7" font-size="12.5">The room only relays offers, answers and network candidates, a few KB each.</text>
-        </g>
-      </svg>
-    </figure>
-    <p>The frontend is a static React app on Vercel. The backend is one Cloudflare Worker with one Durable Object class. Each room is a Durable Object holding at most two WebSockets. A room’s name says what it is: <code>c:</code> and six digits is a short-lived pairing code, <code>p:</code> and 32 hex characters is the secret room of two devices that have already paired.</p>
-    <p>The Worker is suspicious by default. It checks the request’s origin, validates every parameter against a strict pattern, rate-limits by IP, refuses a third device or the same device twice, relays messages only between members of the same room, and drops anything over 64 KB.</p>
-<pre tabindex="0"><code class="language-ts" data-file="backend/src/index.ts"><span class="k">let</span> error<span class="k">:</span> <span class="n">string</span> <span class="k">|</span> <span class="n">undefined</span>
-<span class="k">if</span> (mode <span class="k">===</span> <span class="s">'host'</span> <span class="k">&amp;&amp;</span> <span class="n">others</span>.<span class="n">length</span> <span class="k">&gt;</span> <span class="n">0</span>) error <span class="k">=</span> <span class="s">'taken'</span>
-<span class="k">else</span> <span class="k">if</span> (mode <span class="k">===</span> <span class="s">'join'</span> <span class="k">&amp;&amp;</span> <span class="n">others</span>.<span class="n">length</span> <span class="k">===</span> <span class="n">0</span>) error <span class="k">=</span> <span class="s">'not-found'</span>
-<span class="k">else</span> <span class="k">if</span> (<span class="n">others</span>.<span class="n">length</span> <span class="k">&gt;=</span> <span class="n">2</span>) error <span class="k">=</span> <span class="s">'full'</span>
-<span class="k">else</span> <span class="k">if</span> (<span class="n">others</span><span class="f">.some</span>(m <span class="k">=&gt;</span> <span class="n">m</span>.device <span class="k">===</span> <span class="n">me</span>.device)) error <span class="k">=</span> <span class="s">'same-device'</span>
-
-<span class="k">const</span> [<span class="n">client</span>, <span class="n">server</span>] <span class="k">=</span> <span class="n">Object</span><span class="f">.values</span>(<span class="k">new</span> <span class="f">WebSocketPair</span>())
-<span class="k">if</span> (error) {
-  <span class="c">// Accept just long enough to tell the browser why; it can't read HTTP error codes on a WebSocket.</span>
-  <span class="n">server</span><span class="f">.accept</span>()
-  <span class="n">server</span><span class="f">.send</span>(<span class="n">JSON</span><span class="f">.stringify</span>({ t<span class="k">:</span> <span class="s">'error'</span>, error }))
-  <span class="n">server</span><span class="f">.close</span>(<span class="n">1008</span>, error)
-}</code></pre>
-    <aside class="note"><b>A small lesson.</b> A browser can’t see the status code of a refused WebSocket upgrade, so “that code is already taken” and “the server is down” look identical. Accepting the socket just long enough to say why fixes the error message.</aside>
-
-    <h2>Pairing once</h2>
-    <p>The first meeting uses a code. One device shows a QR code and six digits; the other scans or types them, and both join room <code>c:123456</code>. Until pairing completes, that connection may only send pairing messages: no files, no text. The device that showed the code asks “Pair with Pixel 9?”, and only after you tap Pair does it send a fresh secret room name, <code>p:</code> plus 128 random bits, which both devices store.</p>
-    <p>From then on each tab joins the secret rooms of every device it has paired with. When both are open, they’re in the same room, and they connect by themselves.</p>
-    <p>Device names are labels, not identity. Each browser gets a random 128-bit id; a name can be changed to anything, so nothing trusts it. An early version kept pairing history by name, and the fix was to throw that history away and have devices pair once more.</p>
-
-    <h2>Sending a big file without running out of memory</h2>
-    <p>Files and control messages share one ordered, reliable data channel. Control messages are small JSON (<code>offer</code>, <code>accept</code>, <code>file</code>, <code>done</code>, <code>received</code>, <code>cancel</code>); file contents travel as raw binary chunks of 64 KB.</p>
-    <p>The naive sender reads the file and calls <code>send()</code> in a loop. That works until the file is bigger than the network is fast, and then the browser buffers everything you’ve sent but it hasn’t, and the tab runs out of memory. TransDrop reads each slice only when the channel has room:</p>
-<pre tabindex="0"><code class="language-ts" data-file="frontend/src/net/network.ts"><span class="k">for</span> (<span class="k">let</span> offset <span class="k">=</span> <span class="n">0</span>; offset <span class="k">&lt;</span> files[i].size; offset <span class="k">+=</span> <span class="n">CHUNK</span>) {
-  <span class="k">await</span> <span class="n">p</span><span class="f">.drain</span>()
-  <span class="k">const</span> <span class="n">chunk</span> <span class="k">=</span> <span class="k">await</span> files[i]<span class="f">.slice</span>(offset, offset <span class="k">+</span> <span class="n">CHUNK</span>)<span class="f">.arrayBuffer</span>() <span class="c">// read lazily, never the whole file</span>
-  <span class="k">if</span> (<span class="n">t</span>.status <span class="k">!==</span> <span class="s">'active'</span>) <span class="k">return</span>
-  <span class="n">p</span><span class="f">.send</span>(chunk)
-}</code></pre>
-<pre tabindex="0"><code class="language-ts" data-file="frontend/src/net/peer.ts"><span class="c">/** Waits until the channel has room, so a big file never piles up in memory. */</span>
-async <span class="f">drain</span>() {
-  <span class="k">const</span> <span class="n">ch</span> <span class="k">=</span> <span class="n">this</span>.channel
-  <span class="k">while</span> (ch <span class="k">&amp;&amp;</span> <span class="n">ch</span>.readyState <span class="k">===</span> <span class="s">'open'</span> <span class="k">&amp;&amp;</span> <span class="n">ch</span>.bufferedAmount <span class="k">&gt;</span> <span class="n">HIGH_WATER</span>) {  <span class="c">// 8 MB</span>
-    <span class="k">await</span> <span class="k">new</span> <span class="n">Promise</span>(resolve <span class="k">=&gt;</span> { <span class="n">ch</span><span class="f">.addEventListener</span>(<span class="s">'bufferedamountlow'</span>, resolve, …) })  <span class="c">// fires at 1 MB</span>
+<h2>The sleep that guessed</h2>
+<p>The first version read the whole file into memory. It then sent 16 KiB, slept for ten milliseconds, and repeated. The sleep was there so that the browser would not be flooded, and it was a guess about a network it had never measured.</p>
+<p>The guess had a ceiling. Sixteen kilobytes every ten milliseconds is 1.64 MB a second, so a gigabyte took at least eleven minutes even between two machines on the same desk. On a slow connection the same sleep was too short, and the data piled up anyway.</p>
+<p>A WebRTC data channel already knows how much it is holding. It reports the number as <code>bufferedAmount</code>, and it fires an event when that number falls to a mark you choose. So the timer is gone. The sender takes one slice of the file from disk, and only when there is room for it.</p>
+<figure class="code"><pre tabindex="0"><code><i>/** Waits until the channel has room, so a big file never piles up in memory. */</i>
+<b>async</b> drain() {
+  <b>const</b> ch = this.channel
+  <b>while</b> (ch &amp;&amp; ch.readyState === 'open' &amp;&amp; ch.bufferedAmount &gt; HIGH_WATER) {
+    <b>const</b> stop = <b>new</b> AbortController()
+    <b>await</b> <b>new</b> Promise(resolve =&gt; {
+      ch.addEventListener('bufferedamountlow', resolve, { signal: stop.signal })
+      ch.addEventListener('close', resolve, { signal: stop.signal })
+    })
+    stop.abort()
   }
-}</code></pre>
-    <p>Drop a file below to watch it happen. The slicing is real; the network is simulated, and nothing leaves this page. Pick something over 8 MB to see the sender pause while the buffer drains, and notice that the amount waiting in memory never grows with the file.</p>
-    <figure class="instrument chunker wide" aria-labelledby="chunker-title">
-      <h3 id="chunker-title">The sender’s side</h3>
-      <label class="drop">
-        <input type="file" class="sr-only">
-        <span>Drop a file here, or choose one<small>Light blue is read and waiting in the buffer; dark blue is delivered.</small></span>
-      </label>
-      <div class="cells" aria-hidden="true"></div>
-      <p class="readout" role="status"></p>
-    </figure>
-    <p>On the receiving side, small transfers collect in memory and become a download. On Chrome and Edge for desktop, anything over 200 MB streams straight to a file you choose, through the File System Access API, so it never sits in memory at all. Other browsers take up to 1 GB, and the sender is told why when a file is too big.</p>
+  <b>if</b> (!this.open) <b>throw</b> <b>new</b> Error('Connection lost')
+}</code></pre><figcaption>From <a href='https://github.com/imjimil/transdrop/blob/main/frontend/src/net/peer.ts'>net/peer.ts</a>. The line to look at is the while: after waking, it checks again.</figcaption></figure>
+<p>The two marks are far apart on purpose. If the sender started again as soon as one slice had left, it would wake thousands of times. If it waited for an empty queue, the connection would stand idle while the next slice was read. One mebibyte is enough to keep the line busy during the wake-up.</p>
+<p>There is a cost in honesty. The sender counts bytes when it queues them, so its progress can run 8 MiB ahead of the truth. It therefore does not say “delivered” until the other side has written everything and answered.</p>
 
-    <h2>The other device is a stranger</h2>
-    <p>A paired device is probably yours, but the receiver is written as if it might not be. The reassembler expects files strictly in order over an ordered channel and throws on anything else:</p>
-<pre tabindex="0"><code class="language-ts" data-file="frontend/src/net/receiver.ts"><span class="f">chunk</span>(data: ArrayBuffer) {
-  <span class="k">const</span> <span class="n">file</span> <span class="k">=</span> <span class="n">this</span>.files[<span class="n">this</span>.index]
-  <span class="k">if</span> (<span class="k">!</span>file <span class="k">||</span> <span class="n">this</span>.got <span class="k">+</span> <span class="n">data</span>.byteLength <span class="k">&gt;</span> <span class="n">file</span>.size) <span class="k">throw</span> <span class="k">new</span> <span class="f">Error</span>(<span class="s">'Received more data than announced'</span>)
-  …
-}</code></pre>
-    <ul>
-      <li><b>Every incoming transfer waits for Accept.</b> Nothing arrives uninvited.</li>
-      <li><b>Byte counts must match what was announced.</b> Extra or missing bytes fail the transfer.</li>
-      <li><b>Received files are always <code>application/octet-stream</code>.</b> A sender-chosen type like <code>text/html</code> could otherwise open as a page on TransDrop’s own origin.</li>
-      <li><b>File names are cleaned.</b> Invisible direction marks are removed (so <code>invoice‮fdp.exe</code> can’t display as <code>invoiceexe.pdf</code>), and characters illegal on Windows, macOS or Linux are replaced.</li>
-    </ul>
+<h2>Strangers with the same code</h2>
+<p>Devices that had met before used to find each other again without a new code. The old app worked out a private room from the two device names, so that both sides would arrive at the same six digits. The names were picked for you, such as Swift Moth or Calm Eagle. Choose two.</p>
 
-    <h2>Running it for nothing</h2>
-    <p>Cloudflare’s free Workers plan includes Durable Objects: 100,000 requests and 13,000 GB-seconds a day as of this month. Opening a tab costs about one request. Idle WebSockets hibernate, and keep-alive pings are answered by an automatic response that doesn’t wake the object, so a tab left open all day costs close to nothing. If the quota ever ran out, new connections would fail until midnight UTC, but devices already connected would keep working, because files never touch Cloudflare.</p>
-    <p>Most connections are direct using free STUN servers. Some networks (corporate Wi-Fi, some mobile carriers) block that, and those pairs see “Couldn’t connect directly”. A TURN relay fixes it, but relay bandwidth costs money, so it’s an optional secret on the Worker rather than a default.</p>
+<figure class="land pink wander-2" id="codes">
+  <div class="panel">
+    <div class="controls"><label>One device<select data-a></select></label><label>The other<select data-b></select></label><button type="button" data-worst>Show the worst code</button></div>
+    <div class="panel two">
+      <div><p class="big" data-code></p><p>the room they would share</p></div>
+      <div aria-live="polite"><p data-count></p><p data-others></p></div>
+    </div>
+  </div>
+  <figcaption><p>This is the retired function, run in your browser over every pair the old app could name. The current app does not use it.</p></figcaption>
+</figure>
 
-    <h2>Numbers</h2>
-    <ul>
-      <li>64 KB chunks; reading pauses above 8 MB buffered and resumes below 1 MB.</li>
-      <li>Two devices per room, up to twenty remembered pairings per device.</li>
-      <li>200 MB: above this, desktop Chrome and Edge stream to disk. 1 GB: the in-memory limit elsewhere.</li>
-      <li>64 KB: the largest signaling message the Worker will relay.</li>
-      <li>$0 a month to run.</li>
-    </ul>
-  </article>
+<p>There were 736 possible names, which make 270,480 pairs. They landed on 187,401 codes. Half of all pairs, 50.4%, shared a code with at least one other pair, and the worst code served eleven.</p>
+<p>The digits were not even spread out. The function kept the first six digits of a number that can reach about 2.1 billion, and numbers in a range like that begin with 1 or 2 most of the time. Here 64% of the codes did.</p>
+<p>Collisions were the smaller problem. Anyone who knew two names could work out the room. A name is something you show to people, and I had been using it as a secret.</p>
+<p>Now a pairing creates a random 128-bit room that both devices store, and the old history was thrown away, so everyone had to pair once more. Six digits are still used for the first meeting. At first a correct code was enough to pair. Twenty-seven minutes after that commit came another: the person who showed the code must also approve the device, and nothing is accepted from it until they do.</p>
 
-  <a class="next" href="../darkroom/"><span>Next chapter</span><strong>5 Darkroom</strong></a>
-  <footer class="foot"><a href="../../#contents">Contents</a><span>Jimil Prajapati</span></footer>
+<h2>A file is not almost finished</h2>
+<p>The old receiver had a rule I am glad to have deleted. If the bytes stopped arriving for five seconds and less than one percent was missing, up to two pieces, it saved the file anyway. You would have had a broken file and a message that said it had arrived.</p>
+<p>It also had to guess what each message was. Anything that started with a brace and parsed as JSON was treated as an instruction, so a small JSON file could have been taken for one.</p>
+<p>Now text is always an instruction and binary is always file. Each file must match its announced size to the byte. One of the tests sends a file whose bytes look like the start of JSON, to be sure that it is left alone.</p>
+
+<h2>What it still does not do</h2>
+<p>A lost connection ends the transfer. The devices find each other again, and the file starts from the beginning. The pause protects the sender only: a receiver with a slow disk can still fall behind and hold the difference in memory.</p>
+<p>Where the browser cannot write straight to disk, the received file has to fit in memory. TransDrop allows a gigabyte there and declines anything larger before it starts, with the reason.</p>
 </main>
+<aside class="borders" aria-labelledby="borders-h">
+  <h2 id="borders-h">TransDrop shares a border with</h2>
+  <svg viewBox="240 254 1052 660" aria-hidden="true"><path class="marigold" d="M291 558L296 542L304 528L313 510L321 490L329 470L336 448L347 422L354 394L361 369L368 347L375 321L383 300L393 281L401 259L614 290L621 304L630 323L641 346L651 367L661 389L667 416L679 440L696 464L688 490L680 514L671 536L664 561L657 587L644 610L639 632L635 653L570 684L547 673L522 665L496 658L467 648L445 638L421 619L397 609L378 603L357 588L335 577L313 566Z"/><path class="blue" d="M540 969L518 962L494 955L463 954L440 959L421 956L401 963L379 968L353 975L332 981L312 983L286 981L260 977L258 949L252 925L248 907L246 889L244 865L244 844L245 824L246 801L247 781L248 762L253 738L262 711L270 685L270 657L268 629L265 605L268 584L282 573L291 558L313 566L335 577L357 588L378 603L397 609L421 619L445 638L467 648L496 658L522 665L547 673L570 684L564 695L554 715L545 742L545 775L551 803L553 826L548 844L541 869L534 885L531 904L532 925L539 945Z"/><path class="here" d="M876 984L856 981L833 986L811 980L794 976L768 977L740 977L716 973L688 970L663 972L639 969L616 966L595 965L576 966L557 969L540 969L539 945L532 925L531 904L534 885L541 869L548 844L553 826L551 803L545 775L545 742L554 715L564 695L570 684L635 653L654 657L675 654L693 662L707 666L720 674L739 681L761 683L786 690L812 698L828 704L847 712L868 720L888 726L887 749L885 767L886 789L884 811L884 835L875 861L867 881L868 914L872 940L872 962Z"/><path class="blue" d="M888 726L868 720L847 712L828 704L812 698L786 690L761 683L739 681L720 674L707 666L693 662L675 654L654 657L635 653L639 632L644 610L657 587L664 561L671 536L680 514L688 490L696 464L721 466L746 468L763 464L778 459L800 456L823 469L846 481L861 491L878 497L897 509L914 526L930 539L929 562L926 584L922 606L916 630L916 653L911 685L902 711Z"/><path class="marigold" d="M1285 952L1261 953L1239 958L1226 959L1201 959L1176 958L1142 960L1109 959L1087 960L1069 959L1051 962L1028 965L1009 964L986 972L966 976L946 982L919 983L895 981L876 984L872 962L872 940L868 914L867 881L875 861L884 835L884 811L886 789L885 767L887 749L888 726L902 711L922 713L942 716L965 716L992 725L1013 725L1037 727L1060 727L1078 726L1101 719L1128 728L1155 728L1178 733L1188 746L1197 769L1211 795L1223 824L1234 848L1241 870L1255 887L1264 896L1265 911L1272 929Z"/></svg>
+  <ul><li class="blue"><a href="/work/darkroom/">Darkroom</a> <span>Both write straight to your disk through the File System Access API, in browsers that have it.</span></li><li class="blue"><a href="/work/filefolk/">Filefolk</a> <span>Both move files in pieces, and both care about what happens when a move stops halfway.</span></li><li class="marigold"><a href="/work/burrow/">Burrow</a> <span>Both handle files in a browser tab, and no server receives them.</span></li><li class="marigold"><a href="/work/opal/">Opal</a> <span>Both had to keep memory steady while something much larger went through.</span></li></ul>
+</aside>
+<footer class="foot"><p><a href="/">The map</a> <a href="/#about">About me</a> <a href="/#contact">Write to me</a> <a href="https://github.com/imjimil">GitHub</a></p></footer>
 </body>
 </html>

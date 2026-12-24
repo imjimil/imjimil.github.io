@@ -39,10 +39,10 @@
     #tunnel .sets { display: flex; flex-wrap: wrap; gap: .8rem 2.6rem; }
     #tunnel .world { display: grid; grid-template-columns: 1fr 1.25fr 1fr; background: var(--paper); min-height: 19.5rem; }
     #tunnel .world > div { padding: 1.1rem 1.2rem 1.2rem; min-width: 0; }
-    #tunnel .world h3 { font: 750 1.5rem/1 Anek, sans-serif; letter-spacing: -.02em; margin-bottom: .8rem; }
+    #tunnel .world .name { font: 750 1.5rem/1 Anek, sans-serif; letter-spacing: -.02em; margin-bottom: .8rem; }
     #tunnel .wire { background: var(--ink); color: var(--paper); }
     #tunnel .world .wire { padding-inline: 0; }
-    #tunnel .wire h3, #tunnel .wire > p { margin-inline: 2.4rem; }
+    #tunnel .wire > p { margin-inline: 2.4rem; }
     #tunnel .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }
     #tunnel .tiles > p { grid-column: 1 / -1; }
     #tunnel .tile { background: var(--own); color: var(--ink); padding: .55em .6em .45em; font-size: 1rem; line-height: 1.2; }
@@ -55,7 +55,7 @@
       #tunnel .world { grid-template-columns: 1fr; }
       #tunnel .world > div { min-height: 9.6rem; }
       #tunnel .world .wire { min-height: 11.5rem; padding-block: 2.2rem 1.8rem; }
-      #tunnel .wire h3, #tunnel .wire > p { margin-inline: 1.2rem; }
+      #tunnel .wire > p { margin-inline: 1.2rem; }
       #tunnel .bar { padding-inline: 1.2rem; }
       #tunnel .set { gap: .4rem; }
       #tunnel .set > span { width: 3.4rem; }
@@ -74,9 +74,9 @@
       <div class="set" role="group" aria-label="Server"><span>Server</span><button type="button" data-server="2026">2026</button><button type="button" data-server="2021">2021</button></div>
     </div>
     <div class="world">
-      <div><h3>On the phone</h3><div class="tiles" data-phone></div></div>
-      <div class="wire"><h3>Last try</h3><div data-wire></div></div>
-      <div><h3>In the diary</h3><div class="tiles" data-diary></div></div>
+      <div><p class="name">On the phone</p><div class="tiles" data-phone></div></div>
+      <div class="wire"><p class="name">Last try</p><div data-wire></div></div>
+      <div><p class="name">In the diary</p><div class="tiles" data-diary></div></div>
     </div>
     <p data-said aria-live="polite" style="min-height:2.7em;max-width:62ch;font-weight:600"></p>
   </div>
@@ -105,7 +105,7 @@
 <p>It saves whatever the browser sends, for whichever user the browser names. If the save fails, the film may already be gone from the watchlist, and the status is still 200. Send the request twice and there are two identical rows. The undo beside it deleted one row that matched the film, with no way to say which.</p>
 <div class="scroll">
 <table>
-<thead><tr><th scope="col"></th><th scope="col">2021</th><th scope="col">2026</th></tr></thead>
+<thead><tr><td></td><th scope="col">2021</th><th scope="col">2026</th></tr></thead>
 <tbody>
 <tr><th scope="row">Who is asking</th><td>a user id in the request body</td><td>the user in a verified token</td></tr>
 <tr><th scope="row">What is stored</th><td>the whole body</td><td>named, checked fields</td></tr>
