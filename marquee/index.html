@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Marquee: a diary for the films and TV you watch</title>
+<meta name="description" content="Marquee is a film and TV diary for iPhone. Tell it how long you’ve got tonight and it finds something that fits, from the shows you’re halfway through and the films on your watchlist.">
+<meta name="theme-color" content="#FFB8A0">
+<meta property="og:title" content="Marquee: a diary for the films and TV you watch">
+<meta property="og:description" content="Tell it how long you’ve got tonight. It finds something that fits.">
+<meta property="og:image" content="https://imjimil.github.io/marquee/img/og.jpg">
+<meta property="og:url" content="https://imjimil.github.io/marquee/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preload" href="fonts/Figtree-ExtraBold.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="landing.css">
+<script>document.documentElement.className = "js" + (matchMedia("(prefers-color-scheme: dark)").matches ? " dark" : "")</script>
+<script src="landing.js" defer></script>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="apple" viewBox="0 0 24 24"><path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></symbol>
+</svg>
+
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav-wrap">
+  <nav class="nav" aria-label="Main">
+    <a class="brand" href="./"><img src="icon.png" alt="" width="30" height="30">Marquee</a>
+    <div class="links">
+      <a href="#tour">Features</a>
+      <a href="#two">For two</a>
+      <a href="#year">Your year</a>
+      <a href="support/">Support</a>
+    </div>
+    <a class="button small" href="https://testflight.apple.com/join/eKePPdYw">Join the beta</a>
+  </nav>
+</header>
+
+<main id="main">
+
+<section class="hero room stage" id="hero">
+  <canvas id="house" aria-hidden="true"></canvas>
+  <div class="hero-copy">
+    <h1>How long have you got tonight?</h1>
+    <p class="lede">Marquee is a film and TV diary for iPhone. Slide to your time and it finds something that&nbsp;fits.</p>
+    <div class="get">
+      <a class="button" href="https://testflight.apple.com/join/eKePPdYw"><svg aria-hidden="true"><use href="#apple"/></svg>Try it on TestFlight</a>
+      <small>Free in beta. For iPhone with iOS 26.</small>
+    </div>
+  </div>
+  <div class="phone hero-phone"><div class="screen" id="home">
+    <img class="day" src="img/home.jpg" width="720" height="1564" alt="Marquee’s Home screen asking what fits tonight, with a slider set to one hour and an episode that fits.">
+    <img class="night" src="img/home-night.jpg" width="720" height="1564" alt="">
+  </div></div>
+</section>
+
+<section class="tour" id="tour" aria-label="Features">
+  <div class="wrap tour-inner">
+    <ol class="steps">
+      <li class="step on">
+        <h2>The next episode is already waiting.</h2>
+        <p>Tick one off and the next takes its place. Skip ahead and Marquee fills in the ones before. No signal on the train? It’s kept on your phone and sent later.</p>
+        <img class="inline" src="img/upnext.jpg" width="720" height="1564" alt="Home: up next for Silo, Slow Horses and The Bear, with a tick button beside each, and the week ahead." loading="lazy">
+      </li>
+      <li class="step">
+        <h2>Everything you’ve seen, on one wall.</h2>
+        <p>Pinch to see a few posters or all of them at once. Sort by title, year, your rating, or colour, just because it’s beautiful.</p>
+        <img class="inline" src="img/colour.jpg" width="720" height="1564" alt="Library: a wall of posters sorted by colour." loading="lazy">
+      </li>
+      <li class="step">
+        <h2>Every watch keeps its own date.</h2>
+        <p>See a favourite again years later and both nights stay in your diary, each with its own rating and its own note.</p>
+        <img class="inline" src="img/diary.jpg" data-night width="720" height="1564" alt="Diary: December as a calendar, with a poster on each day something was watched." loading="lazy">
+      </li>
+      <li class="step">
+        <h2>Pictures worth sending.</h2>
+        <p>Turn a film, a season, your year or your favourites into a picture sized for stories. Choose night, day, or your own photo behind it.</p>
+        <img class="inline" src="img/share.jpg" width="720" height="1564" alt="A picture of La La Land, rated four and a half seats, ready to share." loading="lazy">
+      </li>
+    </ol>
+    <div class="stage-phone" aria-hidden="true">
+      <div class="phone"><div class="screen deck">
+        <img class="on" src="img/upnext.jpg" width="720" height="1564" alt="">
+        <img src="img/colour.jpg" width="720" height="1564" alt="" loading="lazy">
+        <img src="img/diary.jpg" data-night width="720" height="1564" alt="" loading="lazy">
+        <img src="img/share.jpg" width="720" height="1564" alt="" loading="lazy">
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<section class="room tinted rate" id="rate">
+  <div class="wrap split">
+    <div class="intro">
+      <h2>Rate it in seats.</h2>
+      <p>Slide across the row. Half seats count, and so does a line about who you were with. It’ll be there the next time you watch.</p>
+    </div>
+    <div class="fan-box">
+      <div class="fan" id="fan" role="slider" tabindex="0" aria-label="Rating" aria-valuemin="0" aria-valuemax="5" aria-valuenow="4.5" aria-valuetext="4.5, Loved it"><b>4.5</b></div>
+      <p class="word" id="word">Loved it</p>
+    </div>
+  </div>
+</section>
+
+<section class="two" id="two">
+  <div class="wrap">
+    <div class="intro">
+      <h2>Two seats, one show.</h2>
+      <p>Invite one person and choose the shows you share. You’re the red seat, and you’ll both know who went ahead. They never see your notes, or your rating of an episode they haven’t watched.</p>
+    </div>
+    <div class="pairs" id="pairs">
+      <div class="pairs-head">
+        <div><h3>The Bear, season 3</h3><p id="ahead" role="status">Sam is 2 ahead</p></div>
+        <button class="button" id="watch" type="button">I watched episode 6</button>
+      </div>
+      <ol class="row" id="row" aria-label="Ten episodes. You have watched 5, Sam has watched 7."></ol>
+      <p class="key" aria-hidden="true"><i class="you"></i>You <i class="them"></i>Sam</p>
+    </div>
+  </div>
+</section>
+
+<section class="room velvet year" id="year">
+  <div class="wrap">
+    <div class="year-head">
+      <div class="intro">
+        <h2>A seat for every night.</h2>
+        <p id="reading">The brighter the seat, the longer you stayed up. Touch one to see which night it was.</p>
+      </div>
+      <div class="seg" role="group" aria-label="Arrange the seats by">
+        <button type="button" data-order="calendar" aria-pressed="true">Calendar</button>
+        <button type="button" data-order="weekdays" aria-pressed="false">Weekdays</button>
+        <button type="button" data-order="longest" aria-pressed="false">Longest</button>
+      </div>
+    </div>
+    <div class="plan" id="plan" role="img" aria-label="A sample year of 213 hours over 222 nights, with one seat for each night. Weekend nights are the longest."></div>
+  </div>
+</section>
+
+<section class="lights" id="lights">
+  <div class="wrap">
+    <div class="intro">
+      <h2>Lights down.</h2>
+      <p>Marquee has its own look for after dark: wine, peach and a warm red. Try it on this page.</p>
+      <button class="lamp" id="lamp" type="button" role="switch" aria-checked="false" aria-label="Lights down"><i></i></button>
+    </div>
+    <div class="trio">
+      <div class="phone"><div class="screen"><img class="day" src="img/diary.jpg" width="720" height="1564" alt="The Diary screen" loading="lazy"><img class="night" src="img/diary-night.jpg" width="720" height="1564" alt="" loading="lazy"></div></div>
+      <div class="phone"><div class="screen"><img class="day" src="img/home.jpg" width="720" height="1564" alt="The Home screen" loading="lazy"><img class="night" src="img/home-night.jpg" width="720" height="1564" alt="" loading="lazy"></div></div>
+      <div class="phone"><div class="screen"><img class="day" src="img/show.jpg" width="720" height="1564" alt="The page for Severance" loading="lazy"><img class="night" src="img/show-night.jpg" width="720" height="1564" alt="" loading="lazy"></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="details">
+  <div class="wrap">
+    <h2>Also in the house.</h2>
+    <dl>
+      <div><dt>On your Home Screen</dt><dd>Widgets for the episode you’re on, the week ahead and your streak.</dd></div>
+      <div><dt>Coming from TV Time?</dt><dd>Bring your history with you. It adds to your diary and never replaces it.</dd></div>
+      <div><dt>Where to watch</dt><dd>Pick your streaming services and see what’s on them.</dd></div>
+      <div><dt>New episode alerts</dt><dd>One note at nine in the morning, on days one of your shows is on.</dd></div>
+      <div><dt>What kind of viewer you are</dt><dd>Your hours, your streaks, your genres, and whether you’re kinder than everyone else.</dd></div>
+      <div><dt>Yours to take</dt><dd>Export every date, rating and note whenever you like.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="privacy" id="privacy">
+  <div class="wrap">
+    <h2><span>No ads.</span> <span>No followers.</span> <span>No feed.</span></h2>
+    <p>Your diary is there to run the app for you, and nothing about it is sold or used to track you. Delete your account in Settings and your diary goes with it. <a href="privacy/">Read the privacy policy</a>.</p>
+  </div>
+</section>
+
+<section class="closing room stage" id="get">
+  <div class="wrap">
+    <svg class="mark" id="mark" viewBox="-30 5.5 180 100" aria-hidden="true"></svg>
+    <h2>Your seat’s free.</h2>
+    <a class="button" href="https://testflight.apple.com/join/eKePPdYw"><svg aria-hidden="true"><use href="#apple"/></svg>Try it on TestFlight</a>
+    <small>For iPhone with iOS 26.</small>
+  </div>
+</section>
+
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <nav aria-label="Footer">
+      <span>Marquee</span>
+      <a href="support/">Support</a>
+      <a href="privacy/">Privacy Policy</a>
+      <a href="terms/">Terms of Use</a>
+      <a href="../">Made by Jimil Prajapati</a>
+    </nav>
+    <p><a href="https://www.themoviedb.org/"><img src="img/tmdb.svg" alt="TMDB" width="116" height="15"></a>Film and TV information and pictures come from TMDB. Marquee uses the TMDB API but is not endorsed or certified by TMDB. Where to watch comes from JustWatch. Posters, stills and titles belong to their owners and are shown only to illustrate how the app works. Marquee is not affiliated with or endorsed by any studio, network or streaming service. The people and diaries shown are invented.</p>
+  </div>
+</footer>
+
+</body>
+</html>
