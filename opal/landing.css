@@ -78,6 +78,20 @@ p { margin: 0; }
     0 30px 80px -20px rgba(31, 52, 84, 0.28);
 }
 .window > img, .window > video { width: 100%; }
+
+/* The app itself in the window: its picture until it is ready, then the real thing. */
+.live { aspect-ratio: 16 / 10; }
+.live > img { height: 100%; object-fit: cover; object-position: top; }
+.live > iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; opacity: 0; transition: opacity 0.5s; }
+.live.ready > iframe { opacity: 1; }
+.live > .lights { z-index: 1; }
+.not-mac .live > .lights { display: none; }
+/* Over the app, so scrolling the page never gets caught in it: gone from the first click until the pointer leaves. */
+.live > .shield { position: absolute; inset: 0; cursor: pointer; }
+.live.mine > .shield { display: none; }
+.live-note { margin-top: 18px; color: var(--muted); font-size: 15px; }
+.js:not(.has-live) .live-note { display: none; }
+.phone-film, .phone-shots { display: none; }
 .lights { position: absolute; left: 1.35cqw; top: 1.5cqw; display: flex; gap: 0.56cqw; pointer-events: none; }
 .lights i { width: 0.85cqw; height: 0.85cqw; border-radius: 50%; background: #ff5f57; box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.12); }
 .lights i:nth-child(2) { background: #febc2e; }
@@ -123,9 +137,6 @@ h2 { font-size: clamp(36px, 5.2vw, 60px); font-weight: 700; line-height: 1.04; l
 /* Search tour: the window stays while the ways to search scroll past it. */
 .tour { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: clamp(32px, 5vw, 72px); }
 .tour-stage { position: sticky; top: max(76px, calc(50vh - 16rem)); align-self: start; }
-.tour-stage .window > img { position: absolute; inset: 0; height: 100%; opacity: 0; transition: opacity 0.5s ease; }
-.tour-stage .window > img:first-child { position: relative; }
-.tour-stage .window > img.on { opacity: 1; }
 .steps { list-style: none; margin: 0; padding: 18vh 0 22vh; }
 .step { min-height: 62vh; display: flex; flex-direction: column; justify-content: center; gap: 14px; opacity: 0.35; transition: opacity 0.4s; }
 .step.on { opacity: 1; }
@@ -143,16 +154,22 @@ h2 { font-size: clamp(36px, 5.2vw, 60px); font-weight: 700; line-height: 1.04; l
 .step .inline { display: none; }
 
 /* Library */
-.library .window.wide { max-width: 1180px; margin: 0 auto; }
-.mosaic {
-  max-width: 1180px; margin: clamp(28px, 4vw, 48px) auto 0;
-  display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(28px, 4vw, 48px) clamp(20px, 3vw, 36px);
+.shelf, .twins { max-width: 1180px; margin: 0 auto; }
+.tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0 0 20px -14px; }
+.tabs button {
+  font: 500 16px var(--text); color: var(--muted); background: none; border: 0; border-radius: 999px;
+  padding: 8px 14px; cursor: pointer; transition: color 0.2s, background-color 0.2s, box-shadow 0.2s;
 }
-.tile { margin: 0; }
-.tile.memories { grid-column: 1 / -1; }
-.tile.places, .tile.compare { grid-column: span 6; }
-.tile figcaption { margin-top: 16px; color: var(--muted); max-width: 30rem; font-size: 16px; }
-.tile figcaption strong { color: var(--ink); font-weight: 600; }
+.tabs button:hover { color: var(--ink); }
+.tabs button[aria-pressed="true"] { color: var(--ink); background: var(--paper); box-shadow: 0 0 0 1px var(--line), 0 6px 18px -10px rgba(31, 52, 84, 0.35); }
+.night { display: inline-flex; align-items: center; gap: 9px; margin-left: auto; color: var(--muted); font-size: 15px; cursor: pointer; }
+.night input { appearance: none; width: 38px; height: 22px; margin: 0; border-radius: 11px; background: #c9ced8; position: relative; cursor: pointer; transition: background-color 0.2s; }
+.night input::after { content: ""; position: absolute; left: 2px; top: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25); transition: transform 0.2s; }
+.night input:checked { background: var(--ink); }
+.night input:checked::after { transform: translateX(16px); }
+.twins { margin-top: clamp(72px, 10vw, 128px); }
+.twins figcaption { margin-top: 18px; color: var(--muted); max-width: var(--measure); }
+.twins figcaption strong { color: var(--ink); font-weight: 600; }
 kbd { font: inherit; font-weight: 600; color: var(--ink); background: var(--paper); border-radius: 5px; padding: 0 6px; box-shadow: inset 0 0 0 1px var(--line); }
 
 .compare-frame { --split: 50%; touch-action: pan-y; }
@@ -210,7 +227,7 @@ footer.site a { color: var(--muted); }
 .legal .facts dt { font-weight: 600; }
 .legal .facts dd { margin: 0; color: var(--muted); text-align: right; }
 
-: copy rises, then the window settles flat as you scroll. */
+/* Arrival: copy rises, then the window settles flat as you scroll. */
 @media (prefers-reduced-motion: no-preference) {
   .js .hero-copy > * { animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
   .js .hero-copy > :nth-child(2) { animation-delay: 0.08s; }
@@ -232,11 +249,18 @@ footer.site a { color: var(--muted); }
   .steps { padding: 0; }
   .step { min-height: 0; opacity: 1; margin-bottom: 64px; }
   .step .inline { display: block; margin-top: 10px; border-radius: 10px; box-shadow: 0 0 0 1px var(--line), 0 20px 50px -20px rgba(31, 52, 84, 0.3); }
-  .tile.places, .tile.compare { grid-column: 1 / -1; }
   .promises, .details dl { grid-template-columns: 1fr; }
+}
+/* Phones get films and pictures of a smaller window: the app itself needs a desktop's width. */
+@media (max-width: 760px) {
+  .live, .queries, .live-note, .tabs { display: none !important; }
+  .phone-film { display: block; width: 100%; border-radius: 12px; box-shadow: 0 0 0 1px var(--line), 0 24px 60px -20px rgba(31, 52, 84, 0.35); }
+  .phone-shots { display: grid; gap: 40px; }
+  .phone-shots figure { margin: 0; }
+  .phone-shots img { border-radius: 10px; box-shadow: 0 0 0 1px var(--line), 0 20px 50px -20px rgba(31, 52, 84, 0.3); }
+  .phone-shots figcaption { margin-top: 14px; color: var(--muted); }
 }
 @media (max-width: 640px) {
   .links { display: none; }
-  .queries .query:nth-child(n + 3) { display: none; }
   .button { padding: 12px 18px; font-size: 15px; }
 }
