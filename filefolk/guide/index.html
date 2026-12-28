@@ -190,7 +190,7 @@
 </section>
 <section>
 <h2 id="servers">Servers and network drives</h2>
-<p>Choose <b>Go › Connect to Server…</b> and type the address. Servers you used before stay in the sidebar under Network.</p>
+<p>Choose <b>Go › Connect to Server…</b> and type the address. Servers you used before stay in the sidebar under Network, with how they’re connected and to which computer. A green dot means connected, a ring means not connected, and a click connects again.</p>
 <h3>Addresses</h3>
 <ul>
 <li><code>smb://server/folder</code> is a Windows computer or a NAS. <code>\\server\folder</code> works too.</li>
@@ -208,6 +208,8 @@
 <li>When a name is taken, you’re asked. A folder is never replaced or mixed with another one.</li>
 <li>Deleting always asks first and is for good, because a server has no Trash.</li>
 <li>Select several files and press <kbd>F2</kbd> to rename them all at once. Two files can’t swap their names there, and <b>Add date</b> always adds the day of the last change.</li>
+<li>An open folder on an SFTP server looks for changes every few seconds while you use Filefolk. On S3 storage, press <kbd>F5</kbd> to look again.</li>
+<li>A Windows server refuses names with <code>\ : * ? " &lt; &gt; |</code> in them, or with a dot or space at the end. Filefolk tells you, and the original stays.</li>
 <li>Some servers, such as another Mac, see "a" and "A" as the same name. To change only capitals there, rename the file to something else first.</li>
 <li>A paused copy still finishes the pieces that are on their way. On S3 storage that can be up to 64 MB.</li>
 <li><kbd>Ctrl+Z</kbd> takes back a new name, a move on the server and a new folder that is still empty. It can’t take back a copy to a server.</li>
@@ -257,7 +259,7 @@
 <li>If the fingerprint has changed since, Filefolk refuses to connect.</li>
 </ul>
 <h3>Tested so far</h3>
-<p>SFTP, S3 and WebDAV were tested with servers on the same Mac, not yet with real ones on the internet. Windows and NAS drives still have to be checked with real ones. Start with files you can spare, and keep a copy.</p>
+<p>SFTP, S3 and WebDAV were tested with servers on the same Mac, not yet with real ones on the internet. A shared folder and SFTP were also tried with a real Windows PC. NAS drives still have to be checked. Start with files you can spare, and keep a copy.</p>
 </section>
 <section>
 <h2 id="undo">Undo and Trash</h2>
