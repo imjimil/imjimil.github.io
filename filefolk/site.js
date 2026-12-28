@@ -1,73 +1,9 @@
 const $ = (s, from = document) => from.querySelector(s), all = (s, from = document) => [...from.querySelectorAll(s)];
-const dark = matchMedia("(prefers-color-scheme: dark)"), still = matchMedia("(prefers-reduced-motion: reduce)");
-const mode = () => (dark.matches ? "dark" : "light");
+const dark = matchMedia("(prefers-color-scheme: dark)"), still = matchMedia("(prefers-reduced-motion: reduce)"), phone = matchMedia("(max-width: 640px)");
+const look = () => `${phone.matches ? "-phone" : ""}-${dark.matches ? "dark" : "light"}`;
+const base = $("script[src$='site.js']").getAttribute("src").replace("site.js", "");
 
-// The birds: cut a file out of the tail, paste it onto the chick, take it back.
-const hero = $("#hero");
-if (hero) {
-  const say = $("#say"), chick = $(".chick"), buttons = { x: $("#cut"), v: $("#paste"), z: $("#undo") };
-  const feathers = all(".feather"), done = [];
-  let held = null;
-  const name = (feather) => `“${feather.dataset.name}”`;
-  const left = () => feathers.filter((feather) => !feather.matches(".held, .given"));
-
-  const show = (text) => {
-    buttons.x.disabled = !!held || !left().length;
-    buttons.v.disabled = !held;
-    buttons.z.disabled = !held && !done.length;
-    say.textContent = text;
-  };
-  const actions = {
-    x(feather = left().at(-1)) {
-      if (held || !feather || !left().includes(feather)) return;
-      held = feather;
-      feather.classList.add("held");
-      show(`Cut ${name(feather)}. Now paste it.`);
-    },
-    v() {
-      if (!held) return;
-      held.classList.replace("held", "given");
-      done.push(held);
-      chick.classList.remove("hop");
-      void chick.getBoundingClientRect(); // starts the hop again
-      chick.classList.add("hop");
-      const text = left().length ? `Moved ${name(held)} to the chick.` : "A full tail! Undo still knows every step.";
-      held = null;
-      show(text);
-    },
-    z() {
-      const feather = held ?? done.pop();
-      if (!feather) return;
-      const text = held ? `Put ${name(feather)} back.` : `Undid moving ${name(feather)}.`;
-      held = null;
-      feather.classList.remove("held", "given");
-      show(text);
-    },
-  };
-  const press = (key, feather) => {
-    const button = buttons[key], hadFocus = document.activeElement === button;
-    actions[key](feather);
-    // A button that has just been switched off would lose the keyboard's place.
-    if (hadFocus && button.disabled) (Object.values(buttons).find((other) => !other.disabled))?.focus();
-  };
-  for (const key in buttons) buttons[key].addEventListener("click", () => press(key));
-  for (const feather of feathers) feather.addEventListener("click", () => (held === feather ? press("v") : press("x", feather)));
-
-  let isSeen = true;
-  new IntersectionObserver(([entry]) => (isSeen = entry.isIntersecting), { threshold: 0.3 }).observe(hero);
-  addEventListener("keydown", (event) => {
-    const key = event.key.toLowerCase();
-    if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey || !buttons[key] || buttons[key].disabled) return;
-    if (!isSeen || !getSelection().isCollapsed) return;
-    event.preventDefault();
-    buttons[key].classList.add("down");
-    setTimeout(() => buttons[key].classList.remove("down"), 140);
-    press(key);
-  });
-  show(say.textContent);
-}
-
-// Recordings play while they are on screen, in the look of the page. Without this script they have the browser's own controls.
+// Recordings play while they are on screen, in the look of the page and made for its size. Without this script they have the browser's own controls.
 const icons = { pause: "M3 2h4v14H3zM11 2h4v14h-4z", play: "M4 1.5v15l12-7.5z" };
 const films = all("video[data-clip]").map((video) => {
   const button = document.createElement("button");
@@ -83,8 +19,8 @@ const films = all("video[data-clip]").map((video) => {
   };
   film.update = () => (film.wanted && film.seen ? video.play().catch(() => {}) : video.pause());
   film.dress = () => {
-    video.poster = `img/${video.dataset.clip}-${mode()}.webp`;
-    video.src = `video/${video.dataset.clip}-${mode()}.mp4`;
+    video.poster = `${base}img/${video.dataset.clip}${look()}.webp`;
+    video.src = `${base}video/${video.dataset.clip}${look()}.mp4`;
     film.update();
   };
   button.addEventListener("click", () => { film.wanted = !film.wanted; draw(); film.update(); });
@@ -101,33 +37,97 @@ const watcher = new IntersectionObserver((entries) => {
 }, { threshold: 0.35 });
 films.forEach(({ video }) => watcher.observe(video));
 
+// One window, several things it does.
+const tabs = $("#tabs");
+if (tabs) {
+  const shows = all(".show");
+  tabs.parentElement.classList.add("tabbed");
+  tabs.hidden = false;
+  tabs.setAttribute("role", "tablist");
+  const buttons = shows.map((show) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = show.dataset.name;
+    button.id = `tab-${show.id}`;
+    button.setAttribute("role", "tab");
+    button.setAttribute("aria-controls", show.id);
+    show.setAttribute("role", "tabpanel");
+    show.setAttribute("aria-labelledby", button.id);
+    tabs.append(button);
+    return button;
+  });
+  const choose = (index, focus) => {
+    shows.forEach((show, i) => {
+      show.hidden = i !== index;
+      buttons[i].setAttribute("aria-selected", i === index);
+      buttons[i].tabIndex = i === index ? 0 : -1;
+    });
+    const video = $("video", shows[index]);
+    if (video.readyState) video.currentTime = 0;
+    if (focus) buttons[index].focus();
+    // Only sideways, so the page itself stays where it is.
+    tabs.scrollTo({ left: buttons[index].offsetLeft - tabs.offsetLeft - 40, behavior: still.matches ? "auto" : "smooth" });
+  };
+  buttons.forEach((button, i) => {
+    button.addEventListener("click", () => choose(i));
+    button.addEventListener("keydown", ({ key }) => {
+      const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: buttons.length - 1 }[key];
+      if (to !== undefined) choose((to + buttons.length) % buttons.length, true);
+    });
+  });
+  choose(0);
+}
+
 const themes = $("#themes");
 if (themes) {
-  const form = $("#swatches"), night = $("#night"), shot = $("#theme-shot");
+  const form = $("form", themes), night = $("#night"), shot = $("img", themes);
   const wear = () => {
-    const theme = form.elements.theme.value;
-    themes.dataset.theme = theme;
-    themes.classList.toggle("dark-look", night.checked);
-    shot.src = `img/theme-${theme}-${night.checked ? "dark" : "light"}.webp`;
-    shot.alt = `A folder of pictures in the ${theme[0].toUpperCase() + theme.slice(1)} theme, ${night.checked ? "dark" : "light"}.`;
+    const theme = form.elements.theme.value, tone = night.checked ? "dark" : "light";
+    shot.src = `img/theme-${theme}${phone.matches ? "-phone" : ""}-${tone}.webp`;
+    shot.alt = `A folder of pictures in the ${theme[0].toUpperCase() + theme.slice(1)} theme, ${tone}.`;
   };
   night.checked = dark.matches;
   form.addEventListener("change", wear);
+  phone.addEventListener("change", wear);
   wear();
 }
 
-dark.addEventListener("change", () => films.forEach((film) => film.dress()));
+for (const query of [dark, phone]) query.addEventListener("change", () => films.forEach((film) => film.dress()));
 
-$("#copy")?.addEventListener("click", async ({ target }) => {
-  try {
-    await navigator.clipboard.writeText($("#cmd").textContent);
-    target.textContent = "Copied";
-  } catch {
-    getSelection().selectAllChildren($("#cmd"));
-    target.textContent = "Press ⌘C";
-  }
-  setTimeout(() => (target.textContent = "Copy"), 2000);
-});
+// Copy buttons
+for (const box of all(".cmd")) {
+  const button = document.createElement("button"), text = $("pre", box);
+  button.type = "button";
+  button.textContent = "Copy";
+  button.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(text.textContent);
+      button.textContent = "Copied";
+    } catch {
+      getSelection().selectAllChildren(text);
+      button.textContent = "Press ⌘C";
+    }
+    setTimeout(() => (button.textContent = "Copy"), 2000);
+  });
+  box.append(button);
+}
+
+// Search in the docs
+const find = $(".find");
+if (find) {
+  const found = $(".found"), root = find.dataset.root;
+  let pages;
+  find.addEventListener("input", async () => {
+    pages ??= fetch(`${root}search.json`).then((answer) => answer.json());
+    const list = await pages, words = find.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const hits = !words.length ? [] : list.filter((page) => words.every((word) => page.text.toLowerCase().includes(word)))
+      .sort((a, b) => words.some((w) => b.title.toLowerCase().includes(w)) - words.some((w) => a.title.toLowerCase().includes(w)));
+    found.replaceChildren(...hits.slice(0, 8).map((page) => Object.assign(document.createElement("a"), { href: `${root}${page.id}/`, textContent: page.title })));
+    if (words.length && !hits.length) found.append(Object.assign(document.createElement("p"), { textContent: "Nothing found. Try another word." }));
+  });
+}
+// On a phone the list of topics starts closed.
+if (matchMedia("(max-width: 899px)").matches) $(".topics details")?.removeAttribute("open");
 
 // A phone can't run a Mac app, so it passes the link on instead.
 if (navigator.share && matchMedia("(hover: none) and (pointer: coarse)").matches) {

@@ -5,31 +5,34 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Support: Filefolk</title>
 <meta name="description" content="Help with Filefolk: installing it, permissions, updates, removing it, and how to report a problem.">
-<meta name="theme-color" content="#F6B43F">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F242B" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="../icon.png">
 <link rel="apple-touch-icon" href="../icon.png">
-<link rel="preload" href="../fonts/londrina-solid.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/wix-madefor-text.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../site.css">
+<script src="../site.js" defer></script>
 </head>
-<body class="reading">
+<body>
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="top">
   <nav class="nav wrap" aria-label="Main">
-    <a class="brand" href="../"><img src="../icon.png" alt="" width="36" height="36">Filefolk</a>
-    <a class="wide" href="../#does">What it does</a>
-    <a href="../guide/">Guide</a>
+    <a class="brand" href="../"><img src="../icon.png" alt="" width="34" height="34">Filefolk</a>
+    <a class="wide" href="../#does">Features</a>
+    <a class="wide" href="../servers/">Servers</a>
+    <a href="../docs/">Docs</a>
     <a class="wide" href="../support/" aria-current="page">Support</a>
     <a class="button small" href="../#download">Download</a>
   </nav>
 </header>
 
 <main id="main">
-<div class="title"><div class="wrap">
+<div class="wrap">
+<div class="title">
   <h1>Support</h1>
   <p>Something odd? Write to <a href="mailto:jprajapati2014@gmail.com?subject=Filefolk">jprajapati2014@gmail.com</a> and a person will read it.</p>
-</div></div>
-<section class="sheet white words"><div class="wrap">
+</div>
 <div class="text">
 <h2>Installing</h2>
 <ol>
@@ -40,21 +43,24 @@
 <p>It needs macOS 15 or later and runs on Apple silicon and Intel Macs.</p>
 
 <h3>From Terminal</h3>
-<p><code>curl -fsSL https://imjimil.github.io/filefolk/install.sh | sh</code></p>
+<div class="cmd"><pre>curl -fsSL https://imjimil.github.io/filefolk/install.sh | sh</pre></div>
 <p>The script stops without changing anything if Filefolk is open, if Apple doesn’t recognise the copy, or if you can’t change the Applications folder. To put it somewhere else, name the folder:</p>
-<p><code>curl -fsSL https://imjimil.github.io/filefolk/install.sh | FILEFOLK_DIR="$HOME/Applications" sh</code></p>
+<div class="cmd"><pre>curl -fsSL https://imjimil.github.io/filefolk/install.sh | FILEFOLK_DIR="$HOME/Applications" sh</pre></div>
 
 <h2>A folder says “No permission”</h2>
-<p>macOS decides which folders an app may open. To allow all of them, open System Settings, then Privacy &amp; Security, then Full Disk Access, and switch Filefolk on. It’s optional. <a href="../guide/#permissions">More about permissions</a></p>
+<p>macOS decides which folders an app may open. To allow all of them, open System Settings, then Privacy &amp; Security, then Full Disk Access, and switch Filefolk on. It’s optional. <a href="../docs/permissions/">More about permissions</a></p>
+
+<h2>A PC, NAS or server doesn’t work</h2>
+<p>If nothing answers, go through <a href="../docs/fix-connection/">The server doesn’t answer</a>. If it asks for your password again and again, see <a href="../docs/fix-login/">The name or password isn’t accepted</a>. To set one up from the start, see <a href="../docs/connect/">Choose how to connect</a>.</p>
 
 <h2>I deleted something</h2>
-<p>Press <kbd>Ctrl Z</kbd>. If you’ve quit Filefolk since, open Trash in its sidebar, right-click the file and choose Restore. Two things are for good: Delete Permanently, and deleting on a server or a drive without a Trash. Filefolk asks before both. <a href="../guide/#undo">More about undo</a></p>
+<p>Press <kbd>Ctrl Z</kbd>. If you’ve quit Filefolk since, open Trash in its sidebar, right-click the file and choose Restore. Two things are for good: Delete Permanently, and deleting on a server or a drive without a Trash. Filefolk asks before both. <a href="../docs/undo/">More about undo</a></p>
 
 <h2>My keys do the wrong thing</h2>
 <p>Out of the box, Enter opens and Delete deletes, as on Windows. If you’re used to a Mac, open Settings and choose Mac under Keyboard habits. The Shortcuts page there changes any single key.</p>
 
 <h2>My cloud drive isn’t there</h2>
-<p>Install the app of OneDrive, Dropbox or Google Drive and sign in there first. If it still doesn’t show, press Open in Finder and click Enable at the top. macOS asks for that once. <a href="../guide/#cloud">More about cloud drives</a></p>
+<p>Install the app of OneDrive, Dropbox or Google Drive and sign in there first. If it still doesn’t show, press Open in Finder and click Enable at the top. macOS asks for that once. <a href="../docs/cloud/">More about cloud drives</a></p>
 
 <h2>Updating</h2>
 <p>Choose Filefolk, then Check for Updates. That works from version 0.9.4. With an older one, download it again and replace the old copy.</p>
@@ -65,15 +71,15 @@
 <h2>Reporting a problem</h2>
 <p>In Filefolk, choose Help, then Report a Problem. Say what you were doing, copy the report and send it to <a href="mailto:jprajapati2014@gmail.com?subject=Filefolk">jprajapati2014@gmail.com</a>. The report has your version and kind of Mac, but no names of files or folders. Read it before you send it.</p>
 </div>
-</div></section>
+</div>
 </main>
 
 <footer class="foot">
   <div class="wrap">
     <nav aria-label="Footer">
-      <a href="../guide/">Guide</a><a href="../whats-new/">What’s new</a><a href="../support/">Support</a><a href="../privacy/">Privacy</a><a href="../terms/">Terms</a><a href="../../">Made by Jimil Prajapati</a>
+      <a href="../servers/">Servers</a><a href="../docs/">Docs</a><a href="../whats-new/">What’s new</a><a href="../support/">Support</a><a href="../privacy/">Privacy</a><a href="../terms/">Terms</a><a href="../../">Made by Jimil Prajapati</a>
     </nav>
-    <p>Windows and OneDrive are trademarks of Microsoft. Mac, macOS, Finder and iCloud are trademarks of Apple. Filefolk isn’t connected to or endorsed by either, or by any service named here.</p>
+    <p>The files and photos shown are made up. Windows, Office, Word, Excel, PowerPoint and OneDrive are trademarks of Microsoft. Mac, macOS, Finder and iCloud are trademarks of Apple. Filefolk isn’t connected to or endorsed by either, or by any service named here.</p>
   </div>
 </footer>
 </body>
