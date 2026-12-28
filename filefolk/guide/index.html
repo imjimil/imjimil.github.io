@@ -330,6 +330,7 @@
 </dl>
 <p>Type the first letters of a name to jump to it.</p>
 <p><b>Select by Name…</b> in the Edit menu knows the same words as the search box, so <code>kind:pictures</code> or <code>size:&gt;10mb</code> work there too. Put a <code>;</code> between several, such as <code>*.jpg; *.png</code>.</p>
+<p>To keep a search, choose <b>Save Search…</b> in the filter menu of the search box or in the Edit menu. It’s in the sidebar under Searches then, and each click searches its folder again, so “This week” is always this week. Right-click it to rename or remove it. Searches on servers can’t be saved.</p>
 <p>Select several files and press <kbd>F2</kbd> to rename them all at once. <b>Add date</b> adds the day a photo or video was taken, or a file was last changed. <b>Upper and lower case</b> turns <code>IMG_2041.JPG</code> into <code>img_2041.jpg</code>, for example.</p>
 </section>
 <section>
@@ -364,6 +365,15 @@
 <p>Filefolk works without it. macOS then asks once each for Desktop, Documents, Downloads, USB sticks and network drives. The Trash and folders such as those of Mail stay closed, but deleting and Undo work. If you said no before, change it under Files &amp; Folders on the same page of System Settings.</p>
 <h3>Still “No permission”?</h3>
 <p>Some folders belong to macOS or to another account on this Mac. Those stay closed, with or without Full Disk Access.</p>
+<h3>Who can open or change a file</h3>
+<p>Select it and press <kbd>Alt+Enter</kbd>. <b>Properties</b> shows what the owner, the group and everyone else may do: read and write, only read, or nothing.</p>
+<ul>
+<li>You can change this for files and folders that belong to you. <kbd>Ctrl+Z</kbd> puts it back.</li>
+<li><b>Can run as a program</b> is for scripts and other files that you start in Terminal.</li>
+<li>For a folder, only the folder itself changes, not what is inside.</li>
+<li>Some folders, such as Documents, have special access rules from macOS too. Filefolk leaves them alone.</li>
+<li>Some drives, such as USB sticks for Windows, don’t keep permissions. Filefolk says so when you try.</li>
+</ul>
 </section>
 <section>
 <h2 id="updates">Updates and privacy</h2>
