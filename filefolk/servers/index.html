@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Servers, NAS and S3: Filefolk</title>
+<meta name="description" content="Windows PCs, NAS drives, SFTP servers and S3 storage in one Mac window: what works, how to set it up and how far it’s tested.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F242B" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../icon.png">
+<link rel="apple-touch-icon" href="../icon.png">
+<link rel="preload" href="../fonts/wix-madefor-text.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../site.css">
+<script src="../site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <nav class="nav wrap" aria-label="Main">
+    <a class="brand" href="../"><img src="../icon.png" alt="" width="34" height="34">Filefolk</a>
+    <a class="wide" href="../#does">Features</a>
+    <a class="wide" href="../servers/" aria-current="page">Servers</a>
+    <a href="../docs/">Docs</a>
+    <a class="wide" href="../support/">Support</a>
+    <a class="button small" href="../#download">Download</a>
+  </nav>
+</header>
+
+<main id="main">
+<div class="wrap">
+<div class="title">
+  <h1>Servers, NAS and S3, without a second app.</h1>
+  <p>Open a Windows PC, a NAS, an SFTP server or a bucket beside your own folders, and copy straight across.</p>
+</div>
+<figure class="film" style="--w:1040;--h:760;--pw:480;--ph:720">
+      <video data-clip="servers" src="../video/servers-light.mp4" poster="../img/servers-light.webp" muted loop playsinline controls preload="none" aria-label="OneDrive opens, then a server. Three files are copied from the server to a folder on the Mac."></video>
+    </figure>
+</div>
+
+<section class="band">
+  <div class="wrap">
+    <div class="beside">
+      <h2>Which one is yours?</h2>
+      <p>The work is on the other computer: it has to share its files first. Each guide goes through it step by step.</p>
+    </div>
+    <table class="facts">
+      <thead><tr><th scope="col">You have</th><th scope="col">How it opens</th><th scope="col">Set it up</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">A Windows PC</th><td>One shared folder, as a drive that every app can use</td><td><a href="../docs/windows-share/">Share a folder</a></td></tr>
+        <tr><th scope="row">A whole Windows PC</th><td>Every folder your account may open, in a tab</td><td><a href="../docs/windows-sftp/">SFTP on Windows</a></td></tr>
+        <tr><th scope="row">A NAS</th><td>As a drive, or in a tab with SFTP</td><td><a href="../docs/nas/">NAS drives</a></td></tr>
+        <tr><th scope="row">A Linux computer or rented server</th><td>In a tab, with the keys and settings your Mac’s ssh already has</td><td><a href="../docs/linux/">Linux computers and servers</a></td></tr>
+        <tr><th scope="row">Amazon S3, Backblaze B2, Cloudflare R2</th><td>A bucket in a tab, its key in your Keychain</td><td><a href="../docs/s3/">S3 storage</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="band mist">
+  <div class="wrap">
+    <h2>Made for slow and shaky connections</h2>
+    <div class="ways">
+      <div><h3>It waits for you</h3><p>If the connection drops, a copy waits up to 10 minutes and goes on where it was.</p></div>
+      <div><h3>Originals stay</h3><p>Moving a file removes the original only once all of it has arrived.</p></div>
+      <div><h3>Edit in place</h3><p>Double-click a file on a server, change it in its usual app, and each save goes back.</p></div>
+      <div><h3>Passwords stay out</h3><p>macOS and its ssh ask for them. Filefolk doesn’t keep them. S3 keys go into your Keychain.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <div class="beside">
+      <h2>How far it’s tested</h2>
+      <p>This part of Filefolk is young, and we’d rather say so. Start with files you can spare, and keep a copy.</p>
+    </div>
+    <table class="facts">
+      <thead><tr><th scope="col">Place</th><th scope="col">Tested with</th><th scope="col">Not yet</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Shared folders (SMB)</th><td>A real Windows PC, and Samba on Linux</td><td>A real NAS</td></tr>
+        <tr><th scope="row">SFTP</th><td>A real Windows PC, and Linux on the same Mac</td><td>A server on the internet</td></tr>
+        <tr><th scope="row">S3 storage and WebDAV</th><td>Servers on the same Mac</td><td>The real services</td></tr>
+        <tr><th scope="row">iCloud Drive</th><td>Real files</td><td></td></tr>
+        <tr><th scope="row">OneDrive, Dropbox, Google Drive</th><td></td><td>Not fully checked</td></tr>
+      </tbody>
+    </table>
+    <p class="more"><a href="../docs/connect/">Choose how to connect</a><a href="../docs/fix-connection/">The server doesn’t answer?</a></p>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <nav aria-label="Footer">
+      <a href="../servers/">Servers</a><a href="../docs/">Docs</a><a href="../whats-new/">What’s new</a><a href="../support/">Support</a><a href="../privacy/">Privacy</a><a href="../terms/">Terms</a><a href="../../">Made by Jimil Prajapati</a>
+    </nav>
+    <p>The files and photos shown are made up. Windows, Office, Word, Excel, PowerPoint and OneDrive are trademarks of Microsoft. Mac, macOS, Finder and iCloud are trademarks of Apple. Filefolk isn’t connected to or endorsed by either, or by any service named here.</p>
+  </div>
+</footer>
+</body>
+</html>

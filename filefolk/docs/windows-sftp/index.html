@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Windows PC: SFTP: Filefolk</title>
+<meta name="description" content="With SFTP you don’t share single folders.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F242B" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="../../icon.png">
+<link rel="apple-touch-icon" href="../../icon.png">
+<link rel="preload" href="../../fonts/wix-madefor-text.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../site.css">
+<script src="../../site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <nav class="nav wrap" aria-label="Main">
+    <a class="brand" href="../../"><img src="../../icon.png" alt="" width="34" height="34">Filefolk</a>
+    <a class="wide" href="../../#does">Features</a>
+    <a class="wide" href="../../servers/">Servers</a>
+    <a href="../../docs/" aria-current="page">Docs</a>
+    <a class="wide" href="../../support/">Support</a>
+    <a class="button small" href="../../#download">Download</a>
+  </nav>
+</header>
+
+<main id="main">
+<div class="wrap docs">
+<nav class="topics" aria-label="Topics"><details open><summary>All topics</summary>
+<input class="find" type="search" placeholder="Search the docs" aria-label="Search the docs" data-root="../">
+<div class="found" role="status"></div>
+<strong>Start here</strong>
+<a href="../windows/">Coming from Windows</a>
+<a href="../permissions/">Permissions</a>
+<a href="../shortcuts/">Shortcuts</a>
+<a href="../appearance/">Colours, text and buttons</a>
+<a href="../updates/">Updates and privacy</a>
+<strong>Files</strong>
+<a href="../undo/">Undo and Trash</a>
+<a href="../archives/">ZIP and other archives</a>
+<a href="../sync/">Sync folders</a>
+<a href="../shelf/">The Shelf</a>
+<a href="../notepad/">Notepad</a>
+<strong>Connect</strong>
+<a href="../connect/">Choose how to connect</a>
+<a href="../cloud/">Cloud drives</a>
+<a href="../windows-share/">Windows PC: share a folder</a>
+<a href="../windows-sftp/" aria-current="page">Windows PC: SFTP</a>
+<a href="../linux/">Linux computers and servers</a>
+<a href="../nas/">NAS drives</a>
+<a href="../s3/">S3 storage</a>
+<a href="../servers/">Work on a server</a>
+<strong>Fix a problem</strong>
+<a href="../fix-connection/">The server doesn’t answer</a>
+<a href="../fix-login/">The name or password isn’t accepted</a>
+</details></nav>
+<article class="text">
+<h1>Windows PC: SFTP</h1>
+<p>With SFTP you don’t share single folders. You log in to the PC and can go wherever your account may go, also to other drives. Windows 10 and 11 have the server built in, but it’s switched off.</p>
+<p>You need an account on the PC with a real password. A PIN doesn’t work. <a href="../windows-share/">Sharing a folder</a> shows how to make one.</p>
+<h2>Switch it on</h2>
+<p>On the PC, right-click Start, open <b>Terminal (Admin)</b> and run these one at a time. The first can take a few minutes.</p>
+<div class="cmd"><pre>Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0
+Start-Service sshd</pre></div>
+<p>If you want it to start with the PC every time, run this too. Otherwise you start it again yourself after a restart.</p>
+<div class="cmd"><pre>Set-Service -Name sshd -StartupType Automatic</pre></div>
+<h2>Connect from your Mac</h2>
+<ol start="1">
+<li>In Filefolk, choose <b>Go › Connect to Server…</b></li>
+<li>Type <code>sftp://</code>, the account, <code>@</code>, the PC’s name and a folder. For example:</li>
+</ol>
+<div class="cmd"><pre>sftp://filefolk@MY-PC/C:/Shared</pre></div>
+<ol start="3">
+<li>The first time, Filefolk shows the server’s fingerprint. Run this on the PC and compare the two before you trust it. The type of key has to match as well.</li>
+</ol>
+<div class="cmd"><pre>Get-ChildItem C:\ProgramData\ssh\*.pub | ForEach-Object { ssh-keygen -lf $_.FullName }</pre></div>
+<ol start="4">
+<li>Type the password of the account. Filefolk doesn’t keep it.</li>
+</ol>
+<h2>Which folders can I open?</h2>
+<p>Whatever the account may open in Windows. A simple extra account can’t look into your own folder in <code>C:\Users</code>. To let it into one more folder, run this on the PC with your folder:</p>
+<div class="cmd"><pre>icacls "D:\Films" /grant "filefolk:(OI)(CI)F"</pre></div>
+<p class="note">Stay out of <code>C:\Windows</code> and <code>C:\Program Files</code>. A server has no Trash, so what you delete there is gone.</p>
+<h2>If the PC doesn’t answer</h2>
+<p>Windows Firewall may only let SFTP through on networks you marked as private. On the PC, open Settings, then Network &amp; internet, then your network, and choose <b>Private network</b>. Only do that at home or at work, never in a café.</p>
+<p>More in <a href="../fix-connection/">The server doesn’t answer</a>.</p>
+<h2>Log in with a key instead of a password</h2>
+<p>This is useful when your own account has no password. A key is a pair of files on your Mac, and the PC gets only the public one. These steps come from Microsoft’s instructions. We haven’t tried them with Filefolk and a PC yet.</p>
+<ol start="1">
+<li>In Terminal on your Mac, make a key if you have none, and show its public half:</li>
+</ol>
+<div class="cmd"><pre>ssh-keygen -t ed25519
+cat ~/.ssh/id_ed25519.pub</pre></div>
+<ol start="2">
+<li>On the PC, put that line into the file <code>C:\Users\your-name\.ssh\authorized_keys</code>.</li>
+<li>If your account is an administrator, use <code>C:\ProgramData\ssh\administrators_authorized_keys</code> instead, and then run this so that Windows accepts the file:</li>
+</ol>
+<div class="cmd"><pre>icacls.exe "$env:ProgramData\ssh\administrators_authorized_keys" /inheritance:r /grant "Administrators:F" /grant "SYSTEM:F"</pre></div>
+<h2>Switch it off again</h2>
+<div class="cmd"><pre>Stop-Service sshd
+Remove-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0</pre></div>
+<div class="next"><a href="../windows-share/">Back: Windows PC: share a folder</a><a href="../linux/">Next: Linux computers and servers</a></div>
+</article>
+</div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <nav aria-label="Footer">
+      <a href="../../servers/">Servers</a><a href="../../docs/">Docs</a><a href="../../whats-new/">What’s new</a><a href="../../support/">Support</a><a href="../../privacy/">Privacy</a><a href="../../terms/">Terms</a><a href="../../../">Made by Jimil Prajapati</a>
+    </nav>
+    <p>The files and photos shown are made up. Windows, Office, Word, Excel, PowerPoint and OneDrive are trademarks of Microsoft. Mac, macOS, Finder and iCloud are trademarks of Apple. Filefolk isn’t connected to or endorsed by either, or by any service named here.</p>
+  </div>
+</footer>
+</body>
+</html>
