@@ -69,19 +69,93 @@ export function area(poly) {
   return Math.abs(s) / 2;
 }
 
-/** Each weight chases its territory's target area. Returns the largest relative error left. */
-export function relax(sites, frame, steps) {
-  let error = 0;
-  for (let k = 0; k < steps; k++) {
-    const polys = cells(sites, frame);
-    error = 0;
-    sites.forEach((s, i) => {
-      const miss = s.target - area(polys[i]);
-      s.w += 0.5 * miss;
-      error = Math.max(error, Math.abs(miss) / s.target);
-    });
+export function centroid(poly) {
+  let x = 0, y = 0, s = 0;
+  poly.forEach((a, k) => {
+    const b = poly[(k + 1) % poly.length], c = a[0] * b[1] - b[0] * a[1];
+    x += (a[0] + b[0]) * c; y += (a[1] + b[1]) * c; s += c;
+  });
+  return [x / (3 * s), y / (3 * s)];
+}
+
+/** Solve m * x = b by elimination, overwriting both. Here m always leans on its diagonal, so no row swaps are needed. */
+function eliminate(m, b) {
+  const n = b.length;
+  for (let c = 0; c < n; c++) for (let r = c + 1; r < n; r++) {
+    const f = m[r][c] / m[c][c];
+    if (!f) continue;
+    for (let k = c; k < n; k++) m[r][k] -= f * m[c][k];
+    b[r] -= f * b[c];
+  }
+  for (let r = n - 1; r >= 0; r--) {
+    for (let k = r + 1; k < n; k++) b[r] -= m[r][k] * b[k];
+    b[r] /= m[r][r];
+  }
+  return b;
+}
+
+/**
+ * Find the weights that give every territory its target area, by Newton's method. A step that would squeeze a territory
+ * out of existence is halved until it does not. Sites must be distinct and inside the frame. Returns the largest
+ * relative error left.
+ */
+export function relax(sites, frame, steps = 40) {
+  const measure = () => cells(sites, frame), sizes = (polys) => polys.map((p) => (p.length > 2 ? area(p) : 0));
+  const worst = (areas) => Math.max(...areas.map((a, i) => Math.abs(sites[i].target - a) / sites[i].target));
+  let polys = measure(), areas = sizes(polys);
+  // Equal weights give the plain Voronoi diagram, in which nobody is empty.
+  if (Math.min(...areas) < 1) { for (const s of sites) s.w = 0; polys = measure(); areas = sizes(polys); }
+  let error = worst(areas);
+  const least = Math.min(...areas, ...sites.map((s) => s.target)) / 2;
+  for (let k = 0; k < steps && error > 1e-4; k++) {
+    // A border of length l between sites d apart moves l / 2d of area for each unit of weight.
+    const flow = sites.map((_, i) => sites.map((_, j) => (i === j ? 1e-9 : 0)));
+    polys.forEach((poly, i) => poly.forEach((p, e) => {
+      const j = p[2];
+      if (j < 0) return;
+      const q = poly[(e + 1) % poly.length];
+      const rate = Math.hypot(q[0] - p[0], q[1] - p[1]) / 2 / Math.hypot(sites[i].x - sites[j].x, sites[i].y - sites[j].y);
+      flow[i][i] += rate; flow[i][j] -= rate;
+    }));
+    const step = eliminate(flow, sites.map((s, i) => s.target - areas[i])), from = sites.map((s) => s.w);
+    let t = 1, better = false;
+    for (; t > 1e-4 && !better; t /= 2) {
+      sites.forEach((s, i) => { s.w = from[i] + t * step[i]; });
+      polys = measure(); areas = sizes(polys);
+      better = Math.min(...areas) >= least && worst(areas) < error;
+    }
+    if (!better) { sites.forEach((s, i) => { s.w = from[i]; }); break; }
+    error = worst(areas);
   }
   return error;
+}
+
+/**
+ * One step of making room: every territory drifts towards its own middle, and no two sites come closer than half the
+ * sum of their radii. The held one goes where it is told. Returns the longest move made, in px.
+ */
+export function drift(sites, frame, held = -1, rate = 0.12) {
+  const [x0, y0, x1, y1] = frame, polys = cells(sites, frame), before = sites.map((s) => [s.x, s.y]);
+  const radius = sites.map((s) => Math.sqrt(s.target / Math.PI));
+  sites.forEach((s, i) => {
+    if (i === held || polys[i].length < 3) return;
+    const [x, y] = centroid(polys[i]);
+    s.x += (x - s.x) * rate; s.y += (y - s.y) * rate;
+  });
+  for (let round = 0; round < 6; round++) {
+    for (let i = 0; i < sites.length; i++) for (let j = i + 1; j < sites.length; j++) {
+      const a = sites[i], b = sites[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), short = (radius[i] + radius[j]) * 0.5 - d;
+      if (short <= 0) continue;
+      const ux = d > 1e-6 ? dx / d : 1, uy = d > 1e-6 ? dy / d : 0, mine = i === held ? 0 : j === held ? 1 : 0.5;
+      a.x -= ux * short * mine; a.y -= uy * short * mine;
+      b.x += ux * short * (1 - mine); b.y += uy * short * (1 - mine);
+    }
+    sites.forEach((s, i) => {
+      const r = radius[i] * 0.45;
+      s.x = Math.min(x1 - r, Math.max(x0 + r, s.x)); s.y = Math.min(y1 - r, Math.max(y0 + r, s.y));
+    });
+  }
+  return Math.max(...sites.map((s, i) => Math.hypot(s.x - before[i][0], s.y - before[i][1])));
 }
 
 /** Which territories touch, and for how far. */
@@ -182,4 +256,24 @@ export function fitBox(poly, aspect, pad) {
     if (H.every((e) => e[0] * x + e[1] * y + e[2] * h <= e[3] + 1e-6)) best = { x, y, h };
   }
   return best;
+}
+
+/** Slide a w by h box from (x, y), where it fits, as far as it can go towards the middle of its cell. */
+export function centre(poly, x, y, w, h, pad) {
+  const [cx, cy] = centroid(poly);
+  let t = 1;
+  poly.forEach((p, k) => {
+    const q = poly[(k + 1) % poly.length], ex = q[0] - p[0], ey = q[1] - p[1], l = Math.hypot(ex, ey);
+    if (l < 0.5) return;
+    const nx = ey / l, ny = -ex / l, go = nx * (cx - x) + ny * (cy - y);
+    const room = nx * (p[0] - x) + ny * (p[1] - y) - pad - (Math.abs(nx) * w + Math.abs(ny) * h) / 2;
+    if (go > 1e-9) t = Math.min(t, Math.max(0, room / go));
+  });
+  return [x + (cx - x) * t, y + (cy - y) * t];
+}
+
+/** Bring starting positions to rest: every size right, and territories a little rounder than they were drawn. */
+export function settle(sites, frame) {
+  for (let k = 0; k < 12; k++) { relax(sites, frame); drift(sites, frame); }
+  return relax(sites, frame);
 }

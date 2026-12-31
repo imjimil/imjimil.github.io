@@ -15,7 +15,7 @@ export async function startShelf(figure) {
     W = list.clientWidth;
     const H = Math.round(W * (W < 480 ? 1.25 : 0.92)), warp = G.makeWarp(W < 480 ? 0.45 : 0.6), frame = [0, 0, W, H];
     const sites = books.map((b, i) => ({ x: AT[i][0] * W, y: AT[i][1] * H, w: 0, target: (b.pages / total) * W * H }));
-    G.relax(sites, frame, 700);
+    G.relax(sites, frame);
     const polys = G.cells(sites, frame);
     // The section behind this map is blue, so the edge of the map may not be: ink stands in where three colours run out.
     const { colour } = G.solve(G.neighbours(polys), 4);

@@ -6,7 +6,7 @@ const paint = ["pink", "marigold", "blue", "paper"]; // the figure stands on gre
 const AT = [[.14, .24], [.42, .2], [.73, .17], [.9, .5], [.6, .52], [.3, .6], [.12, .82], [.68, .85]];
 const sites = AT.map(([x, y]) => ({ x, y, w: 0, target: 1 }));
 const flat = (x, y) => [x, y];
-let W = 0, H = 0, terrain = true, hold = true, colour = [], held = null, frame = 0, goal = null;
+let W = 0, H = 0, terrain = true, hold = true, colour = [], held = null, frame = 0, goal = null, blend = 1;
 
 svg.innerHTML = sites.map((_, i) => `<path data-i="${i}" style="cursor:grab"/>`).join("") +
   sites.map((_, i) => `<text data-i="${i}" text-anchor="middle" font-weight="750" fill="var(--ink)" style="pointer-events:none">${i + 1}</text>`).join("");
@@ -35,7 +35,14 @@ function tick() {
     if (sites.every((s, i) => Math.hypot(goal[i][0] * W - s.x, goal[i][1] * H - s.y) < 1)) goal = null;
     busy = true;
   }
-  if (hold) busy = G.relax(sites, [6, 6, W - 6, H - 6], still.matches ? 300 : 6) > 0.004 || busy;
+  const box = [6, 6, W - 6, H - 6];
+  if (hold) {
+    if (!goal) busy = G.drift(sites, box, held ? held.i : -1) > 0.06 || busy;
+    const from = sites.map((s) => s.w);
+    G.relax(sites, box);
+    // After the button, walk to the right weights instead of jumping there.
+    if (blend < 1) { sites.forEach((s, i) => { s.w = from[i] + (s.w - from[i]) * blend; }); blend = still.matches ? 1 : blend + 0.04; busy = true; }
+  }
   else for (const s of sites) { s.w *= still.matches ? 0 : 0.88; busy ||= Math.abs(s.w) > 5; }
   draw();
   if (busy) wake();
@@ -49,7 +56,7 @@ new ResizeObserver(() => {
   sites.forEach((s, i) => { s.x = first ? AT[i][0] * w : (s.x / W) * w; s.y = first ? AT[i][1] * h : (s.y / H) * h; s.target = ((w - 12) * (h - 12)) / 8; if (first) s.w = 0; });
   W = w; H = h;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.style.height = H + "px";
-  if (hold) G.relax(sites, [6, 6, W - 6, H - 6], 500);
+  if (hold) G.relax(sites, [6, 6, W - 6, H - 6]);
   draw();
 }).observe(svg);
 
@@ -74,7 +81,7 @@ const toggle = (sel, set) => $(sel, root).addEventListener("click", (e) => {
   e.currentTarget.setAttribute("aria-pressed", on); set(on); wake();
 });
 toggle("[data-terrain]", (on) => { terrain = on; });
-toggle("[data-equal]", (on) => { hold = on; });
+toggle("[data-equal]", (on) => { hold = on; blend = 0; });
 $("[data-shuffle]", root).addEventListener("click", () => {
   // Swap everyone's place, so that nearly every border is new.
   goal = AT.map((p) => [Math.random(), p]).sort((a, b) => a[0] - b[0]).map((p) => p[1]);

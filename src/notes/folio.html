@@ -3,7 +3,7 @@
 "title": "How Folio bends a page",
 "description": "A page curl in 65 lines of Metal: photograph the page, wrap the photograph around a cylinder, and ask every pixel which part of the paper it is showing.",
 "standfirst": "The text in an EPUB is drawn by a web view, and a web view can slide or fade but cannot fold. Folio photographs the page and folds the photograph.",
-"facts": "A reader for EPUB books and comics on iPhone and iPad, iOS 26 and later. First commit November 2026, in Swift, SwiftUI and Metal, with the Readium toolkit opening the books. <a href=\"https://apps.apple.com/app/id6839783283\">Folio on the App Store</a>, or <a href=\"/folio/\">the app’s own page</a>."
+"facts": "A reader for EPUB books and comics on iPhone and iPad, iOS 26 and later. First commit November 2026, version 1.2.1 on 29 December, in Swift, SwiftUI and Metal, with the Readium toolkit opening the books. <a href=\"https://apps.apple.com/app/id6839783283\">Folio on the App Store</a>, or <a href=\"/folio/\">the app’s own page</a>."
 }-->
 <p>Take the bottom corner of this page and pull it up and to the left. The large drawing looks straight down at the paper. The small one looks along the fold, at the same sheet, cut through the corner you are holding.</p>
 
@@ -104,4 +104,32 @@ return (origin, normal, radius, true)
 <p>Being too fast broke it too. Once earlier pages were kept ready, turning back to one of them snapped into place with no curl at all. The picture was available so soon that SwiftUI inserted the view and animated it in the same update, which meant it began at its final value. The fix is to wait for one tick of the display before starting.</p>
 <p>Slow pulls had a different fault. A turn used to begin only if the finger moved sideways at least 1.3 times as fast as it moved vertically. A slow diagonal pull from the corner, the most natural way to turn a page, failed that test. Readium’s scroll view was next in line for the gesture, and it slid the page sideways. Now every drag that is not along a screen edge is a turn, unless you are selecting text.</p>
 <p>I also have a correction to make. This site used to say the corner lands exactly under your finger. It lands exactly on a point that moves 1.5 times as far as your finger going forward, and 2.9 times as far going back, so that a thumb can turn a page without crossing the screen.</p>
-<p>The landing itself is exact. Over 20,000 random drags on a JavaScript copy of this geometry, the worst miss was 7 × 10<sup>−13</sup> of a point. In the app, the curl still has no unit tests. I check it by freezing a turn partway and looking at the screenshot.</p>
+<p>The landing itself is exact. Over 20,000 random drags on a JavaScript copy of this geometry, the worst miss was 7 × 10<sup>−13</sup> of a point. In the app, the shape of the curl still has no unit tests. I check it by freezing a turn partway and looking at the screenshot.</p>
+
+<h2>The page that vanished mid-turn</h2>
+<p>The kept photographs caused the worst bug in the reader. Rotate the phone, change the font size or run short of memory, and every kept page is out of date, so Folio throws them all away. Do it while a page is turning back, and the turn finishes, reaches for the photograph it started from to tidy up, and finds an empty list. In Swift, removing the last item of an empty list ends the program.</p>
+<p>Checking for an empty list would have stopped the crash and left a quieter bug, where a finished turn files a page at the old font size among the new ones. So the cache has a number that goes up each time it is emptied, and every turn remembers the number it began with.</p>
+<pre data-from="From PageTurnEngine.swift, in 1.2.1. The line to look at is the <code>guard</code>.">
+/// A rotation, a new setting or a memory warning during the turn drops the cache; the pages this turn
+/// holds are then out of date and are left out of it.
+private func recordTurn(
+    _ direction: PageTurnDirection,
+    from: UIImage,
+    to: UIImage?,
+    usedCachedPrevious: Bool,
+    cacheID turnCacheID: Int
+) {
+    guard turnCacheID == cacheID else { return }
+    // ...
+}
+</pre>
+<p>That one does have a test. It turns a page, turns back, empties the cache halfway and carries on.</p>
+
+<h2>A hitch that was not in the animation</h2>
+<p>Page turns also stuttered now and then, and the fold was not to blame. Folio saves your reading time as you go, so a crash costs a minute and not the evening. The library screen, hidden behind the book, was watching the database, and SwiftData’s <code>@Query</code> fetches again after any save. With a few thousand books that takes a tenth of a second, on the same thread that draws the page.</p>
+<p>The list of books now reloads only when a book is added, removed or changed by iCloud. It tells the difference by signing its own saves and reading the database’s history for anyone else’s. Reading time is written between page turns.</p>
+
+<h2>When deleting is only a suggestion</h2>
+<p>Delete a book on your iPad and its record disappears from your iPhone. The file stays, and the next scan of the folder would bring the book back. So something has to remove the file, on the strength of a record that is no longer there.</p>
+<p>That is a dangerous thing to get slightly wrong, because records vanish for other reasons. Sign out of iCloud and the whole library can go. Import the same book on two devices and one record is merged away, perhaps the one that pointed at your only copy.</p>
+<p>The code that notices deletions therefore only makes a list. Before a file goes, Folio opens it and offers it to any book that has lost its own copy. Nothing is removed while you are signed out, or for a day after the account changes, or when most of the library goes at once. A deleted book that comes back can be deleted again. A file removed by mistake cannot be brought back.</p>

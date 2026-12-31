@@ -28,7 +28,7 @@
 
 <main id="main" class="legal">
   <h1>Privacy policy</h1>
-  <p class="updated">Updated December 6, 2026</p>
+  <p class="updated">Updated December 27, 2026</p>
 
   <p class="lead">Opal keeps your photos, and everything it learns about them, on your computer. It has no account,
   no analytics and no ads, and it never sends your photos or anything about your library anywhere.</p>
@@ -36,7 +36,7 @@
   <dl class="facts">
     <div><dt>Data collected by Opal</dt><dd>None</dd></div>
     <div><dt>Where your library lives</dt><dd>On your computer</dd></div>
-    <div><dt>When Opal goes online</dt><dd>Once, to download its search models</dd></div>
+    <div><dt>When Opal goes online</dt><dd>To download its search models once, and to check for a newer Opal</dd></div>
     <div><dt>Tracking, ads, analytics</dt><dd>None</dd></div>
   </dl>
 
@@ -61,13 +61,17 @@
     <li>Windows: Opal's folder in your app data</li>
   </ul>
 
-  <h2>The one time Opal goes online</h2>
-  <p>To search by meaning and look, Opal needs its search models. The first time you turn search on, it downloads
+  <h2>When Opal goes online</h2>
+  <p><strong>Search models, once.</strong> To search by meaning and look, Opal needs its search models. The first time you turn search on, it downloads
   them from <a href="https://huggingface.co">Hugging Face</a> and checks each file against a fixed checksum. The
   download request names only the files it needs and identifies the app as “Opal”. As with any download,
   Hugging Face sees your IP address; its <a href="https://huggingface.co/privacy">privacy policy</a> covers that.</p>
-  <p>After the models are downloaded, Opal works fully offline. If you use your own model folder instead, it never
-  goes online at all.</p>
+  <p><strong>Updates.</strong> From version 0.4.1, Opal downloaded from GitHub asks GitHub at launch and once a day
+  whether a newer version is out, and downloads it if there is one. The request says nothing about you or your
+  library. As with any download, GitHub sees your IP address; its
+  <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">privacy statement</a>
+  covers that. Copies from the Mac App Store or Microsoft Store don't do this: their store updates them.</p>
+  <p>Everything else works fully offline, and Opal keeps working without a connection.</p>
 
   <h2>What Opal never does</h2>
   <ul>

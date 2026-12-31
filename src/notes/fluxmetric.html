@@ -3,7 +3,7 @@
 "title": "How Flux checks its own numbers",
 "description": "The budgeting assistant in FluxMetric may choose its words, but every figure it writes is looked up before you see it. Where that check stops.",
 "standfirst": "Flux is the character in my budgeting app who answers questions about your money. A language model writes the sentences. Code decides whether you get to read them.",
-"facts": "An iPhone app in TestFlight, started in December 2025, built with Expo, Supabase and some Swift. <a href=\"/fluxmetric/\">See the app</a> or <a href=\"https://testflight.apple.com/join/Fx61C9zB\">join the beta</a>. The source is private."
+"facts": "An iPhone app in TestFlight, started in December 2025, built with Expo 58, Supabase and some Swift. <a href=\"/fluxmetric/\">See the app</a> or <a href=\"https://testflight.apple.com/join/Fx61C9zB\">join the beta</a>. The source is private."
 }-->
 <p>Ask Flux “How much did I spend on dining this month?” and, on the data I test with, the answer is $167.20. A language model writes the reply, and a language model can write any number it likes. Edit the reply below and try to get a wrong one past the check.</p>
 
@@ -31,6 +31,7 @@
 <p>The model never sees the ledger. It gets a set of tools and picks one. For the dining question it asks for a spending summary, category Dining, compared with last month. The tool runs on the phone, through the same money functions that draw the app’s screens, and hands back four numbers: 167.2 for this month, 95 for the same days of October, a change of 72.2, and 76 percent.</p>
 <p>Those four go on a list. Before the reply is shown, code pulls every figure out of the text and looks for each one there. If the model cannot produce a reply that passes, its sentence is thrown away and you see only the cards, which are drawn from the tool’s data and never from the model’s text.</p>
 <p>“About $42 a week” is a fair division of $167.20 over four weeks. It is held back all the same, because no tool returned 42. That loses a correct sum now and then. In exchange, the check never has to judge anyone’s arithmetic.</p>
+<p>Which model writes is your choice, and the check does not care. With Google’s Gemini switched on, it answers first and the phone’s own model steps in when you are offline. With it off, nothing leaves the phone’s model. Both pick from the same set of tools, and both have to get past the same list.</p>
 <p>The first Flux, in January 2026, had no such list. Its instructions told the model to be accurate, and that was all that stood in the way. About half of its tools added up raw transactions themselves and ignored the app’s rules for refunds and goals, so Flux could disagree with the home screen. Asked about last month, it looked at the last 30 days.</p>
 
 <h2>June 2028 is not 28 of anything</h2>
@@ -97,3 +98,23 @@ export function toDayKey(value: string | Date | null | undefined): string {
 }
 </pre>
 <p>A full timestamp still goes through the phone’s own time zone, so something bought late in the evening can change day when the phone lands somewhere else. The number check would pass either total.</p>
+
+<h2>Two phones, one balance</h2>
+<p>There is a second way for a total to go wrong that no calendar can fix. You are signed in on two phones. Both show an account with $100. You log a $10 coffee on one and a $20 lunch on the other. Each phone subtracts from the 100 it can see and writes the answer. The last one to write wins, and one purchase has cost nothing.</p>
+<p>FluxMetric now writes a balance only if the stored one is still what this phone last saw. If it is not, the phone reads the new balance, works out its change again from there, and tries once more.</p>
+<pre data-from="From FluxMetric’s balance code, shortened. <code>next</code> is the change, kept as a function so that it can be worked out again from a newer balance.">
+let current = seen;
+for (let attempt = 0; attempt < 3; attempt++) {
+    const updates = next(roundMoney(toNumber(current)));
+    // ... update the row where current_balance still equals `current`
+    if (data?.length) return updates;
+    // ... nobody matched, so read what the balance is now
+    current = row.current_balance;
+}
+throw new Error('That balance is changing on another device. Try again in a moment.');
+</pre>
+<p>The purchases themselves had the same hole. Suppose one phone changes a payment from $10 to $20, and the other, which still shows 10, deletes it. Giving back 10 would leave the account $10 short for good. The money returned is now the amount on the row the database actually removed, and an edit is refused if the row no longer holds the amount this phone was looking at. The test has two copies of one payment that disagree.</p>
+
+<h2>Sixty times faster by looking things up</h2>
+<p>You can fill the app from a bank’s export, and before anything is saved it works out which rows it already has. The first version answered that by walking through the account’s whole history for every imported row. With a few months that is nothing. With years of both, the phone stood still.</p>
+<p>The history is now sorted into groups once, by account and amount, and each imported row looks only in its own group. The rules for what counts as the same purchase did not change. Planning a large import on a long history got about sixty times faster, by the commit’s own measure.</p>

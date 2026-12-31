@@ -3,7 +3,7 @@
 "title": "A map that never needs a fifth colour",
 "description": "How the front page of this site moves its borders without tearing, fits a name to a territory, and recolours as little as it can.",
 "standfirst": "The front page of this site is solved, sixty times a second while you drag it. Four small pieces of geometry do the work.",
-"facts": "About 200 lines of JavaScript with tests and no libraries, running in your browser. <a href=\"https://github.com/imjimil/imjimil.github.io/blob/main/assets/geo.js\">Read the source</a>."
+"facts": "About 300 lines of JavaScript with tests and no libraries, running in your browser. <a href=\"https://github.com/imjimil/imjimil.github.io/blob/main/assets/geo.js\">Read the source</a>."
 }-->
 <p>Drag a name on the front page and its borders follow. Its neighbours give way, every territory keeps its size, and now and then a few of them change colour. This is the same map with fewer places and the parts labelled.</p>
 
@@ -24,24 +24,22 @@
 
 <h2>Territories that keep their size</h2>
 <p>Give every place a point and hand each patch of ground to the nearest one. That is a Voronoi diagram, and it has a fault for this purpose: size is an accident of where the points fall. The introduction needs room for its words whatever the shape of your screen.</p>
-<p>A power diagram adds one number per place, a weight, and compares squared distance minus weight. Raise the weight and the territory grows. Borders stay perfectly straight, which keeps everything after this cheap. Each territory starts as the whole screen and is cut once by each of the others, so fifteen places cost 210 cuts.</p>
-<p>The weights are found by chasing. Measure each territory, compare it with the area it is meant to have, and move its weight by half the difference. Repeat.</p>
-<pre data-from="From <a href='https://github.com/imjimil/imjimil.github.io/blob/main/assets/geo.js'>assets/geo.js</a>. The line that matters is the one that changes s.w.">
-export function relax(sites, frame, steps) {
-  let error = 0;
-  for (let k = 0; k < steps; k++) {
-    const polys = cells(sites, frame);
-    error = 0;
-    sites.forEach((s, i) => {
-      const miss = s.target - area(polys[i]);
-      s.w += 0.5 * miss;
-      error = Math.max(error, Math.abs(miss) / s.target);
-    });
-  }
-  return error;
-}
+<p>A power diagram adds one number per place, a weight, and compares squared distance minus weight. Raise the weight and the territory grows. Borders stay perfectly straight, which keeps everything after this cheap. Each territory starts as the whole screen and is cut once by each of the others, so thirteen places cost 156 cuts.</p>
+<p>Finding the weights is where the first version of this page went wrong. It chased them: measure each territory, compare it with the area it should have, and move its weight by half the difference. At rest that worked. Drag one place close to another and it did not.</p>
+<p>How much ground a change of weight moves depends on how far apart two places are. It is the length of their border divided by twice the distance. Halve the distance and the same step moves twice the ground, so a step that was cautious across the map became a wild one up close. It overshot, corrected, and overshot again. Names shook, and a place could be squeezed until it had no land and its name disappeared.</p>
+<p>I had a script drag things around 14 times and count. Every project vanished at some point, and with nobody touching the map its names still changed direction 1,499 times.</p>
+<p>That formula is also the cure. If you know how much each border will move, you can solve for all the weights together instead of guessing at each. This is Newton’s method, with one precaution: a step that would leave anyone less than half their smallest allowance is halved until it does not.</p>
+<pre data-from="From <a href='https://github.com/imjimil/imjimil.github.io/blob/main/assets/geo.js'>assets/geo.js</a>, shortened. The line that matters is <code>rate</code>: a border of length l between places d apart moves l / 2d of ground for each unit of weight.">
+polys.forEach((poly, i) => poly.forEach((p, e) => {
+  const j = p[2], q = poly[(e + 1) % poly.length];
+  const rate = Math.hypot(q[0] - p[0], q[1] - p[1]) / 2
+    / Math.hypot(sites[i].x - sites[j].x, sites[i].y - sites[j].y);
+  flow[i][i] += rate; flow[i][j] -= rate;
+}));
+const step = eliminate(flow, sites.map((s, i) => s.target - areas[i]));
 </pre>
-<p>When the page loads this runs 500 times before anything is drawn, and the tests require every territory to land within one percent of its target. While you drag, it runs six times a frame and never quite catches up. That lag is the animation. There is no easing curve for the borders anywhere in the code.</p>
+<p>The right size is not enough. A long sliver can have it too, and no name fits in a sliver. So while you drag, every other place drifts towards the middle of its own land, and no two may come closer than half the sum of their radii. Push one project into another and the other moves aside.</p>
+<p>The same script now finds nobody missing, and a map that comes to rest. The tests drag places at random and require every territory to be within one percent of its size on every single frame.</p>
 
 <h2>Borders that cannot tear</h2>
 <p>Straight borders look like broken glass. Real ones follow rivers. The usual trick is to roughen each edge at random, and then two neighbours disagree about the edge they share and the background shows through the gap.</p>
@@ -49,12 +47,12 @@ export function relax(sites, frame, steps) {
 
 <h2>Changing as little as possible</h2>
 <p>Moving a border changes who touches whom. Most of the time the colours still work. When two territories of the same colour meet, the whole map is solved again, exactly, with a second goal: keep as many territories as they were.</p>
-<p>The search takes the most constrained territory first and tries its current colour before any other. It abandons a branch as soon as it has changed as many territories as the best answer so far. The one under your finger is never allowed to change. With fifteen territories the search is small enough to run inside a frame.</p>
+<p>The search takes the most constrained territory first and tries its current colour before any other. It abandons a branch as soon as it has changed as many territories as the best answer so far. The one under your finger is never allowed to change. With thirteen territories the search is small enough to run inside a frame.</p>
 <p>The test draws a thousand random maps, gives each a random colouring to start from, and asks for a proper one in four colours. The theorem says it will always get one, and it always has. When you arrive at the front page you also see the other way of doing it: FirstFit, which colours each territory as it appears and may not go back. In the order I chose, it needs a fifth. <a href="/work/graph-colouring/">That gap is what I study</a>.</p>
 
 <h2>Names that fill their land</h2>
 <p>Each name is set as large as its territory allows. The question is which box of a given shape is the biggest that fits inside a convex cell, and it has three unknowns: where the centre goes, in two directions, and how tall the box is. Each border gives one straight-line limit on those three. The best box always sits where three limits meet, so the code tries every set of three and keeps the largest that breaks none of the others.</p>
-<p>It does that for six widths of the typeface, with the name on one line and on two, and with the description or without. The typeface is Anek, by Ek Type in Mumbai, which can stretch from 75 to 125 percent of its normal width. Squeeze a territory and its name narrows before it shrinks.</p>
+<p>It does that for six widths of the typeface, with the name on one line and on two, and with the description or without. The typeface is Anek, by Ek Type in Mumbai, which can stretch from 75 to 125 percent of its normal width. Squeeze a territory and its name narrows before it shrinks. When two settings fit about equally well, the one already showing stays, so they do not take turns.</p>
 
 <h2>What it costs</h2>
 <p>Four fills cannot all contrast strongly with one another, so colour is never the only sign. Every territory carries its name, every name is an ordinary link, and the four colours were chosen by a search that kept their lightness apart for people who do not see red, green or blue the usual way.</p>

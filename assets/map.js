@@ -59,19 +59,32 @@ export async function startMap(map) {
       const w0 = (s.widths[k] * size) / 100, w = about ? Math.max(w0, column) : w0;
       const h = s.lines * size * 0.84 + (about ? size * (t.tail ? 0.17 : 0.02) + small * 0.6 + lineCount(t.words, small, w) * small * 1.16 : 0);
       const f = G.fitBox(poly, w / h, pad);
-      return f && f.h >= h ? { x: f.x, y: f.y, w, size } : null;
+      return f && f.h >= h ? { x: f.x, y: f.y, w, h, size } : null;
     };
     for (const about of [true, false]) {
-      let best = null;
+      let best = null, mine = null;
       for (const s of t.settings) for (let k = 0; k < WIDTHS.length; k++) {
-        let lo = about ? 23 : 13, hi = cap, got = fits(s, k, lo, about);
-        if (!got || (best && !fits(s, k, best.size * 1.01, about))) continue;
+        const same = t.to && t.to.about === about && t.to.text === s.text && t.to.stretch === WIDTHS[k];
+        // A description that is showing stays a little longer than one that is not comes back.
+        let lo = about ? (t.to?.about ? 22 : 25) : 13, hi = cap, got = fits(s, k, lo, about);
+        if (!got || (best && !same && !fits(s, k, best.size * 1.01, about))) continue;
         for (let n = 0; n < 7; n++) { const mid = (lo + hi) / 2, f = fits(s, k, mid, about); if (f) { got = f; lo = mid; } else hi = mid; }
-        if (!best || got.size > best.size) best = { ...got, stretch: WIDTHS[k], text: s.text, about };
+        got = { ...got, stretch: WIDTHS[k], text: s.text, about };
+        if (same) mine = got;
+        if (!best || got.size > best.size) best = got;
       }
-      if (best) return best;
+      // Two settings that fit about equally well must not take turns: change only for a clear gain.
+      if (best) {
+        const to = mine && mine.size * 1.08 > best.size ? mine : best;
+        // A little smaller than the largest that fits leaves slack to sit in the middle.
+        to.size *= 0.94; to.w = about ? Math.max(to.w * 0.94, Math.min(to.w, column)) : to.w * 0.94;
+        [to.x, to.y] = G.centre(poly, to.x, to.y, to.w, to.h, pad);
+        return to;
+      }
     }
-    return null;
+    // Nobody loses their name: with no box that fits, the narrowest setting stands in the middle.
+    const s = t.settings.at(-1), [x, y] = G.centroid(poly);
+    return { x, y, w: (s.widths[0] * 13) / 100, size: 13, stretch: WIDTHS[0], text: s.text, about: false };
   }
 
   function placeHome(poly) {
@@ -79,10 +92,13 @@ export async function startMap(map) {
     let best = null;
     for (const w of home.sizes) {
       const f = G.fitBox(poly, w.w / w.h, pad);
-      if (f && f.h >= w.h * 0.98 && (!best || w.w > best.w)) best = { ...w, x: f.x, y: f.y };
+      // The width in use has to stop fitting before another gets a turn, and a new one has to fit with room to spare.
+      const now = home.to?.w === w.w;
+      if (f && f.h >= w.h * (now ? 0.98 : home.to ? 1.05 : 1) && (!best || now || (w.w > best.w && home.to?.w !== best.w))) best = { ...w, x: f.x, y: f.y };
     }
     home.tight = !best;
     if (!best) { const w = home.sizes[0], f = G.fitBox(poly, w.w / w.h, pad) ?? { x: W / 2, y: H / 8 }; best = { ...w, x: f.x, y: f.y }; }
+    if (!home.tight) [best.x, best.y] = G.centre(poly, best.x, best.y, best.w, best.h, pad);
     return best;
   }
 
@@ -91,18 +107,21 @@ export async function startMap(map) {
   const edge = () => [0, 0, W, H - 30], beyond = () => [-70, -70, W + 70, H + 70];
   function draw(ease = 1) {
     const inside = G.cells(land, edge()), outside = G.cells(land, beyond());
+    let rush = 0;
     adj = G.neighbours(inside);
     for (const t of land) {
       t.path.setAttribute("d", G.outline(outside[t.i], t.i, warp));
       const poly = inside[t.i], to = poly.length > 2 ? (t === home ? placeHome(poly) : letter(t, poly)) : null;
       t.el.style.visibility = to ? "" : "hidden";
-      if (!to) { t.now = null; continue; }
+      if (!to) { t.now = t.to = null; continue; }
+      t.to = to;
       // A label rides the same terrain as its borders, but never off the frame.
       const shift = warp(to.x, to.y), room = Math.min(W / 2, to.w / 2 + pad);
       const wx = Math.min(W - room, Math.max(room, shift[0])), wy = shift[1];
       const n = t.now ?? { x: wx, y: wy, w: to.w, size: to.size, stretch: to.stretch };
       for (const [k, v] of Object.entries({ x: wx, y: wy, w: to.w, size: to.size, stretch: to.stretch })) n[k] += (v - n[k]) * ease || 0;
       t.now = n;
+      rush = Math.max(rush, Math.abs(wx - n.x), Math.abs(wy - n.y), Math.abs(to.size - n.size));
       const style = t.el.style;
       style.transform = `translate(${n.x.toFixed(1)}px,${n.y.toFixed(1)}px) translate(-50%,-50%)`;
       if (t === home) { style.width = to.w + "px"; continue; }
@@ -113,6 +132,7 @@ export async function startMap(map) {
       t.about.hidden = !to.about;
       t.about.style.marginTop = ((t.tail ? 0.17 : 0.02) * n.size + small * 0.6).toFixed(1) + "px";
     }
+    return rush;
   }
 
   function paint(next) {
@@ -139,11 +159,12 @@ export async function startMap(map) {
   function tick() {
     frame = 0;
     if (leaving) return;
-    const error = G.relax(land, edge(), 6);
-    draw(still.matches ? 1 : 0.3);
-    const changed = resolve(held ? held.i : -1);
+    if (held) { held.x += (aim[0] - held.x) * 0.4; held.y += (aim[1] - held.y) * 0.4; }
+    const pace = G.drift(land, edge(), held ? held.i : -1);
+    G.relax(land, edge());
+    const rush = draw(still.matches ? 1 : 0.3), changed = resolve(held ? held.i : -1);
     if (changed) say(`That border move changed ${changed} ${changed === 1 ? "colour" : "colours"}. ${borders()} borders, still four colours.`);
-    if (held || error > 0.004) wake(); else draw(1);
+    if (pace > 0.06 || rush > 0.3) wake();
   }
   const wake = () => { frame ||= requestAnimationFrame(tick); };
 
@@ -156,24 +177,25 @@ export async function startMap(map) {
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     scale = Math.min(1.25, Math.max(0.55, Math.sqrt(W * H) / 1140));
     warp = G.makeWarp(scale);
-    pad = 11 + 13 * scale;
+    pad = 8 + 20 * scale;
     small = Math.min(18, Math.max(14, W / 92));
     map.style.setProperty("--small", small + "px");
     home.sizes = [];
-    for (let w = 270; w <= 560; w += 24) { home.el.style.width = w + "px"; home.sizes.push({ w, h: home.el.offsetHeight }); }
+    for (let w = Math.min(330, W - 2 * pad - 8); w <= 560; w += 24) { home.el.style.width = w + "px"; home.sizes.push({ w, h: home.el.offsetHeight }); }
     const next = W / H > 1.05 ? "wide" : "tall", L = LAYOUTS[next];
     if (next !== layout || !moved) {
       for (const t of land) { t.x = L[t.id][0] * W; t.y = L[t.id][1] * H; t.w = 0; t.now = null; }
       moved = false;
     } else for (const t of land) { t.x *= W / old[0]; t.y *= H / old[1]; }
     layout = next;
+    home.to = null;
     // The introduction is promised the room its words need; everyone else shares the rest.
     const area = W * (H - 30), total = IDS.reduce((s, id) => s + L[id][2], 0);
     const need = Math.min(...home.sizes.map((s) => (s.w + pad * 2.6) * (s.h + pad * 2.6))) * 1.22;
     let mine = Math.min(area * 0.42, Math.max(need, (L.home[2] / total) * area));
     for (let tries = 0; tries < 8; tries++) {
       for (const t of land) t.target = t === home ? mine : (L[t.id][2] / (total - L.home[2])) * (area - mine);
-      G.relax(land, edge(), tries ? 120 : 500);
+      if (moved) G.relax(land, edge()); else G.settle(land, edge());
       placeHome(G.cells(land, edge())[0]);
       if (!home.tight) break;
       mine *= 1.07;
@@ -183,28 +205,27 @@ export async function startMap(map) {
   }
 
   // --- Moving a border ---
-  let held = null, start = null, timer = 0;
+  let held = null, aim = null, start = null, timer = 0, dropped = 0;
   const point = (e) => { const r = map.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   const owner = (e) => land.find((t) => t.path === e.target || t.el.contains(e.target));
-  function grab(t, x, y) { held = t; moved = true; start.at = [t.x, t.y, x, y]; map.classList.add("moving"); wake(); }
+  function grab(t, x, y) { held = t; moved = true; aim = [t.x, t.y]; start.at = [t.x, t.y, x, y]; map.classList.add("moving"); wake(); }
   function drag(x, y) {
-    held.x = Math.min(W - 20, Math.max(20, start.at[0] + x - start.at[2]));
-    held.y = Math.min(H - 50, Math.max(20, start.at[1] + y - start.at[3]));
+    aim = [Math.min(W, Math.max(0, start.at[0] + x - start.at[2])), Math.min(H - 30, Math.max(0, start.at[1] + y - start.at[3]))];
     wake();
   }
   function drop() { clearTimeout(timer); held = null; start = null; map.classList.remove("moving"); }
 
   map.addEventListener("pointerdown", (e) => {
-    if (e.button || leaving) return;
+    if (e.button || leaving || start) return;
     const t = owner(e);
     if (!t || e.target.closest(".home a")) return;
     const [x, y] = point(e);
-    start = { t, x, y, dragged: false };
+    start = { t, x, y, dragged: false, id: e.pointerId };
     // A finger scrolls the page unless it rests on a name first.
     if (e.pointerType === "touch") timer = setTimeout(() => { if (start) { start.dragged = true; grab(t, x, y); navigator.vibrate?.(8); } }, 260);
   });
   addEventListener("pointermove", (e) => {
-    if (!start) return;
+    if (e.pointerId !== start?.id) return;
     const [x, y] = point(e);
     if (held) return drag(x, y);
     if (Math.hypot(x - start.x, y - start.y) < 6) return;
@@ -213,9 +234,10 @@ export async function startMap(map) {
     grab(start.t, start.x, start.y);
     drag(x, y);
   });
-  let justDragged = false;
-  addEventListener("pointerup", () => { justDragged = !!start?.dragged; drop(); setTimeout(() => { justDragged = false; }); });
-  addEventListener("pointercancel", drop);
+  // Letting go also clicks whatever is underneath, and that must not open it.
+  addEventListener("pointerup", (e) => { if (e.pointerId !== start?.id) return; if (start.dragged) dropped = performance.now(); drop(); });
+  addEventListener("pointercancel", (e) => { if (e.pointerId === start?.id) drop(); });
+  addEventListener("blur", drop);
   map.addEventListener("touchmove", (e) => { if (held) e.preventDefault(); }, { passive: false });
   map.addEventListener("dragstart", (e) => e.preventDefault());
   map.addEventListener("contextmenu", (e) => { if (held) e.preventDefault(); });
@@ -225,14 +247,13 @@ export async function startMap(map) {
     if (!by || !t || t === home) return;
     e.preventDefault();
     moved = true;
-    t.x = Math.min(W - 20, Math.max(20, t.x + by[0] * 24));
-    t.y = Math.min(H - 50, Math.max(20, t.y + by[1] * 24));
+    t.x += by[0] * 24; t.y += by[1] * 24; // drift() keeps it on the map
     wake();
   });
 
   // --- Following a territory: it takes the whole map, then its page opens in the same colour ---
   map.addEventListener("click", (e) => {
-    if (justDragged) return e.preventDefault();
+    if (performance.now() - dropped < 350) return e.preventDefault();
     const t = owner(e);
     if (!t || t === home || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();

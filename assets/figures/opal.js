@@ -72,7 +72,7 @@ function draw(move) {
   const wrong = ranked.findIndex(([id]) => !PHOTOS[id][1]), right = ranked.slice(0, 10).filter(([id]) => PHOTOS[id][1]).length;
   const shipped = v.every((x, i) => x === SHIPPED[i]);
   $("[data-said]", root).textContent = (weights.some(Boolean) ? "" : "Nobody is voting, so the order is only the order of arrival. ")
-    + (shipped ? "These are the settings Opal ships with. " : Math.abs(diff) < 0.0005 ? "The same score as the shipped settings. " : `${say(Math.abs(diff))} ${diff < 0 ? "below" : "above"} the shipped settings. `)
+    + (shipped ? "These are the settings Opal 0.3 shipped with. " : Math.abs(diff) < 0.0005 ? "The same score as the 0.3 settings. " : `${say(Math.abs(diff))} ${diff < 0 ? "below" : "above"} the 0.3 settings. `)
     + `The first ten hold ${right} of the 8 right answers. The first wrong one is in place ${wrong + 1}: ${PHOTOS[ranked[wrong][0]][0]}.`;
 }
 slides.forEach((s) => s.addEventListener("input", () => draw(true)));

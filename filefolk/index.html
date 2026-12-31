@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Filefolk: the fast file manager for Mac</title>
+<meta name="description" content="Your Mac, OneDrive, iCloud and servers in one fast window, with the tabs, address bar and shortcuts you know from Windows. Free to download for macOS 15 or later.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F242B" media="(prefers-color-scheme: dark)">
+<meta property="og:title" content="Filefolk: the fast file manager for Mac">
+<meta property="og:description" content="Your Mac, OneDrive, iCloud and servers in one fast window, with the tabs, address bar and shortcuts you know from Windows.">
+<meta property="og:image" content="https://imjimil.github.io/filefolk/img/og.jpg">
+<meta property="og:url" content="https://imjimil.github.io/filefolk/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://imjimil.github.io/filefolk/">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preload" href="fonts/wix-madefor-text.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+<script src="site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <nav class="nav wrap" aria-label="Main">
+    <a class="brand" href="./"><img src="icon.png" alt="" width="34" height="34">Filefolk</a>
+    <a class="wide" href="#does">Features</a>
+    <a class="wide" href="servers/">Servers</a>
+    <a href="docs/">Docs</a>
+    <a class="wide" href="support/">Support</a>
+    <a class="button small" href="#download">Download</a>
+  </nav>
+</header>
+
+<main id="main">
+
+<section class="hero">
+  <div class="wrap">
+    <div class="promise">
+      <h1>The fast file manager for Mac.</h1>
+      <div>
+        <p class="lede">Your folders, cloud drives and servers in one window, with the tabs, address bar and shortcuts you know from Windows.</p>
+        <p class="get">
+          <a class="button" href="https://github.com/imjimil/filefolk-updates/releases/download/v1.2.0/Filefolk-1.2.0.dmg">Download for Mac</a>
+          <small>Free to download. Version <span data-version>1.2.0</span>, 11&nbsp;MB, for macOS 15 or later.</small>
+        </p>
+      </div>
+    </div>
+    <figure class="film" style="--w:1040;--h:670;--pw:480;--ph:600">
+      <video data-clip="hero" src="video/hero-light.mp4" poster="img/hero-light.webp" muted loop playsinline controls preload="none" aria-label="A few letters find the folder Lisbon. Its pictures open, and a pane beside them shows each one large."></video>
+    </figure>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap home">
+    <div>
+      <h2>Your hands already know it.</h2>
+      <p>If you came to the Mac from Windows, keep your habits. Cut and paste files, rename with F2, type a path. Ctrl and ⌘ do the same thing, so use whichever your fingers find first.</p>
+      <p>Used to a Mac? One setting brings its habits back.</p>
+    </div>
+    <dl class="keys">
+      <div><dd>Cut a file</dd><dt><kbd>Ctrl X</kbd></dt></div>
+      <div><dd>Rename</dd><dt><kbd>F2</kbd></dt></div>
+      <div><dd>Move to the Trash</dd><dt><kbd>Delete</kbd></dt></div>
+      <div><dd>Properties</dd><dt><kbd>Alt Enter</kbd></dt></div>
+      <div><dd>Type an address</dd><dt><kbd>Ctrl L</kbd></dt></div>
+      <div><dd>New tab</dd><dt><kbd>Ctrl T</kbd></dt></div>
+      <div><dd>Undo anything</dd><dt><kbd>Ctrl Z</kbd></dt></div>
+      <div><dd>Look inside a file</dd><dt><kbd>Space</kbd></dt></div>
+    </dl>
+  </div>
+</section>
+
+<section class="band mist" id="fast">
+  <div class="wrap">
+    <div class="beside">
+      <h2>100,000 files, open in a blink.</h2>
+      <p>A folder like this opens, sorted, in 164 milliseconds on an Apple silicon Mac, and scrolling keeps up. Filefolk is a native app, with no web page hiding inside.</p>
+    </div>
+    <figure class="film" style="--w:1040;--h:670;--pw:480;--ph:600">
+      <video data-clip="fast" src="video/fast-light.mp4" poster="img/fast-light.webp" muted loop playsinline controls preload="none" aria-label="A folder with 100,000 photos opens at once and scrolls smoothly."></video>
+    </figure>
+  </div>
+</section>
+
+<section class="band" id="does">
+  <div class="wrap">
+    <div class="beside">
+      <h2>Made for the things you do every day.</h2>
+      <p>Move files between folders, find one, name fifty, check what’s in them. Each takes a key or two.</p>
+    </div>
+    <div>
+      <div class="pick" id="tabs" aria-label="What it does" hidden></div>
+      <div class="show" id="panes" data-name="Two folders">
+        <div class="say"><div><h3>Two folders, side by side</h3><p class="soft">Split the window and send files across without dragging them over your whole screen.</p></div><p class="how"><kbd>Alt S</kbd> splits, <kbd>Alt C</kbd> copies across</p></div>
+        <figure class="film" style="--w:1040;--h:670;--pw:600;--ph:700">
+      <video data-clip="panes" src="video/panes-light.mp4" poster="img/panes-light.webp" muted loop playsinline controls preload="none" aria-label="Three files are copied from Documents on the left to Pictures on the right."></video>
+    </figure>
+      </div>
+      <div class="show" id="goto" data-name="Go anywhere">
+        <div class="say"><div><h3>Go anywhere by typing</h3><p class="soft">A few letters find any folder, file, command or setting.</p></div><p class="how"><kbd>Ctrl P</kbd></p></div>
+        <figure class="film" style="--w:900;--h:580;--pw:620;--ph:640">
+      <video data-clip="goto" src="video/goto-light.mp4" poster="img/goto-light.webp" muted loop playsinline controls preload="none" aria-label="Typing allot finds the folder Allotment and opens it."></video>
+    </figure>
+      </div>
+      <div class="show" id="rename" data-name="Rename">
+        <div class="say"><div><h3>Rename a whole holiday</h3><p class="soft">Number them, swap a word, or use the day each photo was taken. You see every new name first.</p></div><p class="how"><kbd>F2</kbd></p></div>
+        <figure class="film" style="--w:900;--h:580;--pw:560;--ph:640">
+      <video data-clip="rename" src="video/rename-light.mp4" poster="img/rename-light.webp" muted loop playsinline controls preload="none" aria-label="Ten pictures named IMG_2041 and so on become Lisbon 01 to Lisbon 10."></video>
+    </figure>
+      </div>
+      <div class="show" id="look" data-name="Preview">
+        <div class="say"><div><h3>See it before you open it</h3><p class="soft">A pane for pictures, video, PDFs and text, with the camera, length or pages beside it.</p></div><p class="how"><kbd>Ctrl Shift P</kbd></p></div>
+        <figure class="film" style="--w:1040;--h:670;--pw:540;--ph:620">
+      <video data-clip="look" src="video/look-light.mp4" poster="img/look-light.webp" muted loop playsinline controls preload="none" aria-label="Going through a folder of pictures while the pane beside it shows each one."></video>
+    </figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band mist" id="safe">
+  <div class="wrap">
+    <div class="beside">
+      <h2>Careful with your files.</h2>
+      <p>These rules hold for every copy, move and sync on your Mac.</p>
+    </div>
+    <div class="careful">
+      <figure>
+        <div class="film" style="--w:820;--h:502;--pw:560;--ph:502"><picture>
+          <source media="(max-width:640px) and (prefers-color-scheme:dark)" srcset="img/sync-phone-dark.webp"><source media="(max-width:640px)" srcset="img/sync-phone-light.webp">
+          <source media="(prefers-color-scheme:dark)" srcset="img/sync-dark.webp"><img src="img/sync-light.webp" loading="lazy" alt="Sync folders: five files listed with what would happen to each, four copies and one question."></picture></div>
+        <figcaption>Sync shows the full list before anything happens. A file that changed on both sides is a question, not a guess.</figcaption>
+      </figure>
+      <ul class="rules">
+        <li><b>Take it back</b> <span>Undo a copy, a move, a new name or a whole sync, even many steps later.</span></li>
+        <li><b>Copy first, remove after</b> <span>When you move to another drive, the original stays until the copy is complete.</span></li>
+        <li><b>Replaced isn’t erased</b> <span>The file you replace goes to the Trash. If a drive has none, you’re told first.</span></li>
+        <li><b>Pulled the plug?</b> <span>At the next start, Filefolk clears its own unfinished files and tells you what got done.</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="band night" id="places">
+  <div class="wrap">
+    <div class="beside">
+      <h2>Your PC, NAS and servers, in the same window.</h2>
+      <p>They sit in the sidebar beside OneDrive, Dropbox and iCloud. Copy between them and your Mac as if they were folders.</p>
+    </div>
+    <figure class="film" style="--w:1040;--h:760;--pw:480;--ph:720">
+      <video data-clip="servers" src="video/servers-light.mp4" poster="img/servers-light.webp" muted loop playsinline controls preload="none" aria-label="OneDrive opens, then a server. Three files are copied from the server to a folder on the Mac."></video>
+    </figure>
+    <div class="ways">
+      <div><h3>Windows PCs and NAS</h3><p>Shared folders open as drives, for every app on your Mac.</p></div>
+      <div><h3>SFTP</h3><p>Any computer you reach with ssh, encrypted, in a tab.</p></div>
+      <div><h3>S3 storage</h3><p>Buckets from Amazon, Backblaze, Cloudflare and others.</p></div>
+      <div><h3>Cloud drives</h3><p>iCloud, OneDrive, Dropbox and Google Drive.</p></div>
+    </div>
+    <p class="more"><a href="servers/">More about servers</a><a href="docs/connect/">How to connect yours</a></p>
+  </div>
+</section>
+
+<section class="band themes" id="themes">
+  <div class="wrap">
+    <div class="beside">
+      <h2>Make it yours.</h2>
+      <p>Four themes, each for day and night. Then choose your accent, the colour of your folders, the row height and the size of the text.</p>
+    </div>
+    <form class="pick">
+      <label><input type="radio" name="theme" value="standard" checked><span>Standard</span></label>
+      <label><input type="radio" name="theme" value="graphite"><span>Graphite</span></label>
+      <label><input type="radio" name="theme" value="paper"><span>Paper</span></label>
+      <label><input type="radio" name="theme" value="midnight"><span>Midnight</span></label>
+      <label class="night-switch"><input type="checkbox" id="night"><span>Dark</span></label>
+    </form>
+    <div class="film" style="--w:900;--h:580"><img src="img/theme-standard-light.webp" loading="lazy" alt="A folder of pictures in the Standard theme."></div>
+  </div>
+</section>
+
+<section class="band mist also">
+  <div class="wrap">
+    <h2>Also inside</h2>
+    <dl>
+      <div><dt>Archives</dt><dd>Walk through a ZIP, 7z or RAR like a folder and take out one file.</dd></div>
+      <div><dt>Search</dt><dd>Names, and the text inside files. Keep a search in the sidebar.</dd></div>
+      <div><dt>Duplicates</dt><dd>Finds files that are the same, whatever they’re called.</dd></div>
+      <div><dt>What takes up space</dt><dd>A map of your drive in blocks, and help to make room when it’s nearly full.</dd></div>
+      <div><dt>The Shelf</dt><dd>Pick files up from five folders, then put them all down in a sixth.</dd></div>
+      <div><dt>Notepad</dt><dd>Write something down without making a file.</dd></div>
+      <div><dt>New documents</dt><dd>Right-click for a text file, or a blank Word, Excel or PowerPoint file if you have Office.</dd></div>
+      <div><dt>Tags</dt><dd>The same coloured tags as in Finder.</dd></div>
+      <div><dt>Your own keys</dt><dd>Give any command a shortcut, and choose the buttons too.</dd></div>
+    </dl>
+    <p class="more"><a href="docs/">Read the docs</a><a href="whats-new/">See what’s new</a></p>
+  </div>
+</section>
+
+<section class="band download" id="download">
+  <div class="wrap">
+    <div>
+      <h2>Get Filefolk</h2>
+      <p class="get">
+        <a class="button" href="https://github.com/imjimil/filefolk-updates/releases/download/v1.2.0/Filefolk-1.2.0.dmg">Download for Mac</a>
+        <small>Version <span data-version>1.2.0</span>, 11&nbsp;MB. For macOS 15 or later, on Apple silicon and Intel.<br>Signed, and notarized by Apple. No account, no ads, no tracking.</small>
+      </p>
+    </div>
+    <ol>
+      <li>Open the file you downloaded.</li>
+      <li>Drag the bird onto Applications.</li>
+      <li>Open it. It asks before it looks in your folders.</li>
+    </ol>
+    <details class="terminal">
+      <summary>Rather use Terminal?</summary>
+      <div class="cmd"><pre>curl -fsSL https://imjimil.github.io/filefolk/install.sh | sh</pre></div>
+      <p>It downloads the same file, checks Apple’s signature, and moves Filefolk into Applications. It never asks for your password.</p>
+      <p>Your Mac may warn you about pasting this, and it’s right to: fake download pages use the same trick. <a href="install.sh">Read the script</a> first, or use the button.</p>
+    </details>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <nav aria-label="Footer">
+      <a href="servers/">Servers</a><a href="docs/">Docs</a><a href="whats-new/">What’s new</a><a href="support/">Support</a><a href="privacy/">Privacy</a><a href="terms/">Terms</a><a href="../">Made by Jimil Prajapati</a>
+    </nav>
+    <p>The files and photos shown are made up. Windows, Office, Word, Excel, PowerPoint and OneDrive are trademarks of Microsoft. Mac, macOS, Finder and iCloud are trademarks of Apple. Filefolk isn’t connected to or endorsed by either, or by any service named here.</p>
+  </div>
+</footer>
+</body>
+</html>

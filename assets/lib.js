@@ -51,29 +51,6 @@ export function rrf(lists, k) {
   return [...scores].sort((a, b) => b[1][0] - a[1][0] || a[1][1] - b[1][1]).map(([id, [s]]) => [id, s]);
 }
 
-// --- BeauVocab's SM-2 variant (src/lib/srs.ts) ---
-
-const DAY = 86400000;
-const RATING = { again: 0, hard: 2, good: 3, easy: 4 };
-
-export const freshReview = (wordId) => ({ wordId, interval: 0, repetitions: 0, easeFactor: 2.5, nextReviewAt: 0 });
-
-export function processRating(state, rating, now) {
-  const q = RATING[rating];
-  let { interval, repetitions, easeFactor } = state;
-  if (q < 2) {
-    repetitions = 0;
-    interval = 1;
-  } else {
-    repetitions += 1;
-    interval = repetitions === 1 ? 1 : repetitions === 2 ? 3 : Math.round(interval * easeFactor);
-  }
-  easeFactor = Math.max(1.3, easeFactor + (0.1 - (3 - q) * (0.08 + (3 - q) * 0.02)));
-  if (rating === "hard" && interval > 1) interval = Math.max(1, Math.round(interval * 0.8));
-  if (rating === "easy") interval = Math.round(interval * 1.3);
-  return { ...state, interval, repetitions, easeFactor: Math.round(easeFactor * 100) / 100, nextReviewAt: now + interval * DAY };
-}
-
 // --- Online graph colouring (graphvisual src/algorithms) ---
 
 function neighbours(edges) {

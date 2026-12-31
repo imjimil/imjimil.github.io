@@ -9,7 +9,7 @@ const attr = (s) => escape(s).replace(/"/g, "&quot;");
 
 // --- The map as every article draws it: the wide layout at rest ---
 const W = 1440, H = 900, sites = sitesFor("wide", W, H);
-G.relax(sites, [0, 0, W, H], 500);
+G.settle(sites, [0, 0, W, H]);
 const adj = G.neighbours(G.cells(sites, [0, 0, W, H]));
 const colour = G.solve(adj, 4, PREFERRED.wide).colour, warp = G.makeWarp(1);
 const land = G.cells(sites, [-70, -70, W + 70, H + 70]);

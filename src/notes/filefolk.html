@@ -1,9 +1,9 @@
 <!--{
 "name": "Filefolk",
 "title": "A file copy you can kill at any step",
-"description": "How an unfinished Mac file manager replaces a file without losing either version, tested by killing it at thirty different moments.",
+"description": "How a Mac file manager replaces a file without losing either version, tested by killing it at thirty different moments, and how it counts a whole drive.",
 "standfirst": "Replacing a file means the old one leaves before the new one arrives. Filefolk writes down what it is about to do, so that a restart can tell which of the two to finish with.",
-"facts": "A file manager for macOS 15 and later that behaves like Windows Explorer, in Swift and AppKit. It is unfinished: the first commit is from 23 December 2026, the repository is private, and there is no public build."
+"facts": "A file manager for macOS 15 and later that behaves like Windows Explorer, in Swift and AppKit. First commit 23 December 2026, version 1.0 on the 29th, 1.2 on the 30th. It is free. <a href=\"/filefolk/\">Download it</a> or <a href=\"/filefolk/whats-new/\">see what is new</a>. The source is private."
 }-->
 <p>Take a file called <em>report</em>, move it to a drive that already holds an older <em>report</em>, and choose Replace. Drag the marker to force-quit the program partway. Then press Restart and see which files are left.</p>
 
@@ -24,7 +24,7 @@
   <figcaption><p>Every state here is a recorded one. The project’s own crash tool ran each job on throwaway disk images and killed itself at each stop, and I listed the files before and after recovery. The run without a Trash begins once the drive has refused one, so its first three stops are left out. Temporary names are shortened.</p></figcaption>
 </figure>
 
-<p>Filefolk is a Mac file manager for hands that learned Windows Explorer: Enter opens, F2 renames, Ctrl+X cuts. It is days old. The test I set for it is that I use it in place of Finder for two weeks, and those two weeks have not happened. What I can show is how it treats one file.</p>
+<p>Filefolk is a Mac file manager for hands that learned Windows Explorer: Enter opens, F2 renames, Ctrl+X cuts. It has grown tabs, servers, sync and a notepad since the first evening, and all of them rest on how it treats one file.</p>
 
 <h2>Finish first, then take the name</h2>
 <p>The obvious way to replace a file is to delete the old one and copy the new one in. If the drive fills up or the program dies during the copy, both are gone from that folder, and in a careless move the original may be gone too.</p>
@@ -52,7 +52,7 @@ for case .placing(let item, let final, let inode) in entries {
 
 <h2>Thirty places to stop</h2>
 <p>The project has a small program called <code>crasher</code>. It runs a real job and sends itself <code>SIGKILL</code>, which a process cannot catch, at step <em>N</em>. The test starts at one and counts up until the job survives, recovering and checking the disk each time.</p>
-<p>Replacing a file by copying within a drive has 6 such stops, and moving within a drive has 3. A move to another drive has 8, or 13 if that drive has no Trash. After recovery, all thirty had the new version somewhere, a file called <em>report</em> where it belonged, and no temporary file left over.</p>
+<p>Replacing a file by copying within a drive has 6 such stops, and moving within a drive has 3. A move to another drive has 8, or 13 if that drive has no Trash. When I ran them for this article, on the project’s first day, all thirty had the new version somewhere, a file called <em>report</em> where it belonged, and no temporary file left over.</p>
 <p>That is a promise about losing files. It allows clutter. Choose the drive without a Trash and stop at step 6: the restart leaves the new <em>report</em> and puts the old one beside it as <em>report (2)</em>. The journal could not prove the new file was in place, so the old one was kept.</p>
 <p>The marker is a force quit, and only that. These tests kill the program while the Mac goes on running. They say nothing about pulling the plug.</p>
 
@@ -64,7 +64,8 @@ for case .placing(let item, let final, let inode) in entries {
 
 <h2>What a finished copy has not proved</h2>
 <p>The caution costs space first. Until the rename, the drive has to hold the old file and the new one together, and with a Trash it goes on holding both until you empty it.</p>
-<p>The word “checked” is also narrower than it sounds. After a copy, Filefolk confirms that the source has the same size, date and identity as before, and that the copy has the right size. It does not read the copy back or compare checksums, so a drive that stores the wrong bytes would get past it. In a move, the originals are removed last, one by one, and any that changed in the meantime stay where they are. There is no pause. A cancelled job keeps the files it finished and removes the one it was on.</p>
+<p>The word “checked” is also narrower than it sounds. After a copy, Filefolk confirms that the source has the same size, date and identity as before, and that the copy has the right size. It does not read the copy back or compare checksums, so a drive that stores the wrong bytes would get past it. In a move, the originals are removed last, one by one, and any that changed in the meantime stay where they are. A cancelled job keeps the files it finished and removes the one it was on.</p>
+<p>The first version had no pause. Adding one meant deciding where a job may stand still. A paused copy never has anything half done under a real name, and it holds up nobody else on the same server. The last part of a move, where originals are removed, cannot be paused at all. Nor can a step that a cloud app is waiting for.</p>
 
 <h2>The clever part was worth three milliseconds</h2>
 <p>The other claim that needed checking was about speed. In a folder of 100,000 files, “Flight 2” has to come before “Flight 10”. Asking macOS to compare names that way took 541.5 ms. Filefolk turns each name into bytes once, writing every number as its length and then its digits, so that a plain byte comparison gives the right order. It also keeps the first eight bytes as a single integer, so that two names can often be told apart in one step. The project’s performance notes give that integer the credit for a drop from 205 to 67 ms.</p>
@@ -86,3 +87,13 @@ for case .placing(let item, let final, let inode) in entries {
 
 <p>On those names the integer settles about 27% of comparisons. The rest share their first eight bytes and have to go on to the full key. A comment in the sorting code had the right explanation all along: “Sorting positions is much cheaper than moving whole items around.”</p>
 <p>The keys have a cost too. They follow the order of folded UTF-8, and a language with its own rules for sorting letters will not always get them.</p>
+
+<h2>Asking a drive one question instead of a thousand</h2>
+<p>Version 1.1 added a map of what takes up space, with every file and folder as a block. To draw it, Filefolk has to look at every file on the drive. The ordinary way is to list a folder and then ask about each file in it, one system call per file.</p>
+<p>macOS has a call that answers for many files at once, <code>getattrlistbulk</code>. You say which facts you want, and it packs the answers for as many files as fit into a buffer, 128 KB here. Version 1.2 uses it, with up to four threads that each take a whole folder. Counting a drive takes about a third of the time it did.</p>
+<p>The fast way brings its own ways to be wrong. A file can have two names and must be counted once, whichever thread meets it first. A folder that exists only in the cloud must not be opened, because looking inside would download its list. Some drives do not support the call and need the old way. The test for all of this counts the same awkward folder with both methods and expects the same tree.</p>
+
+<h2>Showing yesterday’s map</h2>
+<p>A third of a long wait is still a wait, so the window now opens with the last finished map and counts again behind it. An old map is safe to look at and unsafe to act on. Until the new count is done, nothing can be moved to the Trash from that window, so a number from yesterday never decides what gets thrown away.</p>
+<p>The saved map is a cache and is treated with suspicion. It starts with a checksum of the rest, and if anything in it is odd it counts as no map at all. It holds the names of your files, so only your account can read it, and it is never sent anywhere.</p>
+<p>“Make room” in the same window suggests things you could do without. Most of the work there went into what it will not suggest: a file opened lately, one that somebody sent you, the cache of an app that is running, a folder with a photo library somewhere inside. What you do choose goes to the Trash, and one undo brings all of it back.</p>

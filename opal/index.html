@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#EEF1F5">
 <meta property="og:title" content="Opal: find a photo by how it felt">
 <meta property="og:description" content="A private photo library for Mac and Windows. Search by feeling, by moment, by the words inside an image. Nothing leaves your computer.">
-<meta property="og:image" content="https://imjimil.github.io/opal/img/hope.jpg">
+<meta property="og:image" content="https://imjimil.github.io/opal/img/share.jpg">
 <meta property="og:url" content="https://imjimil.github.io/opal/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.png">
@@ -52,67 +52,65 @@
   </div>
 
   <div class="hero-stage">
-    <figure class="window hero-window">
-      <video id="demo" src="video/search.mp4" poster="video/search.jpg" muted playsinline loop preload="auto" width="1440" height="900"
-        aria-label="Opal searching a library for four feelings, one after another, with matching photos and quotes appearing as each is typed"></video>
+    <div class="window live hero-window" id="hero" data-width="1180" data-title="Opal showing photos that answer: feeling tiny under a huge sky">
+      <img src="img/hero.jpg" alt="Opal showing photos that answer: feeling tiny under a huge sky" width="2360" height="1475">
       <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
-    </figure>
-    <div class="queries" role="group" aria-label="Searches in the video">
-      <button class="query" data-at="0" data-until="6.7"><svg aria-hidden="true"><use href="#glass"/></svg>quiet hope after a long winter<span class="meter"></span></button>
-      <button class="query" data-at="6.75" data-until="12.6"><svg aria-hidden="true"><use href="#glass"/></svg>the feeling of being small<span class="meter"></span></button>
-      <button class="query" data-at="12.65" data-until="18"><svg aria-hidden="true"><use href="#glass"/></svg>slow sunday morning<span class="meter"></span></button>
-      <button class="query" data-at="18.05" data-until="23.2"><svg aria-hidden="true"><use href="#glass"/></svg>missing someone<span class="meter"></span></button>
     </div>
+    <video class="phone-film" src="video/phone.mp4" poster="img/phone.jpg" muted playsinline loop preload="none" width="1040" height="1120"
+      aria-label="Opal answering four feelings, one after another, with matching photos"></video>
+    <div class="queries" role="group" aria-label="Try a search in the app above">
+      <button class="query" type="button" data-search="feeling tiny under a huge sky"><svg aria-hidden="true"><use href="#glass"/></svg>feeling tiny under a huge sky<span class="meter"></span></button>
+      <button class="query" type="button" data-search="golden light just before it disappears"><svg aria-hidden="true"><use href="#glass"/></svg>golden light just before it disappears<span class="meter"></span></button>
+      <button class="query" type="button" data-search="feeling lonely"><svg aria-hidden="true"><use href="#glass"/></svg>feeling lonely<span class="meter"></span></button>
+      <button class="query" type="button" data-search="the sea when you need to think"><svg aria-hidden="true"><use href="#glass"/></svg>the sea when you need to think<span class="meter"></span></button>
+    </div>
+    <p class="live-note">This is Opal itself, running here with sample photos. Click into it and look around.</p>
   </div>
 </section>
 
 <section class="search" id="search">
   <div class="intro">
     <h2>Search the way you remember.</h2>
-    <p>You rarely remember a file name or a date. You remember how it felt, what was in it, or a line of text. Opal looks at every photo on your computer, so any of those is enough.</p>
+    <p>You rarely remember a file name or a date. You remember how it felt, what was in it, or a line of text. Any of those is enough.</p>
   </div>
 
   <div class="tour">
-    <div class="tour-stage" aria-hidden="true">
-      <figure class="window">
-        <img class="on" src="img/missing.jpg" alt="" width="2400" height="1500">
-        <img src="img/sunday.jpg" alt="" width="2400" height="1500" loading="lazy">
-        <img src="img/words.jpg" alt="" width="2400" height="1500" loading="lazy">
-        <img src="img/look.jpg" alt="" width="2400" height="1500" loading="lazy">
-        <img src="img/facts.jpg" alt="" width="2400" height="1500" loading="lazy">
-        <span class="lights"><i></i><i></i><i></i></span>
-      </figure>
+    <div class="tour-stage">
+      <div class="window live " id="tour" data-width="980" data-title="Opal running the search described beside it">
+      <img src="img/tour.jpg" alt="Opal running the search described beside it" width="1960" height="1225" loading="lazy">
+      <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+    </div>
     </div>
     <ol class="steps">
-      <li class="step on">
+      <li class="step on" data-search="feeling lonely">
         <h3>By feeling</h3>
-        <p class="field"><svg aria-hidden="true"><use href="#glass"/></svg>missing someone</p>
-        <p>Opal understands mood, not only objects. A feeling finds the empty bench, the late light on the water and the letter you saved.</p>
-        <img class="inline" src="img/missing.jpg" alt="Results for missing someone: a quote about sorrow, an empty pier, a couple on a bench at sunset, an autumn bench" width="2400" height="1500" loading="lazy">
+        <p class="field"><svg aria-hidden="true"><use href="#glass"/></svg>feeling lonely</p>
+        <p>Opal understands mood, not only objects. It finds the person alone by the lake, the empty shore, and the passage you once saved from a book.</p>
+        <img class="inline" src="img/feeling.jpg" alt="People alone by the water, and saved passages about sorrow" width="1520" height="1520" loading="lazy">
       </li>
-      <li class="step">
+      <li class="step" data-search="coffee and a book">
         <h3>By a moment</h3>
-        <p class="field"><svg aria-hidden="true"><use href="#glass"/></svg>slow sunday morning</p>
-        <p>Describe the scene in your own words: coffee, a sleepy dog under a blanket, breakfast by the window.</p>
-        <img class="inline" src="img/sunday.jpg" alt="Results for slow sunday morning: tea, a latte, strawberries and yogurt, a pug in a blanket" width="2400" height="1500" loading="lazy">
+        <p class="field"><svg aria-hidden="true"><use href="#glass"/></svg>coffee and a book</p>
+        <p>Describe the scene in your own words, as you would to a friend.</p>
+        <img class="inline" src="img/moment.jpg" alt="A latte, a red coffee cup, tea and a cafe window" width="1520" height="1520" loading="lazy">
       </li>
-      <li class="step">
+      <li class="step" data-search="old cars">
+        <h3>By what is in it</h3>
+        <p class="field"><svg aria-hidden="true"><use href="#glass"/></svg>old cars</p>
+        <p>No tags and no albums needed. Opal has looked at every photo already.</p>
+        <img class="inline" src="img/things.jpg" alt="Vintage cars, a blue camper van and yellow taxis" width="1520" height="1520" loading="lazy">
+      </li>
+      <li class="step" data-search="&quot;miles to go&quot;" data-open="0">
         <h3>By the words inside</h3>
         <p class="field"><svg aria-hidden="true"><use href="#glass"/></svg>"miles to go"</p>
-        <p>Opal reads the text in every image on your computer: screenshots, book pages, recipes, signs. Put words in quotes to find them exactly, then copy them out.</p>
-        <img class="inline" src="img/words.jpg" alt="A saved Robert Frost poem open in Opal, with the matched words highlighted in the transcribed text beside it" width="2400" height="1500" loading="lazy">
+        <p>Opal reads the text in every picture: screenshots, book pages, recipes, signs. Quotes find the exact words, and you can copy the text out.</p>
+        <img class="inline" src="img/words.jpg" alt="A saved Robert Frost poem open in Opal, its text beside it" width="1520" height="1520" loading="lazy">
       </li>
-      <li class="step">
-        <h3>By how it looks</h3>
-        <p class="field"><svg aria-hidden="true"><use href="#glass"/></svg>visual: snowy mountains</p>
-        <p>Start with <em>visual:</em> to search only by what is in the frame.</p>
-        <img class="inline" src="img/look.jpg" alt="Results for snowy mountains: peaks, a castle in the Alps, a winter road" width="2400" height="1500" loading="lazy">
-      </li>
-      <li class="step">
+      <li class="step" data-search="new york 2025">
         <h3>By when and where</h3>
-        <p class="field"><svg aria-hidden="true"><use href="#glass"/></svg>beach last summer</p>
-        <p>Dates and places in plain language. Opal shows what it understood, so you can adjust it.</p>
-        <img class="inline" src="img/facts.jpg" alt="Results for beach last summer, with Summer 2026 shown as the understood date" width="2400" height="1500" loading="lazy">
+        <p class="field"><svg aria-hidden="true"><use href="#glass"/></svg>new york 2025</p>
+        <p>Dates and places in plain language. Opal shows what it understood, so you can change it.</p>
+        <img class="inline" src="img/when.jpg" alt="Photos of New York with 2025 shown as the understood date" width="1520" height="1520" loading="lazy">
       </li>
     </ol>
   </div>
@@ -121,35 +119,37 @@
 <section class="library" id="library">
   <div class="intro">
     <h2>And a beautiful place to keep them all.</h2>
-    <p>A calm, fast library that feels at home on your Mac or PC. Scroll through years in seconds, relive your trips, and see where you have been.</p>
+    <p>A calm, fast library that feels at home on your computer. Step back to see whole years, step in to a single day, and find your trips already gathered.</p>
   </div>
 
-  <figure class="window wide">
-    <video data-lazy src="video/scroll.mp4" poster="video/scroll.jpg" muted playsinline loop preload="none" width="1280" height="800"
-      aria-label="Scrolling through a photo library grouped by month, with the timeline on the right edge"></video>
-    <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+  <div class="shelf">
+    <div class="tabs" role="group" aria-label="What the app below shows">
+      <button type="button" data-show="years" aria-pressed="true">Years</button>
+      <button type="button" data-show="months" aria-pressed="false">Months</button>
+      <button type="button" data-show="library" aria-pressed="false">Every photo</button>
+      <button type="button" data-show="collections" aria-pressed="false">Collections</button>
+      <button type="button" data-show="places" aria-pressed="false">Places</button>
+      <label class="night"><input type="checkbox" id="night"> Dark</label>
+    </div>
+    <div class="window live " id="shelf" data-width="1180" data-title="The library by year, each with its best photos">
+      <img src="img/shelf.jpg" alt="The library by year, each with its best photos" width="2360" height="1475" loading="lazy">
+      <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+    </div>
+    <div class="phone-shots">
+      <figure><img src="img/months.jpg" alt="A month of photos, its best ones large" width="1520" height="1520" loading="lazy"><figcaption>Every month opens with its best photos.</figcaption></figure>
+      <figure><img src="img/places.jpg" alt="A map with pins where photos were taken" width="1520" height="1520" loading="lazy"><figcaption>Everywhere you have been, on a map.</figcaption></figure>
+    </div>
+  </div>
+
+  <figure class="twins">
+    <div class="window compare-frame" style="--split: 50%">
+      <img src="img/mac.jpg" alt="Opal on a Mac" width="2360" height="1475" loading="lazy">
+      <img class="dark" src="img/windows.jpg" alt="The same library in Opal on Windows" width="2360" height="1475" loading="lazy">
+      <span class="handle" aria-hidden="true"></span>
+      <input type="range" min="0" max="100" value="50" aria-label="Compare Opal on Mac and on Windows">
+    </div>
+    <figcaption><strong>At home on both.</strong> On a Mac, Opal looks like a Mac app. On Windows 11, like a Windows app. Drag to compare.</figcaption>
   </figure>
-
-  <div class="mosaic">
-    <figure class="tile memories">
-      <div class="window"><img src="img/memories.jpg" alt="Memories: This week in 2025, Iceland, New York, and Italy and France" width="2400" height="1017" loading="lazy"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span></div>
-      <figcaption><strong>Memories.</strong> Trips and this week in years past, gathered on their own.</figcaption>
-    </figure>
-    <figure class="tile places">
-      <div class="window"><img src="img/places.jpg" alt="Places: a map with pins in Europe and North America, then photos grouped by country" width="2400" height="1500" loading="lazy"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span></div>
-      <figcaption><strong>Places.</strong> Every photo with a location, on a map and grouped by country.</figcaption>
-    </figure>
-    <figure class="tile compare">
-      <div class="window compare-frame" style="--split: 50%">
-        <img src="img/library.jpg" alt="The library in light appearance" width="2400" height="1500" loading="lazy">
-        <img class="dark" src="img/dark.jpg" alt="The same library in dark appearance" width="2400" height="1500" loading="lazy">
-        <span class="handle" aria-hidden="true"></span>
-        <input type="range" min="0" max="100" value="50" aria-label="Compare light and dark appearance">
-        <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
-      </div>
-      <figcaption><strong>Light and dark.</strong> Opal follows your system. Drag to compare.</figcaption>
-    </figure>
-  </div>
 </section>
 
 <section class="privacy" id="privacy">

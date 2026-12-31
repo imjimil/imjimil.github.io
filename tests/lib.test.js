@@ -1,6 +1,6 @@
 // Run: node tests/lib.test.js
 import assert from "node:assert/strict";
-import { curlFold, curlPoint, rrf, processRating, freshReview, firstFit, cbip, chunkCount } from "../assets/lib.js";
+import { curlFold, curlPoint, rrf, firstFit, cbip, chunkCount } from "../assets/lib.js";
 
 const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} != ${b}`);
 const dot = (a, b) => a.x * b.x + a.y * b.y;
@@ -45,24 +45,6 @@ const dot = (a, b) => a.x * b.x + a.y * b.y;
   assert.deepEqual(rrf([[1, ["x"]], [1, ["y"]]], 60).map(([id]) => id), ["x", "y"]);
   // A zero weight list contributes nothing to the score.
   near(rrf([[0, ["a"]], [1, ["b"]]], 60).find(([id]) => id === "a")[1], 0);
-}
-
-// --- SM-2 variant (port of BeauVocab src/lib/srs.ts) ---
-{
-  let s = freshReview("w");
-  const intervals = [];
-  for (let i = 0; i < 3; i++) { s = processRating(s, "good", 0); intervals.push(s.interval); }
-  assert.deepEqual(intervals, [1, 3, 8]);
-  near(s.easeFactor, 2.8);
-  s = processRating(s, "again", 0);
-  assert.equal(s.interval, 1); assert.equal(s.repetitions, 0); near(s.easeFactor, 2.48);
-  for (let i = 0; i < 20; i++) s = processRating(s, "again", 0);
-  near(s.easeFactor, 1.3); // floor
-  const e = processRating(processRating(processRating(freshReview("w"), "good", 0), "good", 0), "easy", 0);
-  assert.equal(e.interval, Math.round(Math.round(3 * 2.7) * 1.3));
-  const h = processRating(processRating(processRating(freshReview("w"), "good", 0), "good", 0), "hard", 0);
-  assert.equal(h.interval, Math.max(1, Math.round(Math.round(3 * 2.7) * 0.8)));
-  assert.equal(processRating(freshReview("w"), "good", 1000).nextReviewAt, 1000 + 86400000);
 }
 
 // --- online graph colouring (ports of graphvisual firstFit.js and CBIP.js) ---
